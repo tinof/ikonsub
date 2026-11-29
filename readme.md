@@ -49,7 +49,7 @@ exsubs --gemini -l Finnish
 exsubs video.mkv --gpt -l Spanish -i
 ```
 
-**Defaults**: Uses Gemini via Vertex AI in location `global` (default model: `gemini-4-hydrogen`, override with `GEMINI_MODEL`). Optimized for 1M context window. Automatically enables parallel translation for modern Gemini models. Temperature defaults to 1.0 on Gemini 3.x (lowering it causes repetition loops) and 0.3 elsewhere; override with `LLM_TEMPERATURE`. Gemini 4 ignores temperature. On Gemini 4 the thinking level is `low` unless `GEMINI_THINKING_LEVEL` is set; `GEMINI_THINKING_BUDGET` does not apply there (Gemini 4 rejects budgets).
+**Defaults**: Uses Gemini via Vertex AI in location `global` (default model: `gemini-4-hydrogen`, override with `GEMINI_MODEL`). Optimized for 1M context window. Automatically enables parallel translation for Gemini on Vertex and for Claude. Temperature defaults to 1.0 on Gemini 3.x (lowering it causes repetition loops) and 0.3 elsewhere; override with `LLM_TEMPERATURE`. Gemini 4 ignores temperature. On Gemini 4 the thinking level is `low` unless `GEMINI_THINKING_LEVEL` is set; `GEMINI_THINKING_BUDGET` does not apply there (Gemini 4 rejects budgets).
 
 **Finnish post-processing**: after translation, `exsubs` runs
 [sisusub](https://github.com/tinof/sisusub)'s `fix-finnish-subs` once with
@@ -84,8 +84,8 @@ uv run python tools/subtitle_metrics.py new.fi.srt --baseline baseline.fi.srt --
 | `--no-metrics`        | Don't print translation statistics at the end                                  |
 | `--parallel`          | Enable parallel batch translation (on by default for Gemini on Vertex and Claude) |
 | `--no-parallel`       | Force sequential translation                                                   |
-| `--parallel-workers`  | Number of parallel workers (default: 8 for Gemini, 4 for Claude and others)    |
-| `--max-batch-size`    | Max lines per batch (default: 600 for Gemini, 200 for parallel)                |
+| `--parallel-workers`  | Number of parallel workers (default with `--parallel`: 8, or 4 for Claude)     |
+| `--max-batch-size`    | Max lines per batch (default: 600 for Gemini; parallel: 150, or 80 for Claude) |
 | `--min-batch-size`    | Min lines per batch                                                            |
 | `--copy-local`        | Copy MKV to local temp before processing (useful for network mounts)           |
 | `--setup-vertex`      | Interactive wizard to configure Vertex AI                                      |
@@ -144,7 +144,7 @@ export SCENE_THRESHOLD=300                # Start a new scene when the gap betwe
 export MAX_BATCH_SIZE=600                 # Max lines per batch
 export MAX_RETRIES=5                      # Retries for transient API errors (default: 5)
 export PARALLEL_BATCHES=false             # transubs: Gemini (150-line) and Claude (80-line) batches run concurrently by default
-export MAX_PARALLEL_WORKERS=8             # Concurrent batch requests in parallel mode (default 8 for Gemini, 4 for Claude)
+export MAX_PARALLEL_WORKERS=8             # transubs: concurrent batch requests in parallel mode (default 8, or 4 for Claude)
 export GEMINI_REQUEST_TIMEOUT=180         # Seconds a request may wait (streamed: between chunks) before it is retried
 export GEMINI_FALLBACKS=gemini-4-argon@us,gemini-3.8-flash@us  # model@location tried in order after repeated failures
 export GEMINI_ATTEMPTS_PER_TARGET=2       # Failed attempts before moving to the next fallback

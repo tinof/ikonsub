@@ -175,7 +175,8 @@ these contracts intact:
   4 workers, batches 120/30/80, a 1,500-token source history, and the first
   batch sent ahead so the others read the cached system prompt
   (`parallel_warmup`). The values live once in `PySubtrans/MKV/Config.py`.
-  `PARALLEL_BATCHES=0` or `--no-parallel` returns to sequential 60/10/50. A
+  `PARALLEL_BATCHES=0` (`transubs`) or `--no-parallel` (`exsubs`) returns to
+  sequential 60/10/50. A
   parallel batch gets source lines in `<history>`, a sequential one gets
   summaries; `instructions_fi.txt` describes both, so keep that sentence.
 - **Temperature policy:** Gemini 3.x stays at 1.0 (documented repetition-loop
