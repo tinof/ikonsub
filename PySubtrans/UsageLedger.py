@@ -121,7 +121,8 @@ class ClaudeUsageLedger:
     each hop is counted against the model that ran it. output_tokens includes thinking.
     Only 5-minute cache writes are used, so cache writes are one field. Fast-mode
     responses (usage.speed "fast") are billed at another rate, so they are counted in
-    rows of their own, marked "speed": "fast".
+    rows of their own, marked "speed": "fast". A fallback hop without a speed of its own
+    counts as standard.
     """
 
     _FIELDS = (
@@ -184,19 +185,24 @@ class ClaudeUsageLedger:
             hops = [(served_model or requested_model, usage)]
 
         declined = list(declined_categories or [])
-        # A hop entry may omit its speed: the response's own then applies
+        # On a stream usage.speed keeps the first event's value and no field shows the
+        # speed of a fallback that takes over later (refusals-and-fallback docs, "Which
+        # speed ran", checked 2026-11-29): it applies to the first attempt only.
         response_fast = getattr(usage, "speed", None) == "fast"
+        first_model = hops[0][0]
 
-        def is_fast(hop: Any) -> bool:
+        def is_fast(model: str, hop: Any) -> bool:
             speed = getattr(hop, "speed", None)
-            return speed == "fast" if isinstance(speed, str) else response_fast
+            if isinstance(speed, str):
+                return speed == "fast"
+            return response_fast and model == first_model
 
         with self._lock:
             # One request per response, against the model that served it
-            served = (served_model or hops[-1][0], is_fast(hops[-1][1]))
+            served = (served_model or hops[-1][0], is_fast(*hops[-1]))
             for index, (model, hop) in enumerate(hops):
                 row = self._rows.setdefault(
-                    (model, is_fast(hop)),
+                    (model, is_fast(model, hop)),
                     {"requests": 0, **{f: 0 for f in self._FIELDS}},
                 )
                 if index < len(hops) - 1:
