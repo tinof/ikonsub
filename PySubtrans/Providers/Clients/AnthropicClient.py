@@ -403,6 +403,14 @@ class AnthropicClient(TranslationClient):
                     request.ResetStreamingProgress()
 
                 with self._open_stream(client, prompt) as stream:
+                    # The cache entry this request wrote can be read once the response
+                    # starts, which is before any thinking. text_stream continues from
+                    # the event after this one.
+                    for event in stream:
+                        if event.type == "message_start":
+                            self.response_started.set()
+                            break
+
                     for text in stream.text_stream:
                         if self.aborted:
                             return None

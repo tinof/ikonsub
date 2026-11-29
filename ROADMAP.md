@@ -175,8 +175,9 @@ waits until a Gemini API key can run D3.2.
 
 ### F8: Claude batches run one at a time
 
-- **Status:** Open; parallel with 4 workers and 120/30/80 batches becomes the Claude default (F8.1,
-  in the log), built by F8.2. The opt-in fast mode is in (F8.3, in the log).
+- **Status:** Partial; Claude batches run in parallel by default (F8.2, PR #42) and fast mode is
+  opt-in (F8.3, in the log). Open: F8.2's Gemini run, and a live recheck of its single cache write,
+  which PR #42 moved to the `message_start` event after the 2026-11-24 run; then F8.4.
 - A Claude run streams about 92 output tokens a second through one connection: 105 requests and
   112,240 output tokens took 20 minutes. Batch size does not change that; concurrency does.
 - `PARALLEL_BATCHES=1` works for Claude today with three flaws: up to 10,000 uncached history tokens
@@ -190,7 +191,7 @@ waits until a Gemini API key can run D3.2.
   overrides, Gemini unchanged), a test that batch 2 is sent only after batch 1's response has
   started, `make check && make
   test`; one live Claude run with a single cache write, and `subtitle_metrics` before and after on
-  one Gemini run. Needs: F8.1.
+  one Gemini run. Needs: F8.1. Landed: PR #42; gate pending.
 - [F8.4][desk] Parallel context from the last N and the next M source lines across scene edges,
   behind two settings whose default keeps today's history. Gate: `DummyProvider` tests for both
   settings and unchanged default prompts; `make check && make test`.
