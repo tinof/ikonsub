@@ -3,6 +3,21 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-11-29: F8.3 Opt-in fast mode for Claude Opus 5.5 (PR #41)
+
+- [F8.3][desk] `CLAUDE_SPEED=fast` sends `speed="fast"` on `claude-opus-5-5` (twice the price, up to
+  2.5 times the output speed) and the usage ledger prices such runs; default off (owner,
+  2026-11-24). Gate: tests with a mocked client (sent only for Opus 5.5 with the variable set, the
+  ledger price); `make check && make test`.
+- Resolution: `CLAUDE_SPEED=fast` (or the `speed` setting) sends `speed="fast"` to `claude-opus-5-5`
+  only; other models drop it with a warning. The usage ledger keeps fast responses in rows marked
+  `"speed": "fast"`. It computes no price: the caller does, and the add-on's cost table does not read
+  the field yet. A later fallback hop counts as standard, because the API reports no speed for it.
+- Evidence: `AnthropicFastModeTests` in `tests/PySubtransTests/test_AnthropicThinkingConfig.py` (5
+  tests, mocked client) and the fast-mode and fallback-hop tests in `test_ClaudeUsageLedger.py`;
+  `make check && make test` 573 passed; CI on PR #41. CodeRabbit F1 (fast speed on fallback hops)
+  FIXED. Not run: a live fast-mode request.
+
 ## 2026-11-27: D6.1 Check reading speed after the timings are attached (PR #40)
 
 - [D6.1][desk] Validate `batch.translated` after `MatchTranslations` and the post-processor in

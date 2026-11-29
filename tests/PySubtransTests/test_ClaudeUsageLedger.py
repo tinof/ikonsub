@@ -71,6 +71,81 @@ class ClaudeUsageLedgerTests(LoggedTestCase):
             ledger.snapshot(),
         )
 
+    def test_fast_mode_tokens_get_their_own_row(self) -> None:
+        """Fast mode costs twice as much, so its tokens are not mixed with standard."""
+        ledger = ClaudeUsageLedger()
+        fast = _usage(100, 50, 3000, 0)
+        fast.speed = "fast"
+        standard = _usage(10, 5)
+        standard.speed = "standard"
+        ledger.record("claude-opus-5-5", "claude-opus-5-5", fast)
+        ledger.record("claude-opus-5-5", "claude-opus-5-5", fast)
+        ledger.record("claude-opus-5-5", "claude-opus-5-5", standard)
+        rows = ledger.snapshot()
+        self.assertLoggedEqual(
+            "fast row",
+            {
+                "model": "claude-opus-5-5",
+                "speed": "fast",
+                "requests": 2,
+                "input_tokens": 200,
+                "cache_read_tokens": 6000,
+                "cache_write_tokens": 0,
+                "output_tokens": 100,
+            },
+            rows[0],
+        )
+        self.assertLoggedEqual("standard row has no speed", False, "speed" in rows[1])
+        self.assertLoggedEqual("standard requests", 1, rows[1]["requests"])
+
+    def test_fallback_hop_does_not_inherit_the_fast_speed(self) -> None:
+        """On a stream usage.speed describes the first attempt, not a later fallback."""
+        ledger = ClaudeUsageLedger()
+        usage = _usage(
+            900,
+            400,
+            iterations=[
+                _hop("message", None, 1000, 20),
+                _hop("fallback_message", "claude-opus-4-8", 900, 400),
+            ],
+        )
+        usage.speed = "fast"
+        ledger.record("claude-opus-5-5", "claude-opus-4-8", usage)
+        rows = {(r["model"], r.get("speed")): r for r in ledger.snapshot()}
+        self.assertLoggedEqual(
+            "rows",
+            {("claude-opus-5-5", "fast"), ("claude-opus-4-8", None)},
+            set(rows),
+        )
+        self.assertLoggedEqual(
+            "declined hop output",
+            20,
+            rows[("claude-opus-5-5", "fast")]["output_tokens"],
+        )
+        fallback = rows[("claude-opus-4-8", None)]
+        self.assertLoggedEqual("fallback output", 400, fallback["output_tokens"])
+        self.assertLoggedEqual("fallback requests", 1, fallback["requests"])
+
+    def test_fallback_hop_keeps_a_speed_of_its_own(self) -> None:
+        """A hop that reports its speed, or is the first attempt, can be fast."""
+        ledger = ClaudeUsageLedger()
+        rescue = _hop("fallback_message", "claude-opus-5", 900, 400)
+        rescue.speed = "fast"
+        usage = _usage(900, 400, iterations=[_hop("message", None, 1000, 20), rescue])
+        usage.speed = "fast"
+        ledger.record("claude-opus-5-5", "claude-opus-5", usage)
+        sticky = _usage(
+            10, 5, iterations=[_hop("fallback_message", "claude-opus-5", 10, 5)]
+        )
+        sticky.speed = "fast"
+        ledger.record("claude-opus-5-5", "claude-opus-5", sticky)
+        rows = {(r["model"], r.get("speed")): r for r in ledger.snapshot()}
+        self.assertLoggedEqual(
+            "fast fallback output",
+            405,
+            rows[("claude-opus-5", "fast")]["output_tokens"],
+        )
+
     def test_fallback_hops_are_billed_to_each_model(self) -> None:
         """A declined hop counts for the requested model, the rescue for the fallback."""
         ledger = ClaudeUsageLedger()
