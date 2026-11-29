@@ -3,12 +3,13 @@
 import threading
 from datetime import timedelta
 from functools import partial
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import regex
 
 from PySubtrans.Helpers.TestCases import DummyProvider, SubtitleTestCase
 from PySubtrans.Options import Options
+from PySubtrans.SubtitleBatch import SubtitleBatch
 from PySubtrans.SubtitleBuilder import SubtitleBuilder
 from PySubtrans.SubtitleError import TranslationImpossibleError
 from PySubtrans.Subtitles import Subtitles
@@ -16,6 +17,7 @@ from PySubtrans.SubtitleTranslator import SubtitleTranslator
 from PySubtrans.Translation import Translation
 from PySubtrans.TranslationClient import TranslationClient
 from PySubtrans.TranslationPrompt import TranslationPrompt
+from PySubtrans.TranslationRequest import TranslationRequest
 
 LINE_NUMBER = regex.compile(r"^#(\d+)", regex.MULTILINE)
 
@@ -116,3 +118,49 @@ class TestParallelWarmup(SubtitleTestCase):
             translator.TranslateSubtitles(_subtitles(3))
 
         self.assertLoggedEqual("only the first batch was sent", [1], requests)
+
+    def test_a_fatal_request_does_not_release_the_other_batches(self) -> None:
+        """
+        The real RequestTranslation wrapper must not signal a started response when the
+        request raises: the other batches would be sent before the error is seen.
+        """
+        requests: list[int] = []
+        other_batch_sent = threading.Event()
+        translator = self._translator(True, lambda _first_line: None)
+        client = DummyProvider({}).GetTranslationClient(translator.settings)
+
+        def refuse(request: TranslationRequest, *_args) -> Translation:
+            content = "\n".join(
+                str(m.get("content")) for m in request.prompt.messages or []
+            )
+            first_line = int(LINE_NUMBER.findall(content)[0])
+            requests.append(first_line)
+            if first_line != 1:
+                other_batch_sent.set()
+            raise TranslationImpossibleError("refused")
+
+        translate_batch = translator._translate_single_batch
+
+        def hold_the_error(batch: SubtitleBatch, context: dict) -> None:
+            try:
+                translate_batch(batch, context)
+            except TranslationImpossibleError:
+                # The window between the request raising and its future being done
+                other_batch_sent.wait(0.5)
+                raise
+
+        with (
+            patch.object(client, "_request_translation", side_effect=refuse),
+            patch.object(
+                client,
+                "BuildTranslationPrompt",
+                partial(TranslationClient.BuildTranslationPrompt, client),
+            ),
+            patch.object(translator, "_translate_single_batch", hold_the_error),
+            self.assertRaises(TranslationImpossibleError),
+        ):
+            translator.client = client
+            translator.TranslateSubtitles(_subtitles(3))
+
+        self.assertLoggedEqual("only the first batch was sent", [1], requests)
+        self.assertLoggedFalse("no response started", client.response_started.is_set())

@@ -144,10 +144,11 @@ class TranslationClient:
         request = TranslationRequest(prompt, streaming_callback)
 
         # Perform the translation
-        try:
-            translation = self._request_translation(request, temperature)
-        finally:
-            self.response_started.set()
+        translation = self._request_translation(request, temperature)
+
+        # Not on an exception: a request that failed has started no response, and the
+        # parallel warm-up learns of it from the batch's future instead
+        self.response_started.set()
 
         if self.aborted or translation is None:
             return None
