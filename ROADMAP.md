@@ -180,10 +180,10 @@ waits until a Gemini API key can run D3.2.
   Gemini run F8.2 left behind.
 - A Claude run streams about 92 output tokens a second through one connection: 105 requests and
   112,240 output tokens took 20 minutes. Batch size does not change that; concurrency does.
-- `PARALLEL_BATCHES=1` works for Claude today with three flaws: up to 10,000 uncached history tokens
-  per batch (`PySubtrans/Helpers/ContextHelpers.py:340`), a cache write by every first-wave worker,
-  and `instructions/instructions_fi.txt:11` calling `<history>` summaries while parallel mode fills
-  it with source lines (Gemini's parallel runs carry that label too).
+- F8.2 fixed the three flaws parallel Claude runs had: the history is capped at 1,500 tokens
+  (`PySubtrans/MKV/Config.py:99`), `parallel_warmup` lets one batch write the cache
+  (`PySubtrans/SubtitleTranslator.py:368`), and `instructions/instructions_fi.txt:12` describes
+  `<history>` for both modes.
 - [F8.4][desk] Parallel context from the last N and the next M source lines across scene edges,
   behind two settings whose default keeps today's history. Gate: `DummyProvider` tests for both
   settings and unchanged default prompts; `make check && make test`.
