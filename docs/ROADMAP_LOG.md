@@ -3,6 +3,25 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-02: F8.2 Claude parallel defaults (PR #42)
+
+- [F8.2][desk] Claude parallel defaults in both scripts (4 workers, 120/30/80, a 1,500-token
+  history), a `parallel_warmup` setting that sends the first batch ahead so later ones read the
+  cache, and a `<history>` description in `instructions_fi.txt` that fits both modes. Gate:
+  `test_CliPipeline` (Claude settings, env overrides, Gemini unchanged), a test that batch 2 is sent
+  only after batch 1's response has started, `make check && make test`; one live Claude run with a
+  single cache write, and `subtitle_metrics` before and after on one Gemini run.
+- Evidence, code: `make check && make test` 584 passed on `ce2d901`; CI green on `348b2cd`, merged
+  as `54a96bd` on 2026-11-29. CodeRabbit F1 (a failed first request released the other batches) and
+  F2 (the warm-up waited for the first text, so moved to `message_start`) FIXED with tests.
+- Evidence, live recheck after F2: two add-on runs on `main` at `54a96bd`, parallel by default (no
+  `PARALLEL_BATCHES` override in the container), rows 80 and 83 of the add-on's
+  `translation-costs.db`. Opus 5.5 low with fast mode, "Mars Express", 2026-11-29: 27 requests, one
+  cache write of 3,612 tokens, 93,912 cached, $3.92. Opus 5.5 low, "Infiniti", 2026-11-30: 12
+  requests, one cache write of 3,612 tokens, 39,732 cached, $0.67. Without the warm-up each of the 4
+  first-wave workers would write the cache.
+- Not run: the Gemini part. Vertex is off (owner, 2026-12-02), so it moved to F8.6 in the roadmap.
+
 ## 2026-11-29: F8.3 Opt-in fast mode for Claude Opus 5.5 (PR #41)
 
 - [F8.3][desk] `CLAUDE_SPEED=fast` sends `speed="fast"` on `claude-opus-5-5` (twice the price, up to
