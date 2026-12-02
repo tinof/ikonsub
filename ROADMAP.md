@@ -56,10 +56,10 @@ run re-check only what changed since that commit.
 Steps that need a decision, material or a test only the owner can provide. Other steps of the
 same item stay startable. `/ship:roadmap-next` reads this list; remove an entry when it is settled.
 
-- **D3.2, F1.4, F1.5, F2.2, F3.1, F4.2, F7.2, E3.4, F8.5, F9.2: paid live runs.** Run them, or
-  approve a scope and a budget for an agent run; `/ship:roadmap-batch` never starts them.
-- **Vertex spend cap:** Gemini runs fail with `403 Spend cap breached` since 2026-11-24. The F8.2
-  Gemini gate run and every other Gemini step wait for the owner to raise or reset the cap.
+- **D3.2, F1.4, F1.5, F2.2, F3.1, F4.2, F7.2, E3.4, F8.5, F8.6, F9.2: paid live runs.** Run them,
+  or approve a scope and a budget for an agent run; `/ship:roadmap-batch` never starts them.
+- **Vertex is off for now (owner, 2026-12-02):** Gemini runs fail with `403 Spend cap breached` since
+  2026-11-24. F8.6 and every other Gemini step on Vertex wait until the owner brings Vertex back.
 - **E2.3: tag the first release (`0.1.0`).** It pushes a tag and adds `## Release` to `.claude/workflow.md`.
 
 ## Priorities
@@ -175,28 +175,25 @@ waits until a Gemini API key can run D3.2.
 
 ### F8: Claude batches run one at a time
 
-- **Status:** Partial; Claude batches run in parallel by default (F8.2, PR #42) and fast mode is
-  opt-in (F8.3, in the log). Open: F8.2's Gemini run, and a live recheck of its single cache write,
-  which PR #42 moved to the `message_start` event after the 2026-11-24 run; then F8.4.
+- **Status:** Partial; Claude batches run in parallel by default with one cache write per run
+  (F8.2, PR #42) and fast mode is opt-in (F8.3); both are in the log. Open: F8.4, and F8.6, the
+  Gemini run F8.2 left behind.
 - A Claude run streams about 92 output tokens a second through one connection: 105 requests and
   112,240 output tokens took 20 minutes. Batch size does not change that; concurrency does.
 - `PARALLEL_BATCHES=1` works for Claude today with three flaws: up to 10,000 uncached history tokens
   per batch (`PySubtrans/Helpers/ContextHelpers.py:340`), a cache write by every first-wave worker,
   and `instructions/instructions_fi.txt:11` calling `<history>` summaries while parallel mode fills
   it with source lines (Gemini's parallel runs carry that label too).
-- [F8.2][desk] Claude parallel defaults in both scripts (4 workers, 120/30/80, a 1,500-token
-  history), a `parallel_warmup`
-  setting that sends the first batch ahead so later ones read the cache, and a `<history>` description
-  in `instructions_fi.txt` that fits both modes. Gate: `test_CliPipeline` (Claude settings, env
-  overrides, Gemini unchanged), a test that batch 2 is sent only after batch 1's response has
-  started, `make check && make
-  test`; one live Claude run with a single cache write, and `subtitle_metrics` before and after on
-  one Gemini run. Needs: F8.1. Landed: PR #42; gate pending.
 - [F8.4][desk] Parallel context from the last N and the next M source lines across scene edges,
   behind two settings whose default keeps today's history. Gate: `DummyProvider` tests for both
   settings and unchanged default prompts; `make check && make test`.
 - [F8.5][owner][live][reassess] Measure F8.4 on Claude and on Gemini (input tokens,
   `subtitle_metrics`, judge) and set each default. Gate: the measurement in the log. Needs: F8.4.
+- [F8.6][owner][live] `subtitle_metrics` before and after F8.2 on one Gemini reference episode: F8.2
+  rewrote the `<history>` sentence in `instructions_fi.txt` for both providers, and the guard's retry
+  rate on 150-line Gemini batches is unmeasured. Moved out of F8.2's gate (owner, 2026-12-02), because
+  Vertex is off; it runs on a working Vertex project or a Gemini API key. Gate: the measurement in
+  the log.
 
 ### F9: One failed line regenerates its whole batch
 
