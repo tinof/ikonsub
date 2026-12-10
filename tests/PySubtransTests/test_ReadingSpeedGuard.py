@@ -23,16 +23,29 @@ SHORT = "Selvä."
 
 def _subtitles() -> Subtitles:
     """One batch of three 1-second cues, back to back."""
+    return _cues([(n, n + 1, f"English {n + 1}") for n in range(3)])
+
+
+def _cues(cues: list[tuple[float, float, str]]) -> Subtitles:
+    """One batch of cues given as (start seconds, end seconds, source text)."""
     builder = SubtitleBuilder(max_batch_size=10, min_batch_size=1)
     builder.AddScene()
-    for number in range(3):
-        start = timedelta(seconds=number)
-        builder.BuildLine(start, start + timedelta(seconds=1), f"English {number + 1}")
+    for start, end, text in cues:
+        builder.BuildLine(timedelta(seconds=start), timedelta(seconds=end), text)
     return builder.Build()
 
 
-def _response(texts: dict[int, str]) -> Translation:
-    text = "".join(f"#{n}\nTranslation>\n{body}\n\n" for n, body in texts.items())
+def _response(
+    texts: dict[int, str], originals: dict[int, str] | None = None
+) -> Translation:
+    """A reply in the prompt's format; `originals` echoes Original> lines."""
+    originals = originals or {}
+    text = "".join(
+        f"#{n}\n"
+        + (f"Original>\n{originals[n]}\n" if n in originals else "")
+        + f"Translation>\n{body}\n\n"
+        for n, body in texts.items()
+    )
     return Translation({"text": text, "finish_reason": "end_turn"})
 
 
@@ -309,3 +322,22 @@ class TestPartialRetry(_MockedClientCase):
         translator.ProcessBatchTranslation(batch, _response({1: SHORT}), None)
 
         self.assertLoggedEqual("omitted lines", [2, 3], self._untranslated(batch))
+
+    def test_omitted_line_with_a_fuzzy_match_keeps_its_translation(self) -> None:
+        # #2 has the same source text as #1, so the retry's echoed Original> of #1
+        # fuzzy-matches the omitted #2
+        subtitles = _cues([(0, 1, "Yes."), (1, 2, "Yes."), (2, 3, "Hello.")])
+        translator = self._translator(
+            [
+                _response({1: THIRTY_CHARS, 2: "Kyllä.", 3: SHORT}),
+                _response({1: "Joo."}, originals={1: "Yes."}),
+            ]
+        )
+
+        translator.TranslateScene(subtitles, subtitles.scenes[0])
+
+        batch = subtitles.scenes[0].batches[0]
+        self.assertLoggedEqual("no errors", [], batch.errors)
+        self.assertLoggedEqual(
+            "earlier translation back", "Kyllä.", batch.originals[1].translation
+        )

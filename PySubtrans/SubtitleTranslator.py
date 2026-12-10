@@ -745,6 +745,7 @@ class SubtitleTranslator:
         restored = RestoreOmittedTranslations(
             batch.originals,
             previous,
+            {line.number for line in unmatched},
             batch._translated,
             {line.number for line in translated},
         )

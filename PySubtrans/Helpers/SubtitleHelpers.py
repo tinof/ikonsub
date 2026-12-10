@@ -110,14 +110,16 @@ def AbsorbedLineNumbers(
 def RestoreOmittedTranslations(
     originals: list[SubtitleLine],
     previous: dict[int, str | None],
+    omitted: set[int],
     delivered: list[SubtitleLine],
     replaced: set[int],
 ) -> list[int]:
     """
     Give back the earlier translation of each source line that a retry reply left out.
 
-    MatchTranslations clears every line the reply does not repeat, while the batch still
-    delivers the earlier text. A line gets its translation back when its translated line
+    MatchTranslations clears every line the reply does not repeat (`omitted`, its unmatched
+    lines; a fuzzy match on one only tags it), while the batch still delivers the earlier
+    text. A line gets its translation back when its translated line
     is still delivered. An absorbed "[MERGED]" line gets it back only when the cue that
     carried it is delivered unchanged: a retry that undid the merge lost its text.
     Returns the numbers of the restored lines.
@@ -127,7 +129,7 @@ def RestoreOmittedTranslations(
     restored: list[int] = []
     for line in originals:
         before = previous.get(line.number)
-        if line.translation or not before:
+        if line.number not in omitted or not before:
             continue
         if before == "[MERGED]":
             kept = any(c.number < line.number and line.end <= c.end for c in carriers)
