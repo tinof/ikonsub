@@ -27,6 +27,7 @@ from PySubtrans.SubtitleError import (
     NoProviderError,
     NoTranslationError,
     ProviderError,
+    ReadingSpeedError,
     SubtitleError,
     TranslationAbortedError,
     TranslationError,
@@ -1033,7 +1034,8 @@ class SubtitleTranslator:
         replied: int,
     ) -> list[SubtitleLine]:
         """
-        Log the lines a retry left out but kept, and name only the lines still missing
+        Log the lines a retry left out but kept, name only the lines still missing, and
+        validate the kept lines again: the parser validated only the reply's lines
         """
         self._emit_warning(
             _(
@@ -1054,6 +1056,15 @@ class SubtitleTranslator:
                 UntranslatedLinesError(
                     f"No translation found for {len(missing)} lines", lines=missing
                 )
+            )
+        # Reading speed is checked over every delivered line in ProcessBatchTranslation
+        kept = [line for line in batch.translated or [] if line.number in restored]
+        if kept:
+            batch.errors.extend(
+                err
+                for err in self.validator.ValidateTranslations(kept)
+                if isinstance(err, SubtitleError)
+                and not isinstance(err, ReadingSpeedError)
             )
         return missing
 

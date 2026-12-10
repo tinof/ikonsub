@@ -51,9 +51,14 @@ def _response(
 
 class _MockedClientCase(SubtitleTestCase):
     def _translator(
-        self, responses: list[Translation], max_cps: float | None = 25.0
+        self,
+        responses: list[Translation],
+        max_cps: float | None = 25.0,
+        max_characters: int | None = None,
     ) -> SubtitleTranslator:
         options = Options(self.options)
+        if max_characters is not None:
+            options["max_characters"] = max_characters
         # The test base turns retries off; exsubs and transubs leave them on
         options["retry_on_error"] = True
         if max_cps is not None:
@@ -359,3 +364,23 @@ class TestPartialRetry(_MockedClientCase):
         batch = subtitles.scenes[0].batches[0]
         self.assertLoggedEqual("absorbed line lost", [3], self._untranslated(batch))
         self.assertLoggedEqual("error names it", [[3]], self._missing_lines(batch))
+
+    def test_kept_line_is_validated_again(self) -> None:
+        # #2 is over max_characters but readable in its 4 seconds; the retry omits it
+        subtitles = _cues([(0, 1, "English 1"), (1, 5, "English 2"), (5, 6, "En 3")])
+        translator = self._translator(
+            [
+                _response({1: THIRTY_CHARS, 2: THIRTY_CHARS * 2, 3: SHORT}),
+                _response({1: "Lyhyempi käännös"}),
+            ],
+            max_characters=50,
+        )
+
+        translator.TranslateScene(subtitles, subtitles.scenes[0])
+
+        batch = subtitles.scenes[0].batches[0]
+        self.assertLoggedEqual(
+            "kept line still flagged",
+            ["LineTooLongError"],
+            [type(err).__name__ for err in batch.errors],
+        )
