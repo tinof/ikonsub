@@ -341,3 +341,21 @@ class TestPartialRetry(_MockedClientCase):
         self.assertLoggedEqual(
             "earlier translation back", "Kyllä.", batch.originals[1].translation
         )
+
+    def test_overlapping_cue_is_not_the_carrier_of_an_undone_merge(self) -> None:
+        # #1 is a long sign over #2-#4; the retry undoes [MERGE 2+3] and omits #1, #3
+        subtitles = _cues(
+            [(0, 5, "SIGN"), (1, 2, "English 2"), (2, 3, "English 3"), (3, 4, "En 4")]
+        )
+        translator = self._translator(
+            [
+                _response({1: SHORT, 2: f"[MERGE 2+3] {SHORT}", 4: THIRTY_CHARS}),
+                _response({2: SHORT, 4: SHORT}),
+            ]
+        )
+
+        translator.TranslateScene(subtitles, subtitles.scenes[0])
+
+        batch = subtitles.scenes[0].batches[0]
+        self.assertLoggedEqual("absorbed line lost", [3], self._untranslated(batch))
+        self.assertLoggedEqual("error names it", [[3]], self._missing_lines(batch))

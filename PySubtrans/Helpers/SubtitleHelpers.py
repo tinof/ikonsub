@@ -124,17 +124,22 @@ def RestoreOmittedTranslations(
     carried it is delivered unchanged: a retry that undid the merge lost its text.
     Returns the numbers of the restored lines.
     """
-    delivered_numbers = {line.number for line in delivered}
-    carriers = [line for line in delivered if line.number not in replaced]
+    delivered_by_number = {line.number: line for line in delivered}
     restored: list[int] = []
+    # A [MERGE N+M] marks N+1..M, so an absorbed line's carrier is the nearest earlier
+    # line that was not absorbed itself. Any other cue can overlap it in time.
+    carrier: SubtitleLine | None = None
     for line in originals:
         before = previous.get(line.number)
+        if before != "[MERGED]":
+            cue = delivered_by_number.get(line.number)
+            carrier = cue if cue and line.number not in replaced else None
         if line.number not in omitted or not before:
             continue
         if before == "[MERGED]":
-            kept = any(c.number < line.number and line.end <= c.end for c in carriers)
+            kept = carrier is not None and line.end <= carrier.end
         else:
-            kept = line.number in delivered_numbers
+            kept = line.number in delivered_by_number
         if kept:
             line.translation = before
             restored.append(line.number)
