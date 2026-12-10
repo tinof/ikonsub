@@ -168,6 +168,9 @@ these contracts intact:
   `SubtitleTranslator.ProcessBatchTranslation`, after `MatchTranslations`:
   the parser's lines have no timings, so a check inside the parser never
   fires (it did not until D6.1; `test_ReadingSpeedGuard.py` guards this).
+  A retry reply that repeats only some lines keeps the earlier translation
+  of the rest (`RestoreOmittedTranslations`). A `[MERGED]` line gets its text
+  back only when its carrying cue is delivered unchanged; keep that check.
 - **Run `fix-finnish-subs` exactly once** — its fixer chain is not idempotent
   (merges chain further, gap fixing re-shifts timings). Do not reintroduce a
   retry loop.
