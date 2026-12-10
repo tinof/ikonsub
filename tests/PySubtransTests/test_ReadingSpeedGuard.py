@@ -1,4 +1,5 @@
-"""The max_translation_cps guard on the real path: parser, MatchTranslations, retry."""
+"""The max_translation_cps guard on the real path: parser, MatchTranslations, retry,
+and a retry reply that repeats only some lines."""
 
 from datetime import timedelta
 from functools import partial
@@ -6,8 +7,9 @@ from unittest.mock import MagicMock
 
 from PySubtrans.Helpers.TestCases import DummyProvider, SubtitleTestCase
 from PySubtrans.Options import Options
+from PySubtrans.SubtitleBatch import SubtitleBatch
 from PySubtrans.SubtitleBuilder import SubtitleBuilder
-from PySubtrans.SubtitleError import ReadingSpeedError
+from PySubtrans.SubtitleError import ReadingSpeedError, UntranslatedLinesError
 from PySubtrans.Subtitles import Subtitles
 from PySubtrans.SubtitleTranslator import SubtitleTranslator
 from PySubtrans.Translation import Translation
@@ -34,7 +36,7 @@ def _response(texts: dict[int, str]) -> Translation:
     return Translation({"text": text, "finish_reason": "end_turn"})
 
 
-class TestReadingSpeedGuard(SubtitleTestCase):
+class _MockedClientCase(SubtitleTestCase):
     def _translator(
         self, responses: list[Translation], max_cps: float | None = 25.0
     ) -> SubtitleTranslator:
@@ -65,6 +67,8 @@ class TestReadingSpeedGuard(SubtitleTestCase):
         translator.instructions.retry_instructions = "Fix the errors."
         return translator
 
+
+class TestReadingSpeedGuard(_MockedClientCase):
     def test_fast_line_fails_the_batch_after_matching(self) -> None:
         subtitles = _subtitles()
         batch = subtitles.scenes[0].batches[0]
@@ -186,3 +190,122 @@ class TestReadingSpeedGuard(SubtitleTestCase):
 
         self.assertLoggedEqual("requests", 1, len(self.prompts))
         self.assertLoggedEqual("no errors", [], scene.batches[0].errors)
+
+
+class TestPartialRetry(_MockedClientCase):
+    """A retry reply that repeats only some lines keeps the others' translations (D7)."""
+
+    def _texts(self, batch: SubtitleBatch) -> dict[int, str | None]:
+        return {line.number: line.text for line in batch.translated or []}
+
+    def _untranslated(self, batch: SubtitleBatch) -> list[int]:
+        return [line.number for line in batch.untranslated]
+
+    def _missing_lines(self, batch: SubtitleBatch) -> list[list[int]]:
+        return [
+            [line.number for line in err.lines]
+            for err in batch.errors
+            if isinstance(err, UntranslatedLinesError)
+        ]
+
+    def test_parallel_retry_of_the_fast_line_keeps_the_others(self) -> None:
+        batch = _subtitles().scenes[0].batches[0]
+        translator = self._translator(
+            [
+                _response({1: THIRTY_CHARS, 2: SHORT, 3: SHORT}),
+                _response({1: "Lyhyempi käännös"}),
+            ]
+        )
+        warnings: list[str] = []
+        translator.events.warning.connect(
+            lambda _sender, message: warnings.append(message), weak=False
+        )
+
+        translator._translate_single_batch(batch, {})
+
+        self.assertLoggedEqual("requests", 2, len(self.prompts))
+        self.assertLoggedEqual("nothing untranslated", [], self._untranslated(batch))
+        self.assertLoggedEqual("no errors", [], batch.errors)
+        self.assertLoggedEqual(
+            "texts",
+            {1: "Lyhyempi käännös", 2: SHORT, 3: SHORT},
+            self._texts(batch),
+        )
+        self.assertLoggedTrue(
+            "kept lines logged",
+            any("kept the earlier translation of 2 lines" in w for w in warnings),
+        )
+
+    def test_retry_of_the_missing_line_completes_the_batch(self) -> None:
+        subtitles = _subtitles()
+        translator = self._translator(
+            [_response({1: SHORT, 3: SHORT}), _response({2: SHORT})]
+        )
+
+        translator.TranslateScene(subtitles, subtitles.scenes[0])
+
+        batch = subtitles.scenes[0].batches[0]
+        self.assertLoggedEqual("requests", 2, len(self.prompts))
+        self.assertLoggedEqual("nothing untranslated", [], self._untranslated(batch))
+        self.assertLoggedEqual("no errors", [], batch.errors)
+
+    def test_retry_that_undoes_a_merge_reports_the_absorbed_line(self) -> None:
+        subtitles = _subtitles()
+        translator = self._translator(
+            [
+                _response({1: f"[MERGE 1+2] {SHORT}", 3: THIRTY_CHARS}),
+                _response({1: SHORT, 3: SHORT}),
+            ]
+        )
+
+        translator.TranslateScene(subtitles, subtitles.scenes[0])
+
+        batch = subtitles.scenes[0].batches[0]
+        self.assertLoggedEqual("absorbed line lost", [2], self._untranslated(batch))
+        self.assertLoggedEqual("error names it", [[2]], self._missing_lines(batch))
+
+    def test_retry_that_keeps_a_merge_keeps_the_absorbed_line(self) -> None:
+        subtitles = _subtitles()
+        translator = self._translator(
+            [
+                _response({1: f"[MERGE 1+2] {SHORT}", 3: THIRTY_CHARS}),
+                _response({3: SHORT}),
+            ]
+        )
+
+        translator.TranslateScene(subtitles, subtitles.scenes[0])
+
+        batch = subtitles.scenes[0].batches[0]
+        self.assertLoggedEqual("nothing untranslated", [], self._untranslated(batch))
+        self.assertLoggedEqual("no errors", [], batch.errors)
+        self.assertLoggedEqual("merged cue kept", [1, 3], list(self._texts(batch)))
+        self.assertLoggedEqual(
+            "absorbed line marked", "[MERGED]", batch.originals[1].translation
+        )
+
+    def test_line_no_reply_translated_stays_untranslated(self) -> None:
+        subtitles = _subtitles()
+        translator = self._translator(
+            [
+                _response({1: THIRTY_CHARS, 3: SHORT}),
+                _response({1: "Lyhyempi käännös"}),
+            ]
+        )
+
+        translator.TranslateScene(subtitles, subtitles.scenes[0])
+
+        batch = subtitles.scenes[0].batches[0]
+        self.assertLoggedEqual("still untranslated", [2], self._untranslated(batch))
+        self.assertLoggedEqual("error names it", [[2]], self._missing_lines(batch))
+        self.assertLoggedEqual("line 3 kept", SHORT, self._texts(batch)[3])
+
+    def test_a_pass_that_is_not_a_retry_keeps_nothing(self) -> None:
+        batch = _subtitles().scenes[0].batches[0]
+        translator = self._translator([])
+        translator.ProcessBatchTranslation(
+            batch, _response({1: SHORT, 2: SHORT, 3: SHORT}), None
+        )
+
+        translator.ProcessBatchTranslation(batch, _response({1: SHORT}), None)
+
+        self.assertLoggedEqual("omitted lines", [2, 3], self._untranslated(batch))

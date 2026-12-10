@@ -108,6 +108,21 @@ waits until a Gemini API key can run D3.2.
 - [D3.2][owner][live][api-key] One live API-key run with `thinking_level` set that translates a batch
   on `v1beta`; revert D3.1 if it fails. Gate: the run's result in the log. Needs: D3.1.
 
+### D7: A retry that repeats only some lines fails the run
+
+- **Status:** Open; found 2026-12-10 when a Digger run (2,808 cues, Sonnet 5.5 low, parallel) ended
+  with `768 of 2789 lines untranslated, 0 errors` after $2.30. Reproduced without an API call; not
+  proven to be that run's cause, because the add-on kept no log.
+- `TranslationParser.MatchTranslations` clears every source line the reply leaves out
+  (`PySubtrans/TranslationParser.py:259`). On a validation retry that answers only the fixed lines,
+  `batch.translated` still holds the first pass, but `batch.untranslated` reads the cleared lines and
+  `_check_translation_complete` (`scripts/transubs.py:247`) fails the run.
+- [D7.1][desk] On a retry, give each omitted line its earlier translation back when its cue is still
+  delivered, and a `[MERGED]` line only when its carrying cue is delivered unchanged. Gate: tests for a
+  partial retry on the parallel path, a missing line, a kept and an undone merge; `make check && make test`.
+- [D7.2][owner][live] Rerun Digger (tt31450459) from the add-on with its `transubs` output kept. Gate:
+  the run completes; whether it logs `kept the earlier translation` goes in the log. Needs: D7.1.
+
 ## Features
 
 ### F1: Structured output instead of regex parsing

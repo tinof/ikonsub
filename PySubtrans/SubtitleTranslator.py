@@ -12,7 +12,11 @@ from PySubtrans.Helpers.ContextHelpers import (
     WithUpcomingLines,
 )
 from PySubtrans.Helpers.Localization import _
-from PySubtrans.Helpers.SubtitleHelpers import AbsorbedLineNumbers, MergeTranslations
+from PySubtrans.Helpers.SubtitleHelpers import (
+    AbsorbedLineNumbers,
+    MergeTranslations,
+    RestoreOmittedTranslations,
+)
 from PySubtrans.Helpers.Text import Linearise, SanitiseSummary
 from PySubtrans.Instructions import DEFAULT_TASK_TYPE, Instructions
 from PySubtrans.Options import Options
@@ -27,6 +31,7 @@ from PySubtrans.SubtitleError import (
     TranslationAbortedError,
     TranslationError,
     TranslationImpossibleError,
+    UntranslatedLinesError,
 )
 from PySubtrans.SubtitleLine import SubtitleLine
 from PySubtrans.SubtitleProcessor import SubtitleProcessor
@@ -696,9 +701,11 @@ class SubtitleTranslator:
         batch: SubtitleBatch,
         translation: Translation,
         line_numbers: list[int] | None,
+        keep_previous: bool = False,
     ):
         """
-        Attempt to extract translation from the API response
+        Attempt to extract translation from the API response.
+        With keep_previous (a retry), a line the reply leaves out keeps its translation.
         """
         if not translation:
             raise NoTranslationError("No translation provided")
@@ -717,6 +724,13 @@ class SubtitleTranslator:
 
         parser.ProcessTranslation(translation)
 
+        # MatchTranslations clears every line the reply leaves out; a retry restores them
+        previous = (
+            {line.number: line.translation for line in batch.originals}
+            if keep_previous
+            else {}
+        )
+
         # Try to match the translations with the original lines
         translated, unmatched = parser.MatchTranslations(batch.originals)
 
@@ -728,6 +742,12 @@ class SubtitleTranslator:
         absorbed = AbsorbedLineNumbers(batch.originals, translated)
         kept = [line for line in batch.translated or [] if line.number not in absorbed]
         batch._translated = MergeTranslations(kept, translated)
+        restored = RestoreOmittedTranslations(
+            batch.originals,
+            previous,
+            batch._translated,
+            {line.number for line in translated},
+        )
 
         batch.translation = translation
         batch.errors = [
@@ -735,6 +755,10 @@ class SubtitleTranslator:
             for err in parser.errors
             if isinstance(err, str) or isinstance(err, SubtitleError)
         ]
+        if restored:
+            unmatched = self._report_kept_lines(
+                batch, unmatched, restored, len(translated)
+            )
 
         # Emit any warnings from the parser
         for warning in parser.warnings:
@@ -849,7 +873,9 @@ class SubtitleTranslator:
             f"Scene {batch.scene} batch {batch.number} retranslation:\n{retranslation.text}\n"
         )
 
-        self.ProcessBatchTranslation(batch, retranslation, line_numbers)
+        self.ProcessBatchTranslation(
+            batch, retranslation, line_numbers, keep_previous=True
+        )
 
         if batch.errors:
             self._emit_warning(
@@ -997,6 +1023,38 @@ class SubtitleTranslator:
             ).format(scene=half.scene, batch=half.number)
         )
         self.RequestRetranslation(half, line_numbers=line_numbers, context=context)
+
+    def _report_kept_lines(
+        self,
+        batch: SubtitleBatch,
+        unmatched: list[SubtitleLine],
+        restored: list[int],
+        replied: int,
+    ) -> list[SubtitleLine]:
+        """
+        Log the lines a retry left out but kept, and name only the lines still missing
+        """
+        self._emit_warning(
+            _(
+                "Scene {scene} batch {batch}: the retry repeated {replied} lines; kept the earlier translation of {kept} lines"
+            ).format(
+                scene=batch.scene,
+                batch=batch.number,
+                replied=replied,
+                kept=len(restored),
+            )
+        )
+        missing = [line for line in unmatched if line.number not in restored]
+        batch.errors = [
+            err for err in batch.errors if not isinstance(err, UntranslatedLinesError)
+        ]
+        if missing:
+            batch.errors.append(
+                UntranslatedLinesError(
+                    f"No translation found for {len(missing)} lines", lines=missing
+                )
+            )
+        return missing
 
     def _get_best_summary(self, candidates: list[str | None]) -> str | None:
         """
