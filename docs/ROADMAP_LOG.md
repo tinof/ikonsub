@@ -3,6 +3,24 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-10: D7.1 A partial retry keeps the lines it skipped (PR #52)
+
+- [D7.1][desk] On a retry, give each omitted line its earlier translation back when its cue is still
+  delivered, and a `[MERGED]` line only when its carrying cue is delivered unchanged. Gate: tests for a
+  partial retry on the parallel path, a missing line, a kept and an undone merge; `make check && make test`.
+- Resolution: `RequestRetranslation` passes `keep_previous=True` to `ProcessBatchTranslation`, which
+  restores each line the reply left unmatched through `RestoreOmittedTranslations`
+  (`PySubtrans/Helpers/SubtitleHelpers.py`). An absorbed line comes back only when the nearest earlier
+  line that was not absorbed is delivered unchanged. Kept lines are validated again, and a warning
+  names how many lines the retry kept. First passes are unchanged.
+- Evidence: `TestPartialRetry` in `tests/PySubtransTests/test_ReadingSpeedGuard.py` (9 tests, mocked
+  client); `make check && make test` 595 passed. Gemini Neon (extra pass, counted as the routed review
+  after CodeRabbit's API key failed) raised F1 (fuzzy-tagged lines), F2 (an overlapping cue taken as
+  a merge carrier) and F3 (kept lines not validated again), all FIXED with tests.
+- Diagnosis of the Digger run (2026-12-10): 93 requests averaged about 9K input tokens (332,304
+  cache reads = 92 × 3,612), so context size was not the cause. Not proven that this bug was; D7.2
+  reruns it.
+
 ## 2026-12-02: F8.2 Claude parallel defaults (PR #42)
 
 - [F8.2][desk] Claude parallel defaults in both scripts (4 workers, 120/30/80, a 1,500-token

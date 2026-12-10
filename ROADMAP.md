@@ -51,12 +51,14 @@ run re-check only what changed since that commit.
    default API version and no civic-integrity setting; `make check && make test`. Why: priority 1,
    but the Focus line holds it until D3.2 can run on an API key. Branch: `fix/d3-1-gemini-api-version`.
 
+**Reassess:** new-defect (D7.1, PR #52): D7 is a new item; its live rerun D7.2 waits for the owner.
+
 ### Waiting for the owner
 
 Steps that need a decision, material or a test only the owner can provide. Other steps of the
 same item stay startable. `/ship:roadmap-next` reads this list; remove an entry when it is settled.
 
-- **D3.2, F1.4, F1.5, F2.2, F3.1, F4.2, F7.2, E3.4, F8.5, F8.6, F9.2: paid live runs.** Run them,
+- **D3.2, D7.2, F1.4, F1.5, F2.2, F3.1, F4.2, F7.2, E3.4, F8.5, F8.6, F9.2: paid live runs.** Run them,
   or approve a scope and a budget for an agent run; `/ship:roadmap-batch` never starts them.
 - **Vertex is off for now (owner, 2026-12-02):** Gemini runs fail with `403 Spend cap breached` since
   2026-11-24. F8.6 and every other Gemini step on Vertex wait until the owner brings Vertex back.
@@ -107,6 +109,17 @@ waits until a Gemini API key can run D3.2.
   setting; `make check && make test`.
 - [D3.2][owner][live][api-key] One live API-key run with `thinking_level` set that translates a batch
   on `v1beta`; revert D3.1 if it fails. Gate: the run's result in the log. Needs: D3.1.
+
+### D7: A retry that repeats only some lines fails the run
+
+- **Status:** Partial; a partial retry keeps the lines it skipped (D7.1, in the log). Open: D7.2, a
+  live rerun of the Digger run that failed this way, to show whether this bug was its cause.
+- `TranslationParser.MatchTranslations` clears every source line the reply leaves out
+  (`PySubtrans/TranslationParser.py:259`). On a validation retry that answers only the fixed lines,
+  `batch.translated` still holds the first pass, but `batch.untranslated` reads the cleared lines and
+  `_check_translation_complete` (`scripts/transubs.py:247`) fails the run.
+- [D7.2][owner][live] Rerun Digger (tt31450459) from the add-on with its `transubs` output kept. Gate:
+  the run completes; whether it logs `kept the earlier translation` goes in the log. Needs: D7.1.
 
 ## Features
 
