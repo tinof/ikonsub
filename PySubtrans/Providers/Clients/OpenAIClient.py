@@ -226,7 +226,7 @@ class OpenAIClient(TranslationClient):
         http_client: openai.DefaultHttpxClient | None = None
         proxy = self.settings.get_str("proxy")
         if proxy:
-            # http(s)://, socks5:// or socks5h:// (SOCKS needs httpx[socks])
+            # http(s)://, socks5:// or socks5h:// (SOCKS needs httpx2[socks])
             http_client = openai.DefaultHttpxClient(proxy=proxy)
 
         elif self.settings.get_bool("use_httpx"):

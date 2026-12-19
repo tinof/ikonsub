@@ -16,7 +16,7 @@ dependencies = [
     "regex",
     "appdirs",
     "blinker",
-    "httpx[socks]>=0.28",
+    "httpx2[socks]>=2.12",
     "subtitle_filter",
     "chardet",
     "filelock",
@@ -26,7 +26,7 @@ dependencies = [
 
 [project.optional-dependencies]
 openai = ["openai>=3.42"]
-gemini = ["google-genai>=2.34"]
+gemini = ["google-genai>=3.3"]
 claude = ["anthropic>=2.6"]
 # Kept empty so existing `ikonsub[mkv]` install commands still resolve; the MKV
 # dependencies are core dependencies.

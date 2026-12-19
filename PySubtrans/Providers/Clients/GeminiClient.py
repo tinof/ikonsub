@@ -2,7 +2,6 @@ import logging
 import random
 import threading
 import time
-import warnings
 from typing import Any
 
 import regex
@@ -119,15 +118,6 @@ def _describe_thinking(level: str | None, budget: int | None) -> str:
     return _("the model default")
 
 
-def _thinking_level(level: str) -> ThinkingLevel:
-    if level == "xhigh":
-        # google-genai 2.34 has no XHIGH member and warns on every construction
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", UserWarning)
-            return ThinkingLevel("XHIGH")
-    return ThinkingLevel(level.upper())
-
-
 # Kept under its old names for existing imports
 USAGE_LEDGER = GEMINI_USAGE_LEDGER
 
@@ -137,7 +127,8 @@ class GeminiClient(TranslationClient):
     Handles communication with Google Gemini to request translations
     """
 
-    RETRYABLE_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
+    # 529 is Google's new overload status (google-genai 3.8)
+    RETRYABLE_STATUS_CODES = frozenset({429, 500, 502, 503, 504, 529})
 
     def __init__(self, settings: SettingsType):
         super().__init__(settings)
@@ -297,7 +288,7 @@ class GeminiClient(TranslationClient):
         # Gemini appends thoughts to the text if include_thoughts is true, breaking the parser
         if level:
             return ThinkingConfig(
-                include_thoughts=False, thinking_level=_thinking_level(level)
+                include_thoughts=False, thinking_level=ThinkingLevel(level.upper())
             )
         if budget is not None:
             return ThinkingConfig(include_thoughts=False, thinking_budget=budget)

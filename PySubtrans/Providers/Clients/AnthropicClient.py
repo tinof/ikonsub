@@ -89,14 +89,14 @@ LIMITED_EFFORT_MODELS = (
 
 # Models that think even when the thinking parameter is omitted: effort is the control
 ALWAYS_THINKING_MODEL_PATTERN = regex.compile(
-    r"^claude-(?:haiku-5-5|sonnet-5(?:-5)?|opus-5(?:-5)?|fable-5(?:-1)?)$",
+    r"^claude-(?:haiku-5-5|sonnet-5(?:-5)?|opus-5(?:-5)?|fable-5(?:-[12])?)$",
     regex.IGNORECASE,
 )
 
 # Models with server-side refusal fallback on the Claude API: a declined batch is
 # re-run on the model Anthropic picks for the refusal category, in the same request
 FALLBACK_MODEL_PATTERN = regex.compile(
-    r"^claude-(?:sonnet-5-5|opus-5(?:-5)?|fable-5(?:-1)?)$", regex.IGNORECASE
+    r"^claude-(?:sonnet-5-5|opus-5(?:-5)?|fable-5(?:-[12])?)$", regex.IGNORECASE
 )
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
@@ -435,8 +435,8 @@ class AnthropicClient(TranslationClient):
                 self._wait_before_retry(retry, message, self._get_retry_after(e))
 
             except httpx2.TransportError as e:
-                # A connection that drops mid-stream reaches us as a raw transport error,
-                # not an anthropic.APIError
+                # Before anthropic 2.17 a connection that drops mid-stream reaches us as a
+                # raw transport error; newer versions raise APIConnectionError, handled above
                 if self.aborted:
                     return None
 
