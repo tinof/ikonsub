@@ -101,7 +101,8 @@ waits until a Gemini API key can run D3.2.
 
 - **Status:** Open.
 - The API-key client pins `api_version = "v1alpha"` (`PySubtrans/Providers/Clients/GeminiClient.py:587`,
-  `PySubtrans/Providers/Provider_Gemini.py:284`); the SDK default is `v1beta`.
+  `PySubtrans/Providers/Provider_Gemini.py:284`); the SDK default is `v1` since google-genai 3.0 (the
+  `-latest` aliases exist only on `v1beta`).
   `HARM_CATEGORY_CIVIC_INTEGRITY` (`GeminiClient.py:167`) is deprecated in google-genai.
 - [D3.1][desk] Drop the `v1alpha` overrides and the civic-integrity setting in
   `PySubtrans/Providers/Clients/GeminiClient.py` and `PySubtrans/Providers/Provider_Gemini.py`. Gate: unit tests that the

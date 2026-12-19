@@ -165,6 +165,42 @@ class AnthropicClientRetryTests(LoggedTestCase):
         )
 
     @skip_if_debugger_attached
+    def test_dropped_sdk_stream_is_retried(self) -> None:
+        """The SDK's own error for a stream that drops halfway is retried."""
+        requests: list[httpx2.Request] = []
+
+        def dropped_body():
+            yield b'event: ping\ndata: {"type": "ping"}\n\n'
+            raise httpx2.RemoteProtocolError("peer closed connection")
+
+        def handle(request: httpx2.Request) -> httpx2.Response:
+            requests.append(request)
+            return httpx2.Response(
+                200,
+                headers={"content-type": "text/event-stream"},
+                content=dropped_body(),
+            )
+
+        client = self._make_client()
+        client.client = anthropic.Anthropic(
+            api_key="sk-ant-test",
+            max_retries=0,
+            http_client=httpx2.Client(transport=httpx2.MockTransport(handle)),
+        )
+        with self.assertRaises(TranslationImpossibleError):
+            client._request_translation(self._make_request())
+        self.assertLoggedEqual("attempts", client.max_retries + 1, len(requests))
+
+    def test_current_models_think_and_fall_back(self) -> None:
+        """Claude Fable 5.2 is known as a thinking model with refusal fallback."""
+        for model in ("claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5"):
+            with self.subTest(model=model):
+                client = self._make_client(model=model)
+                self.assertLoggedTrue("refusal fallback", client.uses_fallbacks)
+                self.assertLoggedIn(
+                    "thinking", "adaptive thinking", client._describe_config()
+                )
+
     def test_request_errors_fail_fast(self) -> None:
         """A bad request is not retried and ends the run."""
         client = self._make_client()

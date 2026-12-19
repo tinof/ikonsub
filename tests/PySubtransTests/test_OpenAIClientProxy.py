@@ -34,7 +34,7 @@ class OpenAIClientProxyTests(LoggedTestCase):
         )
 
     def test_socks_proxy_client_is_created(self) -> None:
-        """A SOCKS proxy builds the client without a network call (httpx 0.28 has no proxies=)."""
+        """A SOCKS proxy builds the client without a network call (needs httpx2[socks])."""
         client = self._make_client(proxy="socks5://127.0.0.1:1")
         client._create_client()
         self.assertLoggedIsNotNone("client", client.client)

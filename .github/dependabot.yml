@@ -1,11 +1,39 @@
+# Weekly update pull requests, assigned to the owner so GitHub sends a notification.
+# Minor and patch updates are grouped: single pull requests filled Dependabot's default
+# limit of 5 open ones in November 2026, and it then stopped proposing updates.
+# A major update still gets a pull request of its own.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    assignees:
+      - "tinof"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
 
   - package-ecosystem: "uv"
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 15
+    assignees:
+      - "tinof"
+    groups:
+      llm-sdks:
+        patterns:
+          - "anthropic"
+          - "google-genai"
+          - "openai"
+        update-types:
+          - "minor"
+          - "patch"
+      python-packages:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"

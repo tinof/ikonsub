@@ -66,9 +66,14 @@ class GeminiClientRetryTests(LoggedTestCase):
         return TranslationRequest(prompt, None)
 
     def test_retries_transient_429_then_succeeds(self) -> None:
-        """A 429 APIError is retried and a later success is returned."""
+        """429, 503 and 529 (overloaded) are retried and a later success is returned."""
         client = self._make_client()
-        responses = [_api_error(429), _api_error(503), {"text": "translated"}]
+        responses = [
+            _api_error(429),
+            _api_error(503),
+            _api_error(529),
+            {"text": "translated"},
+        ]
 
         def fake_response(request, temperature, *target):
             result = responses.pop(0)
@@ -85,7 +90,7 @@ class GeminiClientRetryTests(LoggedTestCase):
             result = client._send_messages(self._make_request(), temperature=0.0)
 
         self.assertLoggedEqual("result", {"text": "translated"}, result)
-        self.assertLoggedEqual("sleep_count", 2, mock_sleep.call_count)
+        self.assertLoggedEqual("sleep_count", 3, mock_sleep.call_count)
 
     def test_fails_fast_on_non_retryable_error(self) -> None:
         """A 404 APIError raises immediately without retrying."""
