@@ -80,8 +80,8 @@ LANGUAGE_SUFFIX_PATTERN = regex.compile(
 )
 
 # Gemini 3.x and later should be left at the default temperature (Gemini 4 ignores
-# temperature)
-GEMINI_3_MODEL_PATTERN = regex.compile(r"gemini-[3-9]", regex.IGNORECASE)
+# temperature, and so does gemini-helium, whose name has no version number)
+GEMINI_3_MODEL_PATTERN = regex.compile(r"gemini-(?:[3-9]|helium)", regex.IGNORECASE)
 
 # Readability limits handed to fix-finnish-subs, matching the translation prompt budget
 # (same values as exsubs)

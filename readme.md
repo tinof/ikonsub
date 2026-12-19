@@ -49,7 +49,7 @@ exsubs --gemini -l Finnish
 exsubs video.mkv --gpt -l Spanish -i
 ```
 
-**Defaults**: Uses Gemini via Vertex AI in location `global` (default model: `gemini-4-hydrogen`, override with `GEMINI_MODEL`). Optimized for 1M context window. Automatically enables parallel translation for Gemini on Vertex and for Claude. Temperature defaults to 1.0 on Gemini 3.x (lowering it causes repetition loops) and 0.3 elsewhere; override with `LLM_TEMPERATURE`. Gemini 4 ignores temperature. On Gemini 4 the thinking level is `low` unless `GEMINI_THINKING_LEVEL` is set; `GEMINI_THINKING_BUDGET` does not apply there (Gemini 4 rejects budgets).
+**Defaults**: Uses Gemini via Vertex AI in location `global` (default model: `gemini-helium`, override with `GEMINI_MODEL`). Optimized for 1M context window. Automatically enables parallel translation for Gemini on Vertex and for Claude. Temperature defaults to 1.0 on Gemini 3.x (lowering it causes repetition loops) and 0.3 elsewhere; override with `LLM_TEMPERATURE`. Gemini Helium and Gemini 4 ignore temperature. On both, the thinking level is `low` unless `GEMINI_THINKING_LEVEL` is set; `GEMINI_THINKING_BUDGET` does not apply there (both reject budgets).
 
 **Finnish post-processing**: after translation, `exsubs` runs
 [sisusub](https://github.com/tinof/sisusub)'s `fix-finnish-subs` once with
@@ -137,16 +137,16 @@ Settings are managed via environment variables or `.env` file. Common overrides:
 
 ```sh
 export GEMINI_USE_VERTEX=true             # Use Vertex AI (default for exsubs)
-export GEMINI_MODEL=gemini-4-hydrogen     # Specific model
-export VERTEX_LOCATION=global             # Vertex AI location (gemini-4-hydrogen and gemini-4-carbon serve only global, us and eu)
-export GEMINI_THINKING_LEVEL=low          # Thinking level (default low on Gemini 4; xhigh only on gemini-4-hydrogen)
+export GEMINI_MODEL=gemini-helium         # Specific model
+export VERTEX_LOCATION=global             # Vertex AI location (gemini-helium serves only global and us; gemini-4-hydrogen and gemini-4-carbon also eu)
+export GEMINI_THINKING_LEVEL=low          # Thinking level (default low on Gemini Helium and Gemini 4; xhigh only on gemini-helium and gemini-4-hydrogen)
 export SCENE_THRESHOLD=300                # Start a new scene when the gap between lines exceeds 300s (large context)
 export MAX_BATCH_SIZE=600                 # Max lines per batch
 export MAX_RETRIES=5                      # Retries for transient API errors (default: 5)
 export PARALLEL_BATCHES=false             # transubs: Gemini (150-line) and Claude (80-line) batches run concurrently by default
 export MAX_PARALLEL_WORKERS=8             # transubs: concurrent batch requests in parallel mode (default 8, or 4 for Claude)
 export GEMINI_REQUEST_TIMEOUT=180         # Seconds a request may wait (streamed: between chunks) before it is retried
-export GEMINI_FALLBACKS=gemini-4-argon@us,gemini-3.8-flash@us  # model@location tried in order after repeated failures
+export GEMINI_FALLBACKS=gemini-helium@us,gemini-3.8-flash@us  # model@location tried in order after repeated failures
 export GEMINI_ATTEMPTS_PER_TARGET=2       # Failed attempts before moving to the next fallback
 export LLM_TEMPERATURE=0.3                # Override the model-aware temperature default
 export SISUSUB_AI_MODEL=gemini-3.1-pro-preview  # Stronger model for the fix-finnish-subs review pass
