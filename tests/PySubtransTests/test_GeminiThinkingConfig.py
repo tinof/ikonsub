@@ -108,7 +108,7 @@ class GeminiThinkingConfigTests(LoggedTestCase):
         )
 
     def test_provider_location_defaults_to_global(self) -> None:
-        """Without VERTEX_LOCATION the provider uses global, where gemini-4-hydrogen runs"""
+        """Without VERTEX_LOCATION the provider uses global, where gemini-helium runs"""
         with patch.dict(os.environ, {"VERTEX_PROJECT": "p"}, clear=True):
             provider = GeminiProvider(SettingsType({}))
         self.assertLoggedEqual("vertex_location", "global", provider.vertex_location)
@@ -192,6 +192,12 @@ class GeminiTargetThinkingTests(LoggedTestCase):
             ("gemini-flash-latest", "xhigh", None, ("high", None)),
             ("gemini-flash-latest", None, 2048, (None, 2048)),
             ("gemini-4-hydrogen", None, None, (None, None)),
+            ("gemini-helium", "low", None, ("low", None)),
+            ("gemini-helium", "minimal", None, ("minimal", None)),
+            ("gemini-helium", "xhigh", None, ("xhigh", None)),
+            ("gemini-helium", None, 1024, ("low", None)),
+            ("publishers/google/models/gemini-helium", None, 8193, ("high", None)),
+            ("gemini-helium", None, -1, (None, None)),
         ]
         for model, level, budget, expected in cases:
             with self.subTest(model=model, level=level, budget=budget):

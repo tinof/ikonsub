@@ -22,7 +22,7 @@ class TranslationMode(str, Enum):
 # GEMINI_MODEL override them.
 OPENAI_DEFAULT_MODEL = "gpt-6-luna"
 CLAUDE_DEFAULT_MODEL = "claude-haiku-5-5"
-GEMINI_DEFAULT_MODEL = "gemini-4-hydrogen"
+GEMINI_DEFAULT_MODEL = "gemini-helium"
 
 # Centralized mappings to reduce duplication
 MODE_TO_DEFAULT_MODEL = {
@@ -68,8 +68,9 @@ def claude_speed(model: str | None) -> str | None:
 
 
 # exsubs and transubs request thinking level low on Gemini 4 unless GEMINI_THINKING_LEVEL
-# is set (kept here so the scripts can use it without importing the google-genai SDK)
-GEMINI_4_MODEL_PATTERN = regex.compile(r"gemini-[4-9]", regex.IGNORECASE)
+# is set (kept here so the scripts can use it without importing the google-genai SDK).
+# gemini-helium follows the Gemini 4 rules, but its name has no version number.
+GEMINI_4_MODEL_PATTERN = regex.compile(r"gemini-(?:[4-9]|helium)", regex.IGNORECASE)
 GEMINI_4_THINKING_LEVEL = "low"
 
 

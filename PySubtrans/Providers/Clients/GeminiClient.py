@@ -40,21 +40,28 @@ from PySubtrans.UsageLedger import GEMINI_USAGE_LEDGER
 from PySubtrans.UsageLedger import GeminiUsageLedger as GeminiUsageLedger
 
 
-def _is_gemini_3_or_later(model: str | None) -> bool:
-    return bool(regex.search(r"gemini-[3-9]", model or "", regex.IGNORECASE))
-
-
 def _gemini_generation(model: str | None) -> int | None:
-    """The major Gemini version in a model name, or None when the name has none"""
-    match = regex.search(r"gemini-(\d+)", model or "", regex.IGNORECASE)
-    return int(match.group(1)) if match else None
+    """
+    The major Gemini version in a model name, or None when the name has none.
+    gemini-helium has no number but follows the Gemini 4 rules: it ignores temperature
+    and rejects thinking_budget with HTTP 400.
+    """
+    match = regex.search(r"gemini-(?:(\d+)|helium)", model or "", regex.IGNORECASE)
+    if not match:
+        return None
+    return int(match.group(1) or 4)
+
+
+def _is_gemini_3_or_later(model: str | None) -> bool:
+    return (_gemini_generation(model) or 0) >= 3
 
 
 # The only models that accept thinking level xhigh
-_XHIGH_MODEL_PATTERN = regex.compile(r"gemini-4-hydrogen", regex.IGNORECASE)
+_XHIGH_MODEL_PATTERN = regex.compile(r"gemini-(?:4-hydrogen|helium)", regex.IGNORECASE)
 
 # Models that reject thinking level minimal with HTTP 400 (Google's thinking-level table):
-# every Gemini 4, 3.7 and 3.8 Flash, and the 3.x Pro models
+# every numbered Gemini 4, 3.7 and 3.8 Flash, and the 3.x Pro models (gemini-helium
+# accepts it)
 _NO_MINIMAL_MODEL_PATTERN = regex.compile(
     r"gemini-(?:[4-9]|3\.[78]-|3(?:\.\d+)?-pro)", regex.IGNORECASE
 )
@@ -198,9 +205,10 @@ class GeminiClient(TranslationClient):
         # generation does not fail with HTTP 400 (_resolve_thinking):
         # - thinking_level (minimal/low/medium/high) and thinking_budget are mutually
         #   exclusive, so the level wins when both are set.
-        # - xhigh exists only on gemini-4-hydrogen; other models get high.
-        # - Gemini 4 rejects minimal (low instead) and any budget, which maps to the
-        #   nearest level (up to 1024 low, up to 8192 medium, above that high).
+        # - xhigh exists only on gemini-4-hydrogen and gemini-helium; other models get high.
+        # - Gemini 4 rejects minimal (low instead; gemini-helium accepts it) and any
+        #   budget, which maps to the nearest level (up to 1024 low, up to 8192 medium,
+        #   above that high).
         # - Gemini 2.x has no levels, so it gets the budget alone.
         # Without either setting the model keeps its default dynamic thinking.
         self._thinking_configs: dict[str, ThinkingConfig | None] = {}

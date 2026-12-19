@@ -210,13 +210,9 @@ class GeminiClientRetryTests(LoggedTestCase):
             "timeout_ms", 120000, genai_client._api_client._http_options.timeout
         )
 
-    def test_fallback_from_another_generation_uses_model_default_temperature(
-        self,
-    ) -> None:
-        """A 3.x fallback from a 2.x primary drops the primary's temperature; same-generation keeps it."""
-        client = self._make_client(
-            fallbacks="gemini-4-argon,gemini-2.5-flash", attempts_per_target=1
-        )
+    def _fallback_temperatures(self, fallbacks: str) -> list[float | None]:
+        """Fail the primary and the first fallback; return the temperature each call got"""
+        client = self._make_client(fallbacks=fallbacks, attempts_per_target=1)
         temperatures: list[float | None] = []
 
         def fake_response(request, temperature, model=None, location=None):
@@ -233,7 +229,25 @@ class GeminiClientRetryTests(LoggedTestCase):
         ):
             client._send_messages(self._make_request(), temperature=1.0)
 
-        self.assertLoggedSequenceEqual("temperatures", [1.0, 1.0, None], temperatures)
+        return temperatures
+
+    def test_fallback_from_another_generation_uses_model_default_temperature(
+        self,
+    ) -> None:
+        """A 2.x fallback from a 3.x primary drops the primary's temperature; same-generation keeps it."""
+        self.assertLoggedSequenceEqual(
+            "temperatures",
+            [1.0, 1.0, None],
+            self._fallback_temperatures("gemini-4-argon,gemini-2.5-flash"),
+        )
+
+    def test_helium_counts_as_the_current_generation(self) -> None:
+        """gemini-helium has no version number, but keeps a Gemini 3+ primary's temperature"""
+        self.assertLoggedSequenceEqual(
+            "temperatures",
+            [1.0, 1.0, None],
+            self._fallback_temperatures("gemini-helium,gemini-2.5-flash"),
+        )
 
 
 class GeminiStreamRetryTests(LoggedTestCase):

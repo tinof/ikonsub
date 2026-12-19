@@ -19,7 +19,7 @@ from tests.PySubtransTests.test_CliPipeline import (
     _SettingsCaptured,
 )
 
-DEFAULT_MODEL = "gemini-4-hydrogen"
+DEFAULT_MODEL = "gemini-helium"
 GEMINI_3: dict[str, str] = {"GEMINI_MODEL": "gemini-3.8-flash"}
 HIGH_THINKING: dict[str, str] = {"GEMINI_THINKING_LEVEL": "high"}
 
@@ -54,7 +54,7 @@ def CaptureGeminiSubtransSettings(env: dict[str, str] | None = None) -> dict[str
 
 
 class TestGeminiDefaults(LoggedTestCase):
-    """gemini-4-hydrogen in location global, with thinking level low on Gemini 4."""
+    """gemini-helium in location global, with thinking level low on Gemini 4."""
 
     def _both(self, env: dict[str, str] | None = None) -> dict[str, dict[str, Any]]:
         return {
