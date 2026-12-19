@@ -1,0 +1,8 @@
+# Orca (the editor) reads this file when it creates a new git worktree of this repository.
+# A new worktree has no .venv, so `make check` and `make test` would fail there until the
+# dependencies are installed. Agents that build in their own worktree depend on this.
+scripts:
+  setup: |
+    uv sync --all-extras --dev
+# An agent started together with the worktree waits until the install has finished.
+setupAgentStartupPolicy: wait-for-setup
