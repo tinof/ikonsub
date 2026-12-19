@@ -109,7 +109,7 @@ waits until a Gemini API key can run D3.2.
   API-key client and the model listing use the SDK default API version and send no civic-integrity
   setting; `make check && make test`.
 - [D3.2][owner][live][api-key] One live API-key run with `thinking_level` set that translates a batch
-  on `v1beta`; revert D3.1 if it fails. Gate: the run's result in the log. Needs: D3.1.
+  on the SDK default `v1`; revert D3.1 if it fails. Gate: the run's result in the log. Needs: D3.1.
 
 ### D7: A retry that repeats only some lines fails the run
 
