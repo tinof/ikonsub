@@ -12,6 +12,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 from PySubtrans.Helpers.TestCases import LoggedTestCase
+from PySubtrans.SettingsType import SettingsType
 from PySubtrans.SubtitleError import TranslationError, TranslationImpossibleError
 from PySubtrans.Translation import Translation
 from PySubtrans.TranslationPrompt import TranslationPrompt
@@ -683,3 +684,22 @@ class TestJudgeReviewFixes(LoggedTestCase):
             ["1: awkward calque", "2: fine"],
             raw["line-1"]["errors"],
         )
+
+    def test_judge_client_runs_without_model_fallbacks(self) -> None:
+        for provider_name in ("Claude", "Gemini"):
+            provider = MagicMock()
+            provider.settings = SettingsType({"fallbacks": "gemini-x"})
+            provider.selected_model = "judge-model"
+            with (
+                patch.object(judge_translation, "init_options"),
+                patch.object(
+                    judge_translation,
+                    "init_translation_provider",
+                    return_value=provider,
+                ),
+            ):
+                judge_translation.create_judge_client(provider_name, None, "RUBRIC")
+            settings = provider.GetTranslationClient.call_args.args[0]
+            self.assertLoggedFalse(
+                f"{provider_name} fallbacks off", bool(settings.get("fallbacks"))
+            )

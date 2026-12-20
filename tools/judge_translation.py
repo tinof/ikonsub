@@ -633,6 +633,8 @@ def create_judge_client(
 
     client_settings = SettingsType(provider.settings)
     client_settings["instructions"] = rubric
+    # One judge model per run: a fallback model would score under the primary's name
+    client_settings["fallbacks"] = "" if provider_name == "Gemini" else False
     client = provider.GetTranslationClient(client_settings)
     return client, provider.selected_model
 
