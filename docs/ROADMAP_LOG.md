@@ -3,6 +3,27 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-20: E3.3 A blind judge for two translations (PR #60)
+
+- [E3.3][desk] `tools/judge_translation.py`: a blind paired judge over a seeded sample of lines from
+  two translations of one source, with a fixed rubric (meaning, register, idiom, fits the budget) and
+  a selectable judge model, so a Claude run can be scored by another family. Gate: a unit test with
+  a mocked client, and one run on a reference episode. Needs: E3.1.
+- Resolution: `tools/judge_translation.py` (run as `python -m tools.judge_translation`) aligns each
+  source cue to the most-overlapping cue of both translations, samples differing cues with a seed,
+  shows them as "1" and "2" in a seeded random order, and asks a Claude, Gemini or OpenAI judge for
+  meaning, register, idiom and budget (each version on its own time on screen), a preference and
+  short notes. A refused batch is retried once and left unscored; fallback models are off.
+- Evidence: 16 tests with a mocked client in `tests/PySubtransTests/test_JudgeTranslation.py`;
+  `make check && make test` 615 passed. Built by Gemini (Orca, Orchestrator); review: CodeRabbit and
+  Claude raised F1 to F4 (lost scores on a provider error, blind note labels, fallback model name,
+  source timing for budget), all FIXED with tests.
+- Gate run (2026-12-20, owner approved): Blue Lights S04E05, A = `baseline.fi.srt`, B = F8.1 arm C,
+  judge `claude-haiku-5-5`, seed 1, 80 lines: aligned 895, identical 243, scored 80/80. Means A/B:
+  meaning 4.06/3.95, register 4.01/3.98, idiom 4.20/4.00, budget 4.03/4.39; preferences A 36, B 32,
+  tie 12. That run predates the F4 fix, so its budget scores used source timing. Output:
+  `ikonsub-reference/judge-2026-12-20-e33/`.
+
 ## 2026-12-10: D7.1 A partial retry keeps the lines it skipped (PR #52)
 
 - [D7.1][desk] On a retry, give each omitted line its earlier translation back when its cue is still

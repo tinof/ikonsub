@@ -42,18 +42,16 @@ something changed. A **Checked** bullet (date, commit, `file:line`) on each exam
 run re-check only what changed since that commit.
 
 ### Next up (checked 2026-12-20 at main@ad65819)
-<!-- roadmap-next: rev=7 scope=all config=293e26e9e592 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=e648daae8aae -->
+<!-- roadmap-next: rev=7 scope=all config=293e26e9e592 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=63e8be67e84b -->
 
-1. **E3.3 Write `tools/judge_translation.py`.** Gate: a unit test with a mocked client, and one run
-   on a reference episode. Why: first Focus step; the item format of the F8.1 judge
-   (`ikonsub-reference/runs-2026-11-24-f81/judge/`) is the model. The gate run is a paid judge call
-   the owner confirms. Branch: `feat/e3-3-judge-translation`.
-2. **F9.1 Retranslate only the lines the guard rejects.** Gate: `DummyProvider` tests for both paths
+1. **F9.1 Retranslate only the lines the guard rejects.** Gate: `DummyProvider` tests for both paths
    and a repaired `[MERGE]` cue; `make check && make test`. Why: second Focus step, unblocked by D6.1.
    Branch: `feat/f9-1-repair-lines`.
-3. **D3.1 Drop the Gemini `v1alpha` and civic-integrity overrides.** Gate: unit tests on the SDK
+2. **D3.1 Drop the Gemini `v1alpha` and civic-integrity overrides.** Gate: unit tests on the SDK
    default API version and no civic-integrity setting; `make check && make test`. Why: priority 1,
    but the Focus line holds it until D3.2 can run on an API key. Branch: `fix/d3-1-gemini-api-version`.
+
+**Reassess:** new-defect (E3.3, PR #60): E5.16 splits `tools/judge_translation.py` (824 lines, limit 800).
 
 ### Waiting for the owner
 
@@ -263,15 +261,9 @@ waits until a Gemini API key can run D3.2.
 
 ### E3: Translation-quality baseline
 
-- **Status:** Partial; reference set (E3.1) and the `subtitle_metrics.py --baseline` comparison
-  (E3.2) are in the log. Open: the judge (E3.3) and baselines rerun with the D6.1 guard (E3.4).
-- **Checked 2026-12-20 @ad65819:** no judge in `tools/` yet. The F8.1 judge items
-  (`ikonsub-reference/runs-2026-11-24-f81/judge/judge_items.json`: show, previous line, source line,
-  seconds on screen, shuffled versions; scores accuracy and fluency 1 to 5) were scored by hand.
-- [E3.3][desk] `tools/judge_translation.py`: a blind paired judge over a seeded sample of lines from
-  two translations of one source, with a fixed rubric (meaning, register, idiom, fits the budget) and
-  a selectable judge model, so a Claude run can be scored by another family. Gate: a unit test with
-  a mocked client, and one run on a reference episode. Needs: E3.1.
+- **Status:** Partial; reference set (E3.1), the `subtitle_metrics.py --baseline` comparison
+  (E3.2) and the blind judge `tools/judge_translation.py` (E3.3) are in the log. Open: baselines
+  rerun with the D6.1 guard (E3.4).
 - [E3.4][owner][live] Rerun both reference baselines on `main` after D6.1 (Sonnet 5.5 low, the
   F7.1 instructions, title and description from `context.json`), so a comparison measures the change
   and not the guard's retries. Gate: the new `baseline.fi.srt` files at the `## Material` paths and
