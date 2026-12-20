@@ -41,17 +41,17 @@ what it learned changes the plan, and `/ship:roadmap-next` confirms it instead o
 something changed. A **Checked** bullet (date, commit, `file:line`) on each examined item lets a later
 run re-check only what changed since that commit.
 
-### Next up (checked 2026-11-27 at main@2a8b296)
-<!-- roadmap-next: rev=7 scope=all config=293e26e9e592 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=a35b372a6baa -->
+### Next up (checked 2026-12-20 at main@ad65819)
+<!-- roadmap-next: rev=7 scope=all config=293e26e9e592 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=63e8be67e84b -->
 
-1. **E3.3 Write `tools/judge_translation.py`.** Gate: a unit test with a mocked client, and one run
-   on a reference episode. Why: the second Focus tool; its gate run is a paid judge call the owner
-   confirms. Branch: `feat/e3-3-judge-translation`.
+1. **F9.1 Retranslate only the lines the guard rejects.** Gate: `DummyProvider` tests for both paths
+   and a repaired `[MERGE]` cue; `make check && make test`. Why: second Focus step, unblocked by D6.1.
+   Branch: `feat/f9-1-repair-lines`.
 2. **D3.1 Drop the Gemini `v1alpha` and civic-integrity overrides.** Gate: unit tests on the SDK
    default API version and no civic-integrity setting; `make check && make test`. Why: priority 1,
    but the Focus line holds it until D3.2 can run on an API key. Branch: `fix/d3-1-gemini-api-version`.
 
-**Reassess:** new-defect (D7.1, PR #52): D7 is a new item; its live rerun D7.2 waits for the owner.
+**Reassess:** new-defect (E3.3, PR #60): E5.16 splits `tools/judge_translation.py` (824 lines, limit 800).
 
 ### Waiting for the owner
 
@@ -100,10 +100,10 @@ waits until a Gemini API key can run D3.2.
 ### D3: Gemini API-key path uses v1alpha and a deprecated harm category
 
 - **Status:** Open.
-- The API-key client pins `api_version = "v1alpha"` (`PySubtrans/Providers/Clients/GeminiClient.py:587`,
-  `PySubtrans/Providers/Provider_Gemini.py:284`); the SDK default is `v1` since google-genai 3.0 (the
+- The API-key client pins `api_version = "v1alpha"` (`PySubtrans/Providers/Clients/GeminiClient.py:655`,
+  `PySubtrans/Providers/Provider_Gemini.py:283`); the SDK default is `v1` since google-genai 3.0 (the
   `-latest` aliases exist only on `v1beta`).
-  `HARM_CATEGORY_CIVIC_INTEGRITY` (`GeminiClient.py:167`) is deprecated in google-genai.
+  `HARM_CATEGORY_CIVIC_INTEGRITY` (`GeminiClient.py:172`) is deprecated in google-genai.
 - [D3.1][desk] Drop the `v1alpha` overrides and the civic-integrity setting in
   `PySubtrans/Providers/Clients/GeminiClient.py` and `PySubtrans/Providers/Provider_Gemini.py`. Gate: unit tests that the
   API-key client and the model listing use the SDK default API version and send no civic-integrity
@@ -212,7 +212,7 @@ waits until a Gemini API key can run D3.2.
 ### F9: One failed line regenerates its whole batch
 
 - **Status:** Open; matters once D6.1 makes the reading-speed guard work.
-- `RequestRetranslation` takes `line_numbers` and ignores it (`PySubtrans/SubtitleTranslator.py:752`).
+- `RequestRetranslation` takes `line_numbers` and ignores it (`PySubtrans/SubtitleTranslator.py:822`).
   29 to 36% of raw replies exceed the 15 cps budget (F6.3, in the log) and are left to
   `fix-finnish-subs`.
 - [F9.1][desk] Behind a `repair_lines` setting (default off): when at most 8 lines or a quarter of a
@@ -261,12 +261,9 @@ waits until a Gemini API key can run D3.2.
 
 ### E3: Translation-quality baseline
 
-- **Status:** Partial; reference set (E3.1) and the `subtitle_metrics.py --baseline` comparison
-  (E3.2) are in the log. Open: the judge (E3.3) and baselines rerun with the D6.1 guard (E3.4).
-- [E3.3][desk] `tools/judge_translation.py`: a blind paired judge over a seeded sample of lines from
-  two translations of one source, with a fixed rubric (meaning, register, idiom, fits the budget) and
-  a selectable judge model, so a Claude run can be scored by another family. Gate: a unit test with
-  a mocked client, and one run on a reference episode. Needs: E3.1.
+- **Status:** Partial; reference set (E3.1), the `subtitle_metrics.py --baseline` comparison
+  (E3.2) and the blind judge `tools/judge_translation.py` (E3.3) are in the log. Open: baselines
+  rerun with the D6.1 guard (E3.4).
 - [E3.4][owner][live] Rerun both reference baselines on `main` after D6.1 (Sonnet 5.5 low, the
   F7.1 instructions, title and description from `context.json`), so a comparison measures the change
   and not the guard's retries. Gate: the new `baseline.fi.srt` files at the `## Material` paths and
@@ -315,6 +312,8 @@ waits until a Gemini API key can run D3.2.
   `tests/PySubtransTests/test_ChineseDinner.py:102`) and `test_SubtitleEditor_UpdateLine` (85, `:486`)
   into helpers or smaller methods and drop their `PLR0915` markers. Gate: `make check && make test`,
   with the same assertions still run.
+- [E5.16][desk] Split `tools/judge_translation.py` (824 lines, limit 800) as a pure move. Gate: the gates its
+  paths trigger, plus a diff that shows only moved blocks.
 
 ## Explicit non-goals
 
