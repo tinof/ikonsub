@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import random
 import sys
@@ -34,7 +35,11 @@ from dotenv import load_dotenv
 from PySubtrans import init_options, init_translation_provider
 from PySubtrans.MKV.Config import GEMINI_DEFAULT_MODEL
 from PySubtrans.SettingsType import SettingsType
-from PySubtrans.SubtitleError import SubtitleError
+from PySubtrans.SubtitleError import (
+    SubtitleError,
+    TranslationError,
+    TranslationImpossibleError,
+)
 from PySubtrans.TranslationClient import TranslationClient
 from PySubtrans.TranslationPrompt import TranslationPrompt
 from tools.subtitle_metrics import Cue, parse_subtitles
@@ -386,7 +391,14 @@ def validate_batch_reply(
 def _request_batch_scores(
     client: TranslationClient, prompt: TranslationPrompt, expected_ids: set[str]
 ) -> dict[str, dict[str, Any]]:
-    translation = client.RequestTranslation(prompt)
+    try:
+        translation = client.RequestTranslation(prompt)
+    except TranslationImpossibleError:
+        raise
+    except TranslationError as exc:
+        # A refused or blocked batch is an empty reply: retried once, then unscored
+        logging.warning("Judge request failed: %s", exc)
+        return {}
     reply_text = translation.text if translation is not None else None
     return validate_batch_reply(reply_text, expected_ids)
 
@@ -408,11 +420,19 @@ def score_items(
         user_message = build_batch_user_message(chunk, show=show)
         prompt = build_judge_prompt(client, rubric, user_message)
 
-        batch_scores = _request_batch_scores(client, prompt, expected_ids)
-        if len(batch_scores) < len(expected_ids):
-            retry_scores = _request_batch_scores(client, prompt, expected_ids)
-            for entry_id, entry in retry_scores.items():
-                batch_scores.setdefault(entry_id, entry)
+        try:
+            batch_scores = _request_batch_scores(client, prompt, expected_ids)
+            if len(batch_scores) < len(expected_ids):
+                retry_scores = _request_batch_scores(client, prompt, expected_ids)
+                for entry_id, entry in retry_scores.items():
+                    batch_scores.setdefault(entry_id, entry)
+        except TranslationImpossibleError as exc:
+            if not raw_scores:
+                raise
+            # Keep what is already paid for: the rest of the sample stays unscored
+            logging.warning("Judge stopped early: %s", exc)
+            unscored_ids.extend(item.id for item in items[start:])
+            break
 
         for item in chunk:
             if item.id in batch_scores:

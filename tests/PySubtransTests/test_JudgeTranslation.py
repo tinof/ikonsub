@@ -12,6 +12,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 from PySubtrans.Helpers.TestCases import LoggedTestCase
+from PySubtrans.SubtitleError import TranslationError, TranslationImpossibleError
 from PySubtrans.Translation import Translation
 from PySubtrans.TranslationPrompt import TranslationPrompt
 from tools import judge_translation
@@ -583,3 +584,72 @@ class TestJudgeCLI(LoggedTestCase):
             {"A": 2, "B": 0, "tie": 0},
             data["summary"]["preferences"],
         )
+
+
+class TestJudgeReviewFixes(LoggedTestCase):
+    """Provider errors, unblinded notes, fallback models and per-version timing."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self._dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._dir.cleanup)
+        self.root = Path(self._dir.name)
+
+    def _blinded(
+        self, count: int, a_cues: list[tuple[int, int, str]] | None = None
+    ) -> list[judge_translation.BlindedItem]:
+        cues = [(i * 2000, i * 2000 + 1800, f"English {i}") for i in range(count)]
+        source = _write_srt(self.root / "src.srt", cues)
+        a_path = _write_srt(
+            self.root / "a.srt",
+            a_cues or [(s, e, f"Alfa {i}") for i, (s, e, _) in enumerate(cues)],
+        )
+        b_path = _write_srt(
+            self.root / "b.srt",
+            [(s, e, f"Beta {i}") for i, (s, e, _) in enumerate(cues)],
+        )
+        aligned = judge_translation.align_cues(
+            judge_translation.parse_subtitles(source),
+            judge_translation.parse_subtitles(a_path),
+            judge_translation.parse_subtitles(b_path),
+        )
+        sampled, _ = judge_translation.sample_aligned(aligned, count, seed=3)
+        return judge_translation.blind_items(sampled, seed=3)
+
+    def test_provider_error_on_one_batch_keeps_the_other_scores(self) -> None:
+        blinded = self._blinded(4)
+        responder = _prefer_prefix_responder("Alfa ")
+        calls: list[int] = []
+
+        def respond(prompt: TranslationPrompt) -> Translation:
+            calls.append(1)
+            if len(calls) in (2, 3):
+                raise TranslationError("Request was refused")
+            return responder(prompt)
+
+        client = _make_mock_client()
+        client.RequestTranslation.side_effect = respond
+        raw, unscored = judge_translation.score_items(
+            client, blinded, "RUBRIC", batch_size=2
+        )
+        self.assertLoggedEqual("scored items", 2, len(raw))
+        self.assertLoggedEqual("unscored items", 2, len(unscored))
+
+    def test_impossible_error_after_first_batch_returns_scores_so_far(self) -> None:
+        blinded = self._blinded(4)
+        responder = _prefer_prefix_responder("Alfa ")
+        calls: list[int] = []
+
+        def respond(prompt: TranslationPrompt) -> Translation:
+            calls.append(1)
+            if len(calls) > 1:
+                raise TranslationImpossibleError("Retries exhausted")
+            return responder(prompt)
+
+        client = _make_mock_client()
+        client.RequestTranslation.side_effect = respond
+        raw, unscored = judge_translation.score_items(
+            client, blinded, "RUBRIC", batch_size=2
+        )
+        self.assertLoggedEqual("scored items", 2, len(raw))
+        self.assertLoggedEqual("unscored items", 2, len(unscored))
