@@ -25,7 +25,7 @@ import os
 import random
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, TypeGuard
 
@@ -58,13 +58,13 @@ JSON_FENCE_PATTERN = regex.compile(
 )
 
 RUBRIC_TEMPLATE = """You are an impartial subtitle quality judge comparing two {language} translations of English subtitle cues.
-Each item gives an id, previous_line_en (context only), line_en (the source cue), seconds_on_screen, and versions "1" and "2" (where " / " marks a line break).
+Each item gives an id, previous_line_en (context only), line_en (the source cue), versions "1" and "2", and seconds_on_screen with each version's own time on screen (where " / " marks a line break).
 
 Score both version "1" and version "2" independently from 1 (very poor) to 5 (excellent) on four dimensions:
 - meaning: accuracy and completeness against line_en in context.
 - register: tone, voice, and formality fit the speaker and scene.
 - idiom: natural {language}, free of awkward calques or stiff phrasing.
-- budget: readable in seconds_on_screen at about 15 characters per second, at most 2 lines of 42 characters each (" / " marks a line break).
+- budget: readable in that version's seconds_on_screen at about 15 characters per second, at most 2 lines of 42 characters each (" / " marks a line break).
 
 Then pick preference: "1", "2", or "tie".
 Add errors: a JSON array of at most two short error notes per version, prefixed with "1: " or "2: " (or [] if there are no notable errors).
@@ -85,6 +85,8 @@ class AlignedCue:
     seconds_on_screen: float
     text_a: str
     text_b: str
+    seconds_a: float
+    seconds_b: float
 
 
 @dataclass(frozen=True)
@@ -99,6 +101,8 @@ class BlindedItem:
     seconds_on_screen: float
     versions: dict[str, str]
     key: dict[str, str]
+    # Each version's own time on screen; a merged cue stays up longer than its source
+    seconds: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -167,6 +171,8 @@ def align_cues(
                 seconds_on_screen=round(source_cue.duration_ms / 1000.0, 2),
                 text_a=format_cue_text(cue_a),
                 text_b=format_cue_text(cue_b),
+                seconds_a=round(cue_a.duration_ms / 1000.0, 2),
+                seconds_b=round(cue_b.duration_ms / 1000.0, 2),
             )
         )
     return aligned
@@ -191,9 +197,11 @@ def blind_items(sampled: Sequence[AlignedCue], seed: int) -> list[BlindedItem]:
     for item in sampled:
         if rng.choice((True, False)):
             versions = {"1": item.text_a, "2": item.text_b}
+            seconds = {"1": item.seconds_a, "2": item.seconds_b}
             key = {"1": "A", "2": "B"}
         else:
             versions = {"1": item.text_b, "2": item.text_a}
+            seconds = {"1": item.seconds_b, "2": item.seconds_a}
             key = {"1": "B", "2": "A"}
         blinded.append(
             BlindedItem(
@@ -205,9 +213,18 @@ def blind_items(sampled: Sequence[AlignedCue], seed: int) -> list[BlindedItem]:
                 seconds_on_screen=item.seconds_on_screen,
                 versions=versions,
                 key=key,
+                seconds=seconds,
             )
         )
     return blinded
+
+
+def _version_seconds(item: BlindedItem) -> dict[str, float]:
+    """Each label's time on screen, the source cue's when a version has none."""
+    return {
+        label: item.seconds.get(label, item.seconds_on_screen)
+        for label in VERSION_LABELS
+    }
 
 
 def build_batch_user_message(
@@ -219,8 +236,8 @@ def build_batch_user_message(
             "id": item.id,
             "previous_line_en": item.previous_line_en,
             "line_en": item.line_en,
-            "seconds_on_screen": item.seconds_on_screen,
             "versions": item.versions,
+            "seconds_on_screen": _version_seconds(item),
         }
         for item in batch
     ]
@@ -735,7 +752,7 @@ def _write_json_output(
                 "start_ms": item.start_ms,
                 "previous_line_en": item.previous_line_en,
                 "line_en": item.line_en,
-                "seconds_on_screen": item.seconds_on_screen,
+                "seconds_on_screen": _version_seconds(item),
                 "versions": item.versions,
             }
             for item in blinded

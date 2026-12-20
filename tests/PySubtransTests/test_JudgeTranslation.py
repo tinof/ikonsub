@@ -703,3 +703,14 @@ class TestJudgeReviewFixes(LoggedTestCase):
             self.assertLoggedFalse(
                 f"{provider_name} fallbacks off", bool(settings.get("fallbacks"))
             )
+
+    def test_each_version_gets_its_own_time_on_screen(self) -> None:
+        merged_a = [(0, 3800, "Alfa yhdessä"), (4000, 5800, "Alfa 2")]
+        blinded = self._blinded(3, a_cues=merged_a)
+        first = next(item for item in blinded if item.id == "line-1")
+        payload = json.loads(judge_translation.build_batch_user_message([first]))
+        label_a = "1" if first.key["1"] == "A" else "2"
+        label_b = "2" if label_a == "1" else "1"
+        seconds = payload[0]["seconds_on_screen"]
+        self.assertLoggedEqual("A seconds", 3.8, seconds[label_a])
+        self.assertLoggedEqual("B seconds", 1.8, seconds[label_b])
