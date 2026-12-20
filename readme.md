@@ -338,6 +338,31 @@ uv run python tools/subtitle_metrics.py translated.fi.srt --source english.srt
 uv run python tools/subtitle_metrics.py new.fi.srt --baseline baseline.fi.srt --source english.srt
 ```
 
+## Compare two translations with a judge model
+
+`tools/judge_translation.py` asks a model which of two translations of the same source reads better. You can pick a judge from another model family than the one that translated. Each run spends tokens with that provider.
+
+It matches each source cue to the overlapping cue in both translations and skips cues where they are identical. It then samples the rest with a fixed seed. The judge sees the two versions as "1" and "2" in random order, so it does not know which is which. It scores each version from 1 to 5 on meaning, register (tone and formality), idiom and budget (reading speed and line length).
+
+Run it as a module from the repository root:
+
+```sh
+uv run python -m tools.judge_translation english.srt a.fi.srt b.fi.srt --provider Gemini
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `--provider` | required | `Claude`, `Gemini` or `OpenAI` |
+| `--model` | provider default | Judge model |
+| `--sample` | 80 | Differing cues to judge |
+| `--seed` | 1 | Seed for sampling and label order |
+| `--batch` | 20 | Cues per judge request |
+| `--language` | Finnish | Target language named in the rubric |
+| `--show` | none | Show context, such as `"Title (short description)"` |
+| `--json` | none | Also write items, labels, raw scores and summary to this file |
+
+The report prints the mean score per dimension for A and B, the A minus B difference, and preference counts. It also lists the cues with the largest meaning gap.
+
 ## Documentation
 
 | Document | What is in it |
