@@ -320,6 +320,8 @@ waits until a Gemini API key can run D3.2.
   `tests/PySubtransTests/test_ChineseDinner.py:102`) and `test_SubtitleEditor_UpdateLine` (85, `:486`)
   into helpers or smaller methods and drop their `PLR0915` markers. Gate: `make check && make test`,
   with the same assertions still run.
+- [E5.16][desk] Split `tools/judge_translation.py` (824 lines, limit 800) as a pure move. Gate: the gates its
+  paths trigger, plus a diff that shows only moved blocks.
 
 ## Explicit non-goals
 
