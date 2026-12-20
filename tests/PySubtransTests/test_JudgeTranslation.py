@@ -653,3 +653,33 @@ class TestJudgeReviewFixes(LoggedTestCase):
         )
         self.assertLoggedEqual("scored items", 2, len(raw))
         self.assertLoggedEqual("unscored items", 2, len(unscored))
+
+    def test_error_notes_are_relabelled_to_a_and_b(self) -> None:
+        item = judge_translation.BlindedItem(
+            id="line-1",
+            index=1,
+            start_ms=0,
+            previous_line_en="",
+            line_en="Hello.",
+            seconds_on_screen=2.0,
+            versions={"1": "Beta", "2": "Alfa"},
+            key={"1": "B", "2": "A"},
+        )
+        raw = {
+            "line-1": _score_entry(
+                "line-1",
+                _all_dims(3),
+                _all_dims(5),
+                "2",
+                ["1: awkward calque", "2: fine"],
+            )
+        }
+        unblinded = judge_translation.unblind_scores([item], raw)
+        self.assertLoggedEqual(
+            "notes name A and B", ["B: awkward calque", "A: fine"], unblinded[0].errors
+        )
+        self.assertLoggedEqual(
+            "raw notes keep labels",
+            ["1: awkward calque", "2: fine"],
+            raw["line-1"]["errors"],
+        )

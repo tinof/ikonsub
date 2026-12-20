@@ -52,6 +52,7 @@ SCORE_MIN = 1
 SCORE_MAX = 5
 TOP_MEANING_DIFFS = 5
 
+NOTE_LABEL_PATTERN = regex.compile(r"^\s*([12])\s*:")
 JSON_FENCE_PATTERN = regex.compile(
     r"```(?:json)?\s*(\[[\s\S]*?\])\s*```", regex.IGNORECASE
 )
@@ -443,6 +444,11 @@ def score_items(
     return raw_scores, unscored_ids
 
 
+def _unblind_note(note: str, key: dict[str, str]) -> str:
+    """Replace a note's leading "1:" or "2:" label with the translation it names."""
+    return NOTE_LABEL_PATTERN.sub(lambda match: f"{key[match.group(1)]}:", note, 1)
+
+
 def unblind_scores(
     items: Sequence[BlindedItem], raw_scores: dict[str, dict[str, Any]]
 ) -> list[UnblindedScore]:
@@ -469,7 +475,7 @@ def unblind_scores(
                 scores_a=dict(raw["scores"][label_a]),
                 scores_b=dict(raw["scores"][label_b]),
                 preference=preference,
-                errors=list(raw["errors"]),
+                errors=[_unblind_note(note, item.key) for note in raw["errors"]],
             )
         )
     return unblinded
