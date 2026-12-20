@@ -253,6 +253,8 @@ The Finnish instructions also tell the model to add dialogue dashes when two peo
 
 After the translation, ikonsub runs `fix-finnish-subs` once with `--width-limit 42 --max-cps 17 --cps-target 15`. CPS means characters per second. The tool corrects layout and timing by fixed rules, and a readability report appears next to the output.
 
+If `fix-finnish-subs` fails, the translated file keeps its final name, such as `video.fi.srt`, but is uncorrected or only partly corrected. A later `exsubs` run or `transubs` folder run skips it as done. To recover, delete that translated file and run the command again, which translates it from the start.
+
 The tool also has an AI review pass, which is off by default. `SISUSUB_AI_REVIEW=true` turns it on. It took about 12 minutes and $1.50 an episode when measured. `SISUSUB_AI_MODEL` lets that review use a stronger model than the translation. For `exsubs`, `EXSUBS_FIXER_VERBOSE=1` logs each proposal.
 
 ## Other commands
