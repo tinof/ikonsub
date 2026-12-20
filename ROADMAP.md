@@ -41,17 +41,19 @@ what it learned changes the plan, and `/ship:roadmap-next` confirms it instead o
 something changed. A **Checked** bullet (date, commit, `file:line`) on each examined item lets a later
 run re-check only what changed since that commit.
 
-### Next up (checked 2026-11-27 at main@2a8b296)
-<!-- roadmap-next: rev=7 scope=all config=293e26e9e592 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=a35b372a6baa -->
+### Next up (checked 2026-12-20 at main@ad65819)
+<!-- roadmap-next: rev=7 scope=all config=293e26e9e592 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=e648daae8aae -->
 
 1. **E3.3 Write `tools/judge_translation.py`.** Gate: a unit test with a mocked client, and one run
-   on a reference episode. Why: the second Focus tool; its gate run is a paid judge call the owner
-   confirms. Branch: `feat/e3-3-judge-translation`.
-2. **D3.1 Drop the Gemini `v1alpha` and civic-integrity overrides.** Gate: unit tests on the SDK
+   on a reference episode. Why: first Focus step; the item format of the F8.1 judge
+   (`ikonsub-reference/runs-2026-11-24-f81/judge/`) is the model. The gate run is a paid judge call
+   the owner confirms. Branch: `feat/e3-3-judge-translation`.
+2. **F9.1 Retranslate only the lines the guard rejects.** Gate: `DummyProvider` tests for both paths
+   and a repaired `[MERGE]` cue; `make check && make test`. Why: second Focus step, unblocked by D6.1.
+   Branch: `feat/f9-1-repair-lines`.
+3. **D3.1 Drop the Gemini `v1alpha` and civic-integrity overrides.** Gate: unit tests on the SDK
    default API version and no civic-integrity setting; `make check && make test`. Why: priority 1,
    but the Focus line holds it until D3.2 can run on an API key. Branch: `fix/d3-1-gemini-api-version`.
-
-**Reassess:** new-defect (D7.1, PR #52): D7 is a new item; its live rerun D7.2 waits for the owner.
 
 ### Waiting for the owner
 
@@ -100,10 +102,10 @@ waits until a Gemini API key can run D3.2.
 ### D3: Gemini API-key path uses v1alpha and a deprecated harm category
 
 - **Status:** Open.
-- The API-key client pins `api_version = "v1alpha"` (`PySubtrans/Providers/Clients/GeminiClient.py:587`,
-  `PySubtrans/Providers/Provider_Gemini.py:284`); the SDK default is `v1` since google-genai 3.0 (the
+- The API-key client pins `api_version = "v1alpha"` (`PySubtrans/Providers/Clients/GeminiClient.py:655`,
+  `PySubtrans/Providers/Provider_Gemini.py:283`); the SDK default is `v1` since google-genai 3.0 (the
   `-latest` aliases exist only on `v1beta`).
-  `HARM_CATEGORY_CIVIC_INTEGRITY` (`GeminiClient.py:167`) is deprecated in google-genai.
+  `HARM_CATEGORY_CIVIC_INTEGRITY` (`GeminiClient.py:172`) is deprecated in google-genai.
 - [D3.1][desk] Drop the `v1alpha` overrides and the civic-integrity setting in
   `PySubtrans/Providers/Clients/GeminiClient.py` and `PySubtrans/Providers/Provider_Gemini.py`. Gate: unit tests that the
   API-key client and the model listing use the SDK default API version and send no civic-integrity
@@ -212,7 +214,7 @@ waits until a Gemini API key can run D3.2.
 ### F9: One failed line regenerates its whole batch
 
 - **Status:** Open; matters once D6.1 makes the reading-speed guard work.
-- `RequestRetranslation` takes `line_numbers` and ignores it (`PySubtrans/SubtitleTranslator.py:752`).
+- `RequestRetranslation` takes `line_numbers` and ignores it (`PySubtrans/SubtitleTranslator.py:822`).
   29 to 36% of raw replies exceed the 15 cps budget (F6.3, in the log) and are left to
   `fix-finnish-subs`.
 - [F9.1][desk] Behind a `repair_lines` setting (default off): when at most 8 lines or a quarter of a
@@ -263,6 +265,9 @@ waits until a Gemini API key can run D3.2.
 
 - **Status:** Partial; reference set (E3.1) and the `subtitle_metrics.py --baseline` comparison
   (E3.2) are in the log. Open: the judge (E3.3) and baselines rerun with the D6.1 guard (E3.4).
+- **Checked 2026-12-20 @ad65819:** no judge in `tools/` yet. The F8.1 judge items
+  (`ikonsub-reference/runs-2026-11-24-f81/judge/judge_items.json`: show, previous line, source line,
+  seconds on screen, shuffled versions; scores accuracy and fluency 1 to 5) were scored by hand.
 - [E3.3][desk] `tools/judge_translation.py`: a blind paired judge over a seeded sample of lines from
   two translations of one source, with a fixed rubric (meaning, register, idiom, fits the budget) and
   a selectable judge model, so a Claude run can be scored by another family. Gate: a unit test with
