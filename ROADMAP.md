@@ -276,7 +276,8 @@ waits until a Gemini API key can run D3.2.
 ### E5: Code size
 
 - **Status:** Open; ruff `PLR0915` fails new functions over 50 statements and three are split (E5.1,
-  E5.7, E5.8, E5.12, in the log); 3 files over 800 lines and 7 marked functions remain.
+  E5.7, E5.8, E5.12), and the move gate exists (E5.14), all in the log; 3 files over 800 lines and
+  7 marked functions remain.
 - [E5.2][desk][batch] Split `scripts/exsubs.py` (1476 lines, limit 800) by pure moves; the shared pipeline
   helpers go into one module `scripts/transubs.py` can use. Gate: `make check && make test`, and
   `git diff --color-moved=dimmed-zebra` shows only moved blocks. Needs: E5.14.
@@ -295,11 +296,6 @@ waits until a Gemini API key can run D3.2.
   unchanged. Needs: E5.4.
 - [E5.11][desk][batch] Split `process_video_file` (54 statements, `scripts/exsubs.py:752`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.2.
-- [E5.14][desk][batch] Write `tools/check_pure_move.py`, the `move-gate` of `.claude/workflow.md`: for the
-  changed Python files between `--base` and HEAD, the top-level functions, classes and assignments
-  must match by AST before and after (only imports and `__all__` may change); it accepts and logs
-  `--step <ID>`. Gate: tests where a fixture pure move passes and a move with one edited line fails;
-  `make check && make test`.
 - [E5.15][desk][batch] Split the test methods `test_SubtitleBatches` (172 statements,
   `tests/PySubtransTests/test_ChineseDinner.py:102`) and `test_SubtitleEditor_UpdateLine` (85, `:486`)
   into helpers or smaller methods and drop their `PLR0915` markers. Gate: `make check && make test`,

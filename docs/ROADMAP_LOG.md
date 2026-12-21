@@ -3,6 +3,26 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-21: E5.14 A check that a file split only moves code (PR #63)
+
+- [E5.14][desk][batch] Write `tools/check_pure_move.py`, the `move-gate` of `.claude/workflow.md`: for the
+  changed Python files between `--base` and HEAD, the top-level functions, classes and assignments
+  must match by AST before and after (only imports and `__all__` may change); it accepts and logs
+  `--step <ID>`. Gate: tests where a fixture pure move passes and a move with one edited line fails;
+  `make check && make test`.
+- Resolution: `tools/check_pure_move.py` (standard library only, runs by path or from stdin) compares
+  the top-level statements of all changed `.py` files at the merge-base and HEAD as multisets, by
+  `ast.dump`. Imports, `__all__` and module docstrings are ignored; a `getLogger(...)` assignment
+  that exists at the base may be copied once into each new file. Exit 0 pass, 1 mismatch (each
+  statement named with side, file and line), 2 error.
+- Evidence: 11 tests in `tests/PySubtransTests/test_CheckPureMove.py` on throwaway git repos (pure
+  move, edited line, deleted function, copied logger or constant, `--step` header, stdin run);
+  `make check && make test` 626 passed. Built by Gemini (Orca, Orchestrator); cold review Opus raised
+  a P2 (any assignment could be copied), fixed by Claude and re-reviewed LGTM. Open P2: the `*.py`
+  pathspec is relative to the working directory, so run it from the repository root.
+- For E5.2 and E5.3: copy the logger line verbatim (`getLogger('exsubs')`); `getLogger(__name__)`
+  counts as an added statement.
+
 ## 2026-12-21: E5.12 Split the OpenAI client's send loop (PR #62)
 
 - [E5.12][desk][batch] Split `OpenAIClient._try_send_messages` (56 statements,
