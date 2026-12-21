@@ -3,6 +3,18 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-21: E5.9 Split the exsubs entry point (PR #69)
+
+- [E5.9][desk][batch] Split `main` (68 statements, `scripts/exsubs.py:577`) by phase. Gate: `make check &&
+  make test`, behaviour unchanged. Needs: E5.2.
+- Resolution: `main` (`scripts/exsubs.py`) calls `_load_config`, `_apply_parallel_defaults`,
+  `_run_locked` and `_dispatch`; the argparse parser moved word for word to `build_parser` in
+  `scripts/exsubs_cli.py`. Flags, messages, exit codes and the order of side effects are unchanged;
+  `exsubs.py` is 721 lines and the `PLR0915` marker is gone.
+- Evidence: 12 characterization tests in `tests/PySubtransTests/test_ExsubsMain.py`, committed
+  before the split, pass on the old and the new code; `make check && make test` 657 passed. Built by
+  Claude (batch); cold review Opus: LGTM, no findings.
+
 ## 2026-12-21: E5.3 Split transubs.py by pure moves (PR #67)
 
 - [E5.3][desk][batch] Split `scripts/transubs.py` (1129 lines, limit 800) by pure moves. Gate: `make check &&

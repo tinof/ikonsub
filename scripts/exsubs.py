@@ -42,6 +42,7 @@ from PySubtrans.MKV.Config import (
 from PySubtrans.Options import env_bool
 from PySubtrans.SubtitleProject import SubtitleProject
 from PySubtrans.TranslationResume import TranslationResume
+from scripts.exsubs_cli import build_parser
 from scripts.pipeline_helpers import (
     GEMINI_3_MODEL_PATTERN,
     GEMINI_MAX_CONTEXT_SUMMARIES,
@@ -574,134 +575,21 @@ def process_directory(
     return 1 if stats["failed"] else 0
 
 
-def main():  # noqa: PLR0915 -- E5.9
-    parser = argparse.ArgumentParser(
-        description="Extract and translate subtitles from MKV files"
-    )
-    parser.add_argument("file", nargs="?", help="MKV file to process (optional)")
-
-    # Create a mutually exclusive group for translation modes
-    mode_group = parser.add_mutually_exclusive_group()
-    mode_group.add_argument(
-        "--gemini",
-        action="store_const",
-        dest="mode",
-        const=TranslationMode.GEMINI,
-        help="Use Gemini model",
-    )
-    mode_group.add_argument(
-        "--gpt",
-        action="store_const",
-        dest="mode",
-        const=TranslationMode.CHATGPT,
-        help="Use ChatGPT model",
-    )
-    mode_group.add_argument(
-        "--claude",
-        action="store_const",
-        dest="mode",
-        const=TranslationMode.CLAUDE,
-        help="Use Claude model",
-    )
-
-    parser.add_argument("-l", "--language", help="Target language")
-    parser.add_argument(
-        "--no-filter",
-        action="store_true",
-        help="Disable subtitle filtering (preserve music cues, fonts, effects, etc.)",
-    )
-    parser.add_argument(
-        "--no-progress", action="store_true", help="Disable progress bars"
-    )
-    parser.add_argument(
-        "--no-metrics",
-        action="store_true",
-        help="Do not print end-of-run translation metrics",
-    )
-    parser.add_argument(
-        "-i",
-        "--interactive",
-        action="store_true",
-        help="Interactive mode - manually select subtitle track to extract",
-    )
-    parser.add_argument(
-        "--diagnose",
-        action="store_true",
-        help="Run system diagnostics to identify performance bottlenecks",
-    )
-    parser.add_argument(
-        "--setup-vertex",
-        action="store_true",
-        help="Verify Google Cloud CLI + ADC and write persistent Vertex defaults to your shell profile",
-    )
-    parser.add_argument(
-        "-y",
-        "--yes",
-        action="store_true",
-        help="Answer yes to prompts during --setup-vertex",
-    )
-    parser.add_argument(
-        "--copy-local",
-        action="store_true",
-        help="Copy MKV file to local temporary directory before processing (useful for network mounts)",
-    )
-    parser.add_argument(
-        "--parallel",
-        action="store_true",
-        help="Enable parallel batch translation (faster but disables inter-batch context and streaming)",
-    )
-    parser.add_argument(
-        "--no-parallel",
-        action="store_true",
-        help="Disable parallel batch translation (force sequential mode)",
-    )
-    parser.add_argument(
-        "--parallel-workers",
-        type=int,
-        default=None,
-        help="Number of parallel workers for batch translation (default: 4, or 8 for Gemini 3.0)",
-    )
-    parser.add_argument(
-        "--max-batch-size",
-        type=int,
-        help="Maximum lines per batch (default: 150 in parallel mode, else the mode default, "
-        "600 for Gemini large-context mode); overrides MAX_BATCH_SIZE",
-    )
-    parser.add_argument(
-        "--min-batch-size",
-        type=int,
-        help="Minimum lines per batch; overrides MIN_BATCH_SIZE",
-    )
-    args = parser.parse_args()
-
-    # Load environment variables
-    load_dotenv()
-
-    # Run diagnostics if requested
-    if args.diagnose:
-        run_diagnostics(console)
-        return 0
-
-    # Vertex setup assistant
-    if args.setup_vertex:
-        return setup_vertex(yes=args.yes)
-
-    # Initialize config
-    if args.language:
-        if args.language not in MKVConfig.SUPPORTED_LANGUAGES:
-            logger.error(f"Unsupported language: {args.language}")
+def _load_config(language: str | None) -> MKVConfig:
+    """Build the config for the requested language; exit 1 on an unsupported one."""
+    if language:
+        if language not in MKVConfig.SUPPORTED_LANGUAGES:
+            logger.error(f"Unsupported language: {language}")
             logger.info(
                 f"Supported languages: {', '.join(MKVConfig.SUPPORTED_LANGUAGES)}"
             )
             sys.exit(1)
-        config = MKVConfig(target_language=args.language)
-    else:
-        config = MKVConfig()
+        return MKVConfig(target_language=language)
+    return MKVConfig()
 
-    # Determine translation mode
-    env_mode = _env_default_mode()
-    mode = args.mode or env_mode or config.default_translation_mode
 
+def _apply_parallel_defaults(args: argparse.Namespace, mode: TranslationMode) -> None:
+    """Set args.parallel and args.parallel_workers from the mode when not given."""
     # Gemini on Vertex and Claude run parallel batches by default, as in transubs. Vertex
     # has no RPM limit to pace; a Gemini API key keeps sequential mode unless --parallel
     # is given.
@@ -723,10 +611,55 @@ def main():  # noqa: PLR0915 -- E5.9
     if args.parallel_workers is None:
         args.parallel_workers = 4
 
-    # Verify dependencies
-    verify_dependencies(config.get_language_code(config.target_language))
-    verify_api_key(mode)
 
+def _dispatch(
+    args: argparse.Namespace, config: MKVConfig, mode: TranslationMode
+) -> int:
+    """Process the given file, or every MKV file in the current directory."""
+    # Create processor with progress control
+    show_progress = not args.no_progress
+    show_metrics = not args.no_metrics
+
+    filter_subs = not args.no_filter
+
+    if args.file:
+        # Process single file
+        succeeded = process_video_file(
+            Path(args.file),
+            config,
+            mode,
+            args.interactive,
+            show_progress,
+            show_metrics,
+            copy_local=args.copy_local,
+            parallel_batches=args.parallel,
+            parallel_workers=args.parallel_workers,
+            max_batch_size=args.max_batch_size,
+            min_batch_size=args.min_batch_size,
+            filter_subs=filter_subs,
+        )
+        return 0 if succeeded else 1
+
+    # Process all MKV files in current directory
+    return process_directory(
+        config,
+        mode,
+        args.interactive,
+        show_progress,
+        copy_local=args.copy_local,
+        parallel_batches=args.parallel,
+        parallel_workers=args.parallel_workers,
+        max_batch_size=args.max_batch_size,
+        min_batch_size=args.min_batch_size,
+        filter_subs=filter_subs,
+        show_metrics=show_metrics,
+    )
+
+
+def _run_locked(
+    args: argparse.Namespace, config: MKVConfig, mode: TranslationMode
+) -> int:
+    """Run _dispatch under the exsubs file lock, turning errors into exit code 1."""
     # Use file lock with proper error handling
     lock_dir = os.path.expanduser("~/.cache")
     os.makedirs(lock_dir, exist_ok=True)
@@ -735,45 +668,7 @@ def main():  # noqa: PLR0915 -- E5.9
     try:
         with lock.acquire(timeout=5):
             try:
-                # Create processor with progress control
-                show_progress = not args.no_progress
-                show_metrics = not args.no_metrics
-
-                filter_subs = not args.no_filter
-
-                if args.file:
-                    # Process single file
-                    succeeded = process_video_file(
-                        Path(args.file),
-                        config,
-                        mode,
-                        args.interactive,
-                        show_progress,
-                        show_metrics,
-                        copy_local=args.copy_local,
-                        parallel_batches=args.parallel,
-                        parallel_workers=args.parallel_workers,
-                        max_batch_size=args.max_batch_size,
-                        min_batch_size=args.min_batch_size,
-                        filter_subs=filter_subs,
-                    )
-                    return 0 if succeeded else 1
-
-                # Process all MKV files in current directory
-                return process_directory(
-                    config,
-                    mode,
-                    args.interactive,
-                    show_progress,
-                    copy_local=args.copy_local,
-                    parallel_batches=args.parallel,
-                    parallel_workers=args.parallel_workers,
-                    max_batch_size=args.max_batch_size,
-                    min_batch_size=args.min_batch_size,
-                    filter_subs=filter_subs,
-                    show_metrics=show_metrics,
-                )
-
+                return _dispatch(args, config, mode)
             except IncompleteTranslationError as e:
                 logger.error(f"Processing error: {e}")
                 return 1
@@ -789,6 +684,37 @@ def main():  # noqa: PLR0915 -- E5.9
     finally:
         if lock.is_locked:
             lock.release()
+
+
+def main():
+    args = build_parser().parse_args()
+
+    # Load environment variables
+    load_dotenv()
+
+    # Run diagnostics if requested
+    if args.diagnose:
+        run_diagnostics(console)
+        return 0
+
+    # Vertex setup assistant
+    if args.setup_vertex:
+        return setup_vertex(yes=args.yes)
+
+    # Initialize config
+    config = _load_config(args.language)
+
+    # Determine translation mode
+    env_mode = _env_default_mode()
+    mode = args.mode or env_mode or config.default_translation_mode
+
+    _apply_parallel_defaults(args, mode)
+
+    # Verify dependencies
+    verify_dependencies(config.get_language_code(config.target_language))
+    verify_api_key(mode)
+
+    return _run_locked(args, config, mode)
 
 
 if __name__ == "__main__":
