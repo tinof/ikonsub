@@ -730,10 +730,15 @@ class SubtitleTranslator:
         parser: TranslationParser = self.client.GetParser(self.task_type)
 
         # A retry of selected lines ignores the others a reply repeats, so they can
-        # neither fail validation nor change their source line
-        parser.ProcessTranslation(
-            translation,
-            line_numbers=line_numbers if keep_previous and line_numbers else None,
+        # neither fail validation nor change their source line, and it matches the
+        # reply against the selected lines only: a [MERGE] cannot reach past them and
+        # an unselected line is neither missing nor a fuzzy match
+        selected = line_numbers if keep_previous and line_numbers else None
+        parser.ProcessTranslation(translation, line_numbers=selected)
+        matching = (
+            [line for line in batch.originals if line.number in selected]
+            if selected
+            else batch.originals
         )
 
         # MatchTranslations clears every line the reply leaves out; a retry restores them
@@ -744,7 +749,7 @@ class SubtitleTranslator:
         )
 
         # Try to match the translations with the original lines
-        translated, unmatched = parser.MatchTranslations(batch.originals)
+        translated, unmatched = parser.MatchTranslations(matching)
 
         # Assign the translated lines to the batch
         if line_numbers:

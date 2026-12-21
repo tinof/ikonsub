@@ -46,7 +46,9 @@ def _reply(overrides: dict[int, str], omit: tuple[int, ...] = ()) -> Translation
     return _response(texts)
 
 
-class TestRepairLines(_MockedClientCase):
+class _RepairCase(_MockedClientCase):
+    """Shared helpers: a translator with repair_lines on and a mocked client."""
+
     def _repairing(self, responses: list[Translation]) -> SubtitleTranslator:
         translator = self._translator(responses)
         translator.repair_lines = True
@@ -73,6 +75,8 @@ class TestRepairLines(_MockedClientCase):
         self.assertLoggedIn("whole-batch retry", "Fix the errors.", self.prompts[1])
         self.assertLoggedNotIn("no repair block", "<repair_context>", self.prompts[1])
 
+
+class TestRepairLines(_RepairCase):
     def test_setting_is_registered_and_reaches_the_translator(self) -> None:
         options = Options(self.options)
         options["repair_lines"] = True
@@ -367,3 +371,60 @@ class TestRepairLines(_MockedClientCase):
             self.assertLoggedEqual(
                 "no matches", [], parser.FindMatches(f"<x>{repair.block}</x>", pattern)
             )
+
+
+class TestRepairStaysInItsSelection(_RepairCase):
+    """A selected-lines pass matches the reply against the selected source lines only."""
+
+    def test_repair_merge_cannot_absorb_a_read_only_neighbour(self) -> None:
+        batch = self._run(
+            [_reply({5: THIRTY_CHARS}), _response({5: "[MERGE 5+6] Lyhyt"})]
+        )
+
+        self.assertLoggedEqual("cues", list(range(1, 9)), list(self._texts(batch)))
+        self.assertLoggedEqual("neighbour kept", SHORT, self._texts(batch)[6])
+        self.assertLoggedEqual(
+            "neighbour not absorbed", SHORT, batch.originals[5].translation
+        )
+        self.assertLoggedEqual("repaired", "Lyhyt", self._texts(batch)[5])
+        repaired = (batch.translated or [])[4]
+        self.assertLoggedEqual("own end", 1.0, repaired.duration.total_seconds())
+
+    def test_repair_merge_cannot_break_a_neighbouring_merge(self) -> None:
+        batch = self._run(
+            [
+                _reply({5: THIRTY_CHARS, 6: f"[MERGE 6+7] {SHORT}"}, omit=(7,)),
+                _response({5: "[MERGE 5+6] Lyhyt"}),
+            ]
+        )
+
+        self.assertLoggedEqual("cues", [1, 2, 3, 4, 5, 6, 8], list(self._texts(batch)))
+        self.assertLoggedEqual("merge kept", "[MERGED]", batch.originals[6].translation)
+        self.assertLoggedEqual("nothing untranslated", [], batch.untranslated)
+        self.assertLoggedEqual("no errors", [], batch.errors)
+
+    def test_selected_retry_judges_only_the_selection(self) -> None:
+        subtitles = _eight_cues()
+        translator = self._translator([_reply({5: THIRTY_CHARS}), _reply({5: "Lyhyt"})])
+
+        translator.TranslateScene(subtitles, subtitles.scenes[0], line_numbers=[5])
+
+        batch = subtitles.scenes[0].batches[0]
+        self.assertLoggedEqual("no errors", [], batch.errors)
+        self.assertLoggedEqual("repaired", "Lyhyt", self._texts(batch)[5])
+
+    def test_fuzzy_match_ignores_read_only_lines(self) -> None:
+        texts = ["One", "Two", "Three", "OK.", "All right.", "Six", "Seven", "Eight"]
+        subtitles = _cues([(n, n + 1, text) for n, text in enumerate(texts)])
+        translator = self._repairing(
+            [
+                _reply({5: THIRTY_CHARS}),
+                _response({5: "OK."}, originals={5: "All right."}),
+            ]
+        )
+
+        translator.TranslateScene(subtitles, subtitles.scenes[0])
+
+        batch = subtitles.scenes[0].batches[0]
+        self.assertLoggedEqual("repaired", "OK.", self._texts(batch)[5])
+        self.assertLoggedEqual("neighbour kept", SHORT, batch.originals[3].translation)
