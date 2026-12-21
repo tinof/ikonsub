@@ -3,6 +3,17 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-21: F4.1 Docs on parallel mode with an API key (PR #42, PR #59)
+
+- [F4.1][desk][batch] Correct the `_parallel_batches` docstring in `scripts/transubs.py` and
+  `readme.md` on parallel mode with an API key. Gate:
+  `make check`.
+- Resolution: already done on `main` when `/ship:roadmap-batch` picked it. The `_parallel_batches`
+  docstring (`scripts/transubs.py:487`) says workers share the RPM pacing of an API key and that a
+  Gemini API key stays sequential until F4.2 (PR #42). `readme.md` "Gemini with an API key" says
+  requests run one after another and how to turn parallel on (PR #59). Closed by the batch's docs
+  PR; decision recorded on F4.
+
 ## 2026-12-21: E5.15 Split two long ChineseDinner tests (PR #64)
 
 - [E5.15][desk][batch] Split the test methods `test_SubtitleBatches` (172 statements,
