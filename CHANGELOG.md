@@ -18,7 +18,7 @@ Notable changes to ikonsub, in the [Keep a Changelog](https://keepachangelog.com
 - **Saved settings files keep `v1.5.6`.** The settings-file version stays pinned, so an existing `settings.json` loads without a migration after the upgrade.
 - **A retry of selected lines ignores extra lines in the reply.** Lines the model repeats beyond those asked for are dropped before the checks run.
 - **A resume file from an older version starts over.** The resume fingerprint carries the package version, so a `.resume.json` written by older code translates the file again in full.
-- **A batch that Claude Opus 5.6 or Sonnet 5.6 declines is now re-run on another Claude model.** Before, a refused batch on these models failed.
-  - Anthropic picks the other model and re-runs the batch within the same request, as it already does for Opus 5.5 and Sonnet 5.5. `CLAUDE_FALLBACKS=False` turns this off.
+- **Most batches that Claude Opus 5.6 or Sonnet 5.6 declines are now re-run on another Claude model.** Before, every refused batch on these models failed.
+  - Anthropic picks the other model and re-runs the batch within the same request. It never retries a refusal in the `general_harms` or `reasoning_extraction` category, so such a batch still fails. `CLAUDE_FALLBACKS=False` turns this off.
   - The client's settings summary now lists both models with adaptive thinking.
   - Fast mode (`CLAUDE_SPEED=fast`) still works only on `claude-opus-5-5`.
