@@ -15,6 +15,8 @@ from PySubtrans.Helpers.Localization import _
 from PySubtrans.Helpers.RepairHelpers import (
     LineRepair,
     PlanLineRepair,
+    RecordRepair,
+    StoredRepairs,
     WithRepairContext,
 )
 from PySubtrans.Helpers.SubtitleHelpers import (
@@ -550,7 +552,7 @@ class SubtitleTranslator:
                     scene=batch.scene, batch=batch.number, count=len(batch.originals)
                 )
             )
-            self.ProcessBatchTranslation(batch, batch.translation, line_numbers)
+            self._reparse(batch, batch.translation, line_numbers)
             return
 
         if self.resume and not self.retranslate and batch.all_translated:
@@ -1103,7 +1105,8 @@ class SubtitleTranslator:
         if reply.reached_token_limit:
             raise TranslationError("Repair hit the token limit", translation=reply)
 
-        # The batch keeps the whole first reply: the project saves it and reparse replays it
+        # The batch keeps the whole first reply, with the repair stored in it: the
+        # project saves both and a reparse replays them in order
         first_reply = batch.translation
         try:
             self.ProcessBatchTranslation(
@@ -1111,6 +1114,7 @@ class SubtitleTranslator:
             )
         finally:
             batch.translation = first_reply
+        RecordRepair(first_reply, repair.line_numbers, reply)
 
         if batch.errors:
             self._emit_warning(
@@ -1120,6 +1124,20 @@ class SubtitleTranslator:
             )
         else:
             self._emit_info(_("Repair passed validation"))
+
+    def _reparse(
+        self,
+        batch: SubtitleBatch,
+        translation: Translation,
+        line_numbers: list[int] | None,
+    ) -> None:
+        """Process a saved reply again, then the repairs stored with it"""
+        self.ProcessBatchTranslation(batch, translation, line_numbers)
+        for numbers, reply in StoredRepairs(translation):
+            selected = [n for n in numbers if not line_numbers or n in line_numbers]
+            if selected:
+                self.ProcessBatchTranslation(batch, reply, selected, keep_previous=True)
+        batch.translation = translation
 
     def _report_kept_lines(
         self,

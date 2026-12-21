@@ -1,5 +1,7 @@
 """repair_lines (F9.1): a batch with few rejected lines retranslates only those lines."""
 
+import json
+
 import regex
 
 from PySubtrans.Helpers.RepairHelpers import (
@@ -19,6 +21,7 @@ from PySubtrans.SubtitleError import (
     UntranslatedLinesError,
 )
 from PySubtrans.Subtitles import Subtitles
+from PySubtrans.SubtitleSerialisation import SubtitleDecoder, SubtitleEncoder
 from PySubtrans.SubtitleTranslator import SubtitleTranslator
 from PySubtrans.Translation import Translation
 from PySubtrans.TranslationParser import TranslationParser
@@ -460,4 +463,27 @@ class TestRepairKeepsAcceptedLines(_RepairCase):
         translator.RequestRetranslation(batch, context={})
 
         self.assertLoggedEqual("repaired", "Lyhyt", self._texts(batch)[5])
+        self.assertLoggedEqual("no errors", [], batch.errors)
+
+
+class TestRepairSurvivesReparse(_RepairCase):
+    """A saved project replays its repairs when it is reparsed."""
+
+    def test_reparse_keeps_the_repair(self) -> None:
+        subtitles = _eight_cues()
+        translator = self._repairing(
+            [_reply({5: THIRTY_CHARS}), _response({5: "Lyhyt"})]
+        )
+        translator.TranslateScene(subtitles, subtitles.scenes[0])
+        batch = subtitles.scenes[0].batches[0]
+        # The project file stores the reply as JSON
+        saved = json.dumps(batch.translation, cls=SubtitleEncoder)
+        batch.translation = json.loads(saved, cls=SubtitleDecoder)
+
+        translator.reparse = True
+        translator.TranslateScene(subtitles, subtitles.scenes[0])
+
+        self.assertLoggedEqual("requests", 2, len(self.prompts))
+        self.assertLoggedEqual("repair kept", "Lyhyt", self._texts(batch)[5])
+        self.assertLoggedEqual("others kept", SHORT, self._texts(batch)[4])
         self.assertLoggedEqual("no errors", [], batch.errors)

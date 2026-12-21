@@ -12,6 +12,7 @@ from PySubtrans.SubtitleError import (
     ReadingSpeedError,
     TooManyNewlinesError,
 )
+from PySubtrans.Translation import Translation
 
 if TYPE_CHECKING:
     from PySubtrans.SubtitleBatch import SubtitleBatch
@@ -24,6 +25,10 @@ REPAIR_MAX_SHARE = 4
 
 # Cues shown on each side of a rejected cue, as read-only context
 REPAIR_NEIGHBOURS = 1
+
+# The key, in the content of the reply a repair fixed, that keeps each repair reply and the
+# lines it was asked for: the project file saves the content, and a reparse replays them
+REPAIRS_KEY = "line_repairs"
 
 # The prompt tag that carries the rejected translations and their neighbours
 REPAIR_CONTEXT_KEY = "repair_context"
@@ -127,6 +132,24 @@ def WithRepairContext(
     }
     repair_context[REPAIR_CONTEXT_KEY] = repair.block
     return repair_context
+
+
+def RecordRepair(
+    first: Translation | None, line_numbers: list[int], reply: Translation
+) -> None:
+    """Keep a repair reply with the reply it repaired, so a reparse can replay it"""
+    if first is None:
+        return
+    repairs = first.content.setdefault(REPAIRS_KEY, [])
+    repairs.append({"line_numbers": list(line_numbers), "content": reply.content})
+
+
+def StoredRepairs(translation: Translation) -> list[tuple[list[int], Translation]]:
+    """The repair replies kept with a reply, in the order they were applied"""
+    return [
+        (list(repair.get("line_numbers") or []), Translation(repair.get("content")))
+        for repair in translation.content.get(REPAIRS_KEY) or []
+    ]
 
 
 def _CueGroups(batch: SubtitleBatch) -> list[list[SubtitleLine]]:
