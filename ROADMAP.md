@@ -241,21 +241,16 @@ waits until a Gemini API key can run D3.2.
 
 ### E2: Versioning and a changelog
 
-- **Status:** Open; the first version is `0.1.0` (E2.1, in the log).
+- **Status:** Open; the package reports its installed version and `CHANGELOG.md` is started
+  (E2.1, E2.2, in the log); the `0.1.0` tag waits for the owner (E2.3).
 - **Decided 2026-11-17 (owner):** the first ikonsub release is `0.1.0`.
-- **Decided 2026-11-26 (owner):** the resume fingerprint (`PySubtrans/TranslationResume.py:213`)
+- **Decided 2026-11-26 (owner):** the resume fingerprint (`PySubtrans/TranslationResume.py:214`)
   takes the package version, so a `.resume.json` from older code reruns in full after an upgrade. Not
   taken: the pinned settings version.
 - **Decided 2026-11-17 (owner):** the settings-file version gets its own constant, pinned at
-  `v1.5.6` in `PySubtrans/Options.py` (`default_settings["version"]`, the check at `:241-243`), so a
+  `v1.5.6` in `PySubtrans/Options.py` (`default_settings["version"]`, the check at `:250-253`), so a
   saved `v1.5.6` file never looks newer than a `0.x` release. Not taken: settings follow the package
   version.
-- [E2.2][desk][batch] Read `PySubtrans.__version__` (`PySubtrans/version.py`) from
-  `importlib.metadata`, keep the settings version pinned at `v1.5.6` in `PySubtrans/Options.py`, keep
-  the package version in the resume fingerprint (`PySubtrans/TranslationResume.py`), and start
-  `CHANGELOG.md`. Gate: a test that
-  `__version__` equals `importlib.metadata.version("ikonsub")`, and a test that a saved `v1.5.6`
-  settings file is not migrated and stays `v1.5.6`. Needs: E2.1.
 - [E2.3][owner] Tag `0.1.0` and add a `## Release` section to `.claude/workflow.md`. Gate:
   `uv tool list` shows the tagged version. Needs: E2.2.
 

@@ -16,9 +16,12 @@ from PySubtrans.Helpers.Version import VersionNumberLessThan
 from PySubtrans.Instructions import Instructions, default_user_prompt
 from PySubtrans.ProviderSettingsView import ProviderSettingsView
 from PySubtrans.SettingsType import SettingsType, SettingType
-from PySubtrans.version import __version__
 
 settings_path = os.path.join(config_dir, "settings.json")
+
+# The settings-file format version. It stays apart from the package version,
+# so a saved v1.5.6 file never looks newer than a 0.x release.
+SETTINGS_VERSION = "v1.5.6"
 
 # Load environment variables from .env file
 dotenv.load_dotenv()
@@ -62,7 +65,7 @@ def env_str(key: str, default: str | None = None) -> str | None:
 
 
 default_settings = {
-    "version": __version__,
+    "version": SETTINGS_VERSION,
     "provider": env_str("PROVIDER", None),
     "provider_settings": SettingsType({}),
     "prompt": env_str("PROMPT", default_user_prompt),
@@ -245,7 +248,7 @@ class Options(SettingsType):
             self.update(settings)
 
             saved_version: str = str(settings.get("version"))
-            current_version: str = str(default_settings["version"])
+            current_version: str = SETTINGS_VERSION
             if VersionNumberLessThan(saved_version, current_version):
                 self._update_version()
 
@@ -275,7 +278,7 @@ class Options(SettingsType):
             if save_dict:
                 os.makedirs(config_dir, exist_ok=True)
 
-                save_dict["version"] = str(default_settings["version"])
+                save_dict["version"] = SETTINGS_VERSION
 
                 with open(settings_path, "w", encoding="utf-8") as settings_file:
                     json.dump(
@@ -427,6 +430,4 @@ class Options(SettingsType):
                 ],
             )
 
-        latest_version: str = str(default_settings["version"])
-
-        self["version"] = latest_version
+        self["version"] = SETTINGS_VERSION
