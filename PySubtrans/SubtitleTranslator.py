@@ -793,8 +793,12 @@ class SubtitleTranslator:
                 [f"{item.number}. {item.text}" for item in batch.untranslated],
             )
 
+        # A retry processes only the lines it delivers: the lines it kept were processed
+        # by their own pass, and substitutions or postprocessing need not be idempotent
+        fresh = translated if keep_previous else None
+
         # Apply any word/phrase substitutions to the translation
-        replacements = batch.PerformOutputSubstitutions(self.substitutions)
+        replacements = batch.PerformOutputSubstitutions(self.substitutions, fresh)
 
         if replacements:
             replaced = [f"{k} -> {v}" for k, v in replacements.items()]
@@ -809,9 +813,18 @@ class SubtitleTranslator:
 
         # Post-process the translation
         if self.postprocessor:
-            batch._translated = self.postprocessor.PostprocessSubtitles(
-                batch.translated
-            )
+            if fresh is None:
+                batch._translated = self.postprocessor.PostprocessSubtitles(
+                    batch.translated
+                )
+            else:
+                numbers = {line.number for line in fresh}
+                batch._translated = MergeTranslations(
+                    [line for line in batch.translated if line.number not in numbers],
+                    self.postprocessor.PostprocessSubtitles(
+                        [line for line in batch.translated if line.number in numbers]
+                    ),
+                )
 
             self._emit_info(
                 _(

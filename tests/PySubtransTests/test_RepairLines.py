@@ -10,6 +10,7 @@ from PySubtrans.Helpers.RepairHelpers import (
 )
 from PySubtrans.Helpers.TestCases import DummyProvider
 from PySubtrans.Options import Options, default_settings
+from PySubtrans.Substitutions import Substitutions
 from PySubtrans.SubtitleBatch import SubtitleBatch
 from PySubtrans.SubtitleError import (
     LineTooLongError,
@@ -428,3 +429,20 @@ class TestRepairStaysInItsSelection(_RepairCase):
         batch = subtitles.scenes[0].batches[0]
         self.assertLoggedEqual("repaired", "OK.", self._texts(batch)[5])
         self.assertLoggedEqual("neighbour kept", SHORT, batch.originals[3].translation)
+
+
+class TestRepairKeepsAcceptedLines(_RepairCase):
+    """A repair processes only the lines it delivers; accepted lines stay as they are."""
+
+    def test_output_substitutions_run_once_on_accepted_lines(self) -> None:
+        subtitles = _eight_cues()
+        translator = self._repairing(
+            [_reply({3: "York", 5: THIRTY_CHARS}), _response({5: "Lyhyt"})]
+        )
+        translator.substitutions = Substitutions(["York::New York"])
+
+        translator.TranslateScene(subtitles, subtitles.scenes[0])
+
+        batch = subtitles.scenes[0].batches[0]
+        self.assertLoggedEqual("accepted line", "New York", self._texts(batch)[3])
+        self.assertLoggedEqual("repaired", "Lyhyt", self._texts(batch)[5])
