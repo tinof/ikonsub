@@ -215,6 +215,9 @@ waits until a Gemini API key can run D3.2.
 - `RequestRetranslation` takes `line_numbers` and ignores it (`PySubtrans/SubtitleTranslator.py:822`).
   29 to 36% of raw replies exceed the 15 cps budget (F6.3, in the log) and are left to
   `fix-finnish-subs`.
+- **Decided 2026-12-21 (agent, recommended; owner may override):** F9.1 repairs only when both
+  bounds hold (at most 8 cues and at most a quarter of the batch, counting merged lines), and
+  shows one neighbour on each side. Not taken: the "or" reading, which would repair 8 of 10 lines.
 - [F9.1][desk] Behind a `repair_lines` setting (default off): when at most 8 lines or a quarter of a
   batch fail validation, retranslate only those lines, each with two neighbours as read-only context;
   otherwise keep the whole-batch retry, since many fast lines in a row is the drift signature. Gate:

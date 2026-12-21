@@ -51,6 +51,7 @@ FINGERPRINT_KEYS = (
     "include_line_timings",
     "target_cps",
     "max_translation_cps",
+    "repair_lines",
     "max_characters",
     "max_newlines",
     "postprocess_translation",

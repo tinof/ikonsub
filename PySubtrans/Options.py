@@ -108,6 +108,8 @@ default_settings = {
     "full_width_punctuation": env_bool("FULL_WIDTH_PUNCTUATION", False),
     "convert_wide_dashes": env_bool("CONVERT_WIDE_DASHES", True),
     "retry_on_error": env_bool("RETRY_ON_ERROR", True),
+    # Retry only the rejected lines of a batch, when few fail (F9.1; off until F9.2)
+    "repair_lines": env_bool("REPAIR_LINES", False),
     # 'autosplit_incomplete': env_bool('AUTOSPLIT_INCOMPLETE', True),
     "max_lines": env_int("MAX_LINES", None),
     "max_threads": env_int("MAX_THREADS", 4),
