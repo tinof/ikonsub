@@ -3,8 +3,9 @@
 
 Collects all top-level AST statements across the changed Python files on both sides
 as multisets, ignoring imports, ``__all__`` assignments, and module docstrings.
-Extra copies on HEAD of an assignment that already exists on the base side are
-allowed so a new module can declare its own logger.
+An extra copy on HEAD of a logger assignment (``x = logging.getLogger(...)``)
+that already exists on the base side is allowed once per new file, so a new
+module can declare its own logger.
 
 Standard library only so the base branch copy can run from stdin:
     git show origin/main:tools/check_pure_move.py | uv run python - --base origin/main
@@ -33,7 +34,7 @@ class StatementRecord:
     lineno: int
     name: str
     dump: str
-    is_assignment: bool
+    is_logger: bool
 
 
 @dataclass(frozen=True)
@@ -159,6 +160,19 @@ def _is_ignored_statement(index: int, node: ast.stmt) -> bool:
     )
 
 
+def _is_logger_assignment(node: ast.stmt) -> bool:
+    """Return True for ``name = logging.getLogger(...)`` or ``getLogger(...)``."""
+    if not isinstance(node, (ast.Assign, ast.AnnAssign)):
+        return False
+    value = node.value
+    if not isinstance(value, ast.Call):
+        return False
+    func = value.func
+    if isinstance(func, ast.Attribute):
+        return func.attr == "getLogger"
+    return isinstance(func, ast.Name) and func.id == "getLogger"
+
+
 def _statement_name(node: ast.stmt) -> str:
     """Return a concise readable label for a top-level AST statement."""
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
@@ -192,7 +206,7 @@ def extract_statements(source: str, path: str, rev_label: str) -> list[Statement
                 lineno=getattr(node, "lineno", 0),
                 name=_statement_name(node),
                 dump=ast.dump(node, include_attributes=False),
-                is_assignment=isinstance(node, (ast.Assign, ast.AnnAssign)),
+                is_logger=_is_logger_assignment(node),
             )
         )
     return records
@@ -226,8 +240,13 @@ def compare_statements(
     files_checked: int,
     base_records: Sequence[StatementRecord],
     head_records: Sequence[StatementRecord],
+    added_paths: frozenset[str] = frozenset(),
 ) -> CompareResult:
-    """Compare base and HEAD statement multisets with the assignment-copy exception."""
+    """Compare base and HEAD statement multisets with the logger-copy exception.
+
+    Extra HEAD copies of a logger assignment that exists on the base side are
+    allowed only in files new on HEAD (``added_paths``), one per new file.
+    """
     base_by_dump: dict[str, list[StatementRecord]] = defaultdict(list)
     head_by_dump: dict[str, list[StatementRecord]] = defaultdict(list)
     for rec in base_records:
@@ -242,9 +261,12 @@ def compare_statements(
         h_list = head_by_dump.get(dump, [])
         if len(b_list) == len(h_list):
             continue
-        if b_list and len(h_list) > len(b_list) and b_list[0].is_assignment:
-            extra_assignment_copies += len(h_list) - len(b_list)
-            continue
+        extra = len(h_list) - len(b_list)
+        if b_list and extra > 0 and b_list[0].is_logger:
+            new_files = {rec.path for rec in h_list if rec.path in added_paths}
+            if extra <= len(new_files):
+                extra_assignment_copies += extra
+                continue
 
         rem_base, rem_head = _cancel_matching(b_list, h_list)
         mismatches.extend(Mismatch("removed", rec) for rec in rem_base)
@@ -307,7 +329,10 @@ def _run_check(base_ref: str) -> CompareResult:
             new_source = read_git_file("HEAD", path)
             head_records.extend(extract_statements(new_source, path, "HEAD"))
 
-    return compare_statements(len(changed_files), base_records, head_records)
+    added_paths = frozenset(path for status, path in changed_files if status == "A")
+    return compare_statements(
+        len(changed_files), base_records, head_records, added_paths
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:

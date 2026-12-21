@@ -255,6 +255,31 @@ class TestCheckPureMove(LoggedTestCase):
         self.assertLoggedIn("added assignment", "added moved.py:", result.stdout)
         self.assertLoggedIn("assignment name", "EXTRA_LIMIT", result.stdout)
 
+    def test_logger_copy_in_existing_file_fails(self) -> None:
+        with_copy = SPLIT_ORIGINAL + "\nlogger = logging.getLogger(__name__)\n"
+        self._commit_files(
+            {"original.py": with_copy, "moved.py": SPLIT_MOVED},
+            "Move helpers and copy the logger twice into original.py",
+        )
+        result = self._run_checker("--base", "main")
+        self.assertLoggedEqual("exit code", 1, result.returncode)
+        self.assertLoggedIn("added logger", "added original.py:", result.stdout)
+
+    def test_non_logger_copy_in_new_file_fails(self) -> None:
+        base_with_limit = BASE_ORIGINAL + "\nLIMIT = {}\n"
+        self._git("checkout", "main")
+        self._commit_files({"original.py": base_with_limit}, "Add LIMIT on main")
+        self._git("checkout", "-B", "feat/split")
+        split_with_limit = SPLIT_ORIGINAL + "\nLIMIT = {}\n"
+        moved_with_limit = SPLIT_MOVED + "\nLIMIT = {}\n"
+        self._commit_files(
+            {"original.py": split_with_limit, "moved.py": moved_with_limit},
+            "Move helpers and copy LIMIT into moved.py",
+        )
+        result = self._run_checker("--base", "main")
+        self.assertLoggedEqual("exit code", 1, result.returncode)
+        self.assertLoggedIn("copied assignment", "LIMIT", result.stdout)
+
     def test_pure_rename_passes(self) -> None:
         self._git("mv", "original.py", "renamed.py")
         self._git("commit", "-m", "Rename original.py to renamed.py")
