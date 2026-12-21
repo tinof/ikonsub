@@ -3,6 +3,24 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-21: E5.2 Split exsubs.py by pure moves (PR #66)
+
+- [E5.2][desk][batch] Split `scripts/exsubs.py` (1476 lines, limit 800) by pure moves; the shared pipeline
+  helpers go into one module `scripts/transubs.py` can use. Gate: `make check && make test`, and
+  `git diff --color-moved=dimmed-zebra` shows only moved blocks. Needs: E5.14.
+- Resolution: `scripts/exsubs.py` (1521 lines) keeps `process_video_file`, `translate_subtitles`,
+  `process_directory` and `main` (796 lines). The helpers transubs duplicates (output paths,
+  set-aside, completeness check, `_fix_finnish_subtitles` and the `FINNISH_FIXER_*` flags, metrics,
+  progress, model, batch-size and Vertex-project helpers) and `extract_subtitles` moved unchanged to
+  `scripts/pipeline_helpers.py` (651 lines); `setup_vertex` and the gcloud helpers to
+  `scripts/vertex_setup.py` (129 lines).
+- Evidence: move gate `check_pure_move --step E5.2` OK (3 files, 53/54 statements, 1 logger copy);
+  `make check && make test` 645 passed with no test changed. Built by Claude (batch); cold review
+  Opus: LGTM.
+- Open: the new modules carry the fix-finnish-subs call but are not Tier 2 paths in
+  `.claude/workflow.md` nor in `FINNISH_PIPELINE_FILES` (`tests/PySubtransTests/test_WorkflowContract.py`);
+  parked for the owner.
+
 ## 2026-12-21: F4.1 Docs on parallel mode with an API key (PR #42, PR #59)
 
 - [F4.1][desk][batch] Correct the `_parallel_batches` docstring in `scripts/transubs.py` and

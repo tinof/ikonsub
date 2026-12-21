@@ -278,25 +278,22 @@ waits until a Gemini API key can run D3.2.
 ### E5: Code size
 
 - **Status:** Open; ruff `PLR0915` fails new functions over 50 statements, four are split (E5.1,
-  E5.7, E5.8, E5.12, E5.15) and the move gate exists (E5.14), all in the log; 3 files over 800 lines
-  and 5 marked functions remain.
-- [E5.2][desk][batch] Split `scripts/exsubs.py` (1476 lines, limit 800) by pure moves; the shared pipeline
-  helpers go into one module `scripts/transubs.py` can use. Gate: `make check && make test`, and
-  `git diff --color-moved=dimmed-zebra` shows only moved blocks. Needs: E5.14.
+  E5.7, E5.8, E5.12, E5.15), the move gate exists (E5.14) and `exsubs.py` is split (E5.2), all in
+  the log; 3 files over 800 lines and 5 marked functions remain.
 - [E5.3][desk][batch] Split `scripts/transubs.py` (1129 lines, limit 800) by pure moves. Gate: `make check &&
   make test`, and a diff that shows only moved blocks. Needs: E5.14.
 - [E5.4][desk][batch] Split `PySubtrans/SubtitleTranslator.py` (983 lines, limit 800) by pure moves. Gate:
   `make check && make test`, and a diff that shows only moved blocks. Needs: E5.14.
 - [E5.5][desk] Split `translate_srt_file` (172 statements, `scripts/transubs.py:546`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.3.
-- [E5.6][desk] Split `translate_subtitles` (132 statements, `scripts/exsubs.py:920`) by phase. Gate:
+- [E5.6][desk] Split `translate_subtitles` (132 statements, `scripts/exsubs.py:206`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.2.
-- [E5.9][desk][batch] Split `main` (68 statements, `scripts/exsubs.py:1277`) by phase. Gate: `make check &&
+- [E5.9][desk][batch] Split `main` (68 statements, `scripts/exsubs.py:577`) by phase. Gate: `make check &&
   make test`, behaviour unchanged. Needs: E5.2.
 - [E5.10][desk][batch] Split `SubtitleTranslator._translate_parallel` (55 statements,
   `PySubtrans/SubtitleTranslator.py:229`) by phase. Gate: `make check && make test`, behaviour
   unchanged. Needs: E5.4.
-- [E5.11][desk][batch] Split `process_video_file` (54 statements, `scripts/exsubs.py:752`) by phase. Gate:
+- [E5.11][desk][batch] Split `process_video_file` (54 statements, `scripts/exsubs.py:79`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.2.
 - [E5.16][desk] Split `tools/judge_translation.py` (824 lines, limit 800) as a pure move. Gate: the gates its
   paths trigger, plus a diff that shows only moved blocks.
