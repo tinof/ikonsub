@@ -63,6 +63,9 @@ same item stay startable. `/ship:roadmap-next` reads this list; remove an entry 
 - **Vertex is off for now (owner, 2026-12-02):** Gemini runs fail with `403 Spend cap breached` since
   2026-11-24. F8.6 and every other Gemini step on Vertex wait until the owner brings Vertex back.
 - **E2.3: tag the first release (`0.1.0`).** It pushes a tag and adds `## Release` to `.claude/workflow.md`.
+- **`.claude/workflow.md:155-156` is stale.** It says the move steps fall back to a normal review
+  until E5.14 merges; E5.14 merged in PR #63. Recommended: drop that clause. Batch may not edit the
+  contract.
 
 ## Priorities
 
@@ -167,12 +170,11 @@ waits until a Gemini API key can run D3.2.
 
 ### F4: Parallel Gemini batches on an API key
 
-- **Status:** Open; workers share RPM pacing since PR #5, but parallel stays Vertex-only.
-- The `_parallel_batches` docstring still says workers do not share the RPM pacing
-  (`scripts/transubs.py:483`).
-- [F4.1][desk][batch] Correct the `_parallel_batches` docstring in `scripts/transubs.py` and
-  `readme.md` on parallel mode with an API key. Gate:
-  `make check`.
+- **Status:** Open; workers share RPM pacing since PR #5 and the docs say so (F4.1, in the log),
+  but parallel stays Vertex-only until F4.2 measures it on an API key.
+- **Decided 2026-12-21 (batch, recommended; owner may override):** F4.1 closes as done without a
+  PR of its own: PR #42 fixed the docstring and PR #59 the README text. Not taken: a new README
+  sentence on shared pacing.
 - [F4.2][owner][live][api-key][reassess] Measure throughput and 429s for parallel and sequential runs on a Gemini API
   key, and set the default from the result. Gate: the measurement in the log. Needs: F4.1.
 
