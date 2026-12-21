@@ -3,6 +3,19 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-21: E5.15 Split two long ChineseDinner tests (PR #64)
+
+- [E5.15][desk][batch] Split the test methods `test_SubtitleBatches` (172 statements,
+  `tests/PySubtransTests/test_ChineseDinner.py:102`) and `test_SubtitleEditor_UpdateLine` (85, `:486`)
+  into helpers or smaller methods and drop their `PLR0915` markers. Gate: `make check && make test`,
+  with the same assertions still run.
+- Resolution: `test_SubtitleBatches` and `test_SubtitleEditor_UpdateLine` call private helpers in
+  the old order on the same shared objects, each inside the `subTest` it ran in before; both
+  `PLR0915` markers are gone.
+- Evidence: 122 `self.assert*` calls in the file before and after, and 361 runtime assertion calls
+  in the class on origin/main and on the branch; `make check && make test` passed. Built by Gemini
+  (Orca, Orchestrator); cold review Opus: LGTM, no findings.
+
 ## 2026-12-21: E5.14 A check that a file split only moves code (PR #63)
 
 - [E5.14][desk][batch] Write `tools/check_pure_move.py`, the `move-gate` of `.claude/workflow.md`: for the
