@@ -1,0 +1,147 @@
+"""exsubs and transubs share scripts/pipeline_helpers.py but keep their own variables."""
+
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any
+from unittest.mock import MagicMock, patch
+
+from PySubtrans.Helpers.TestCases import LoggedTestCase
+from PySubtrans.MKV.Config import TranslationMode
+from scripts import exsubs, pipeline_helpers, transubs, transubs_helpers
+from tests.PySubtransTests.test_CliPipeline import (
+    FakeProject,
+    _fake_translator,
+    _pipeline_patches,
+)
+
+BASE_ENV: dict[str, str] = {
+    "HOME": os.environ.get("HOME", tempfile.gettempdir()),
+    "PATH": os.environ.get("PATH", ""),
+    "VERTEX_PROJECT": "test-project",
+}
+
+SHARED_NAMES = (
+    "FINNISH_FIXER_COMMAND",
+    "IncompleteTranslationError",
+    "TranslationMetrics",
+    "TranslationProgress",
+    "_build_translated_output_path",
+    "_check_translation_complete",
+    "_env_default_mode",
+    "_fix_finnish_subtitles",
+    "_normalise_translated_output",
+    "_set_aside_partial_output",
+    "console",
+)
+
+
+class TestOneCopyOfSharedHelpers(LoggedTestCase):
+    def test_transubs_uses_the_pipeline_helpers(self):
+        for name in SHARED_NAMES:
+            shared = getattr(pipeline_helpers, name)
+            self.assertLoggedIs(f"transubs {name}", shared, getattr(transubs, name))
+            if hasattr(exsubs, name):
+                self.assertLoggedIs(f"exsubs {name}", shared, getattr(exsubs, name))
+
+    def test_transubs_helpers_holds_no_copy(self):
+        for name in SHARED_NAMES:
+            shared = getattr(pipeline_helpers, name)
+            self.assertLoggedIs(
+                f"{name} not redefined",
+                shared,
+                getattr(transubs_helpers, name, shared),
+            )
+
+
+class TestScriptDefaultMode(LoggedTestCase):
+    def _transubs_provider(self, env: dict[str, str]) -> str:
+        process_directory = MagicMock(return_value=0)
+        with (
+            patch.dict(os.environ, {**BASE_ENV, **env}, clear=True),
+            patch.object(transubs.sys, "argv", ["transubs"]),
+            patch.object(transubs, "load_dotenv"),
+            patch.object(transubs.shutil, "which", return_value="/usr/bin/fixer"),
+            patch.object(transubs, "process_directory", process_directory),
+        ):
+            transubs.main()
+        return process_directory.call_args.kwargs["provider_flag"]
+
+    def test_transubs_reads_its_own_variable(self):
+        provider = self._transubs_provider({"TRANSUBS_DEFAULT_MODE": "claude"})
+        self.assertLoggedEqual("TRANSUBS_DEFAULT_MODE", "claude", provider)
+
+    def test_transubs_ignores_the_exsubs_variable(self):
+        provider = self._transubs_provider({"EXSUBS_DEFAULT_MODE": "claude"})
+        self.assertLoggedEqual("EXSUBS_DEFAULT_MODE", "gemini", provider)
+
+    def test_shared_variable_wins(self):
+        env = {"LLMSUBTRANS_DEFAULT_MODE": "gpt", "TRANSUBS_DEFAULT_MODE": "claude"}
+        self.assertLoggedEqual("transubs", "gpt", self._transubs_provider(env))
+
+    def test_exsubs_default_reads_its_own_variable(self):
+        for env, expected in (
+            ({"EXSUBS_DEFAULT_MODE": "claude"}, TranslationMode.CLAUDE),
+            ({"TRANSUBS_DEFAULT_MODE": "claude"}, None),
+        ):
+            with patch.dict(os.environ, {**BASE_ENV, **env}, clear=True):
+                mode = pipeline_helpers._env_default_mode()
+            self.assertLoggedEqual(f"exsubs with {env}", expected, mode)
+
+
+class TestFixerVerbose(LoggedTestCase):
+    def _argv(self, **kwargs: Any) -> list[str]:
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        translated = directory / "Show.fi.srt"
+        translated.write_text("x")
+        env = {**BASE_ENV, "EXSUBS_FIXER_VERBOSE": "1"}
+        with (
+            patch.dict(os.environ, env, clear=True),
+            patch.object(
+                pipeline_helpers.subprocess,
+                "run",
+                return_value=subprocess.CompletedProcess([], 0),
+            ) as run,
+        ):
+            pipeline_helpers._fix_finnish_subtitles(translated, **kwargs)
+        return run.call_args.args[0]
+
+    def test_exsubs_honours_its_verbose_variable(self):
+        self.assertLoggedIn("exsubs --verbose", "--verbose", self._argv())
+
+    def test_transubs_call_has_no_verbose_variable(self):
+        argv = self._argv(verbose_variable=None)
+        self.assertLoggedNotIn("transubs --verbose", "--verbose", argv)
+
+    def test_transubs_passes_no_verbose_variable(self):
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        fixer = MagicMock(return_value=True)
+        p1, p2, p3, p4, p5, p6 = _pipeline_patches(
+            transubs, FakeProject(), _fake_translator()
+        )
+        with (
+            p1,
+            p2,
+            p3,
+            p4,
+            p5,
+            p6,
+            patch.object(transubs, "preprocess_timecodes"),
+            patch.object(transubs, "filter_subtitles"),
+            patch.object(transubs, "postprocess_timecodes"),
+            patch.object(transubs, "_fix_finnish_subtitles", fixer),
+        ):
+            ok = transubs.translate_srt_file(
+                directory / "Show.S01E01.srt",
+                None,
+                "gemini",
+                show_progress=False,
+                show_metrics=False,
+            )
+        self.assertLoggedTrue("translation finished", ok)
+        self.assertLoggedEqual(
+            "fixer call",
+            ((directory / "Show.S01E01.fi.srt",), {"verbose_variable": None}),
+            (fixer.call_args.args, fixer.call_args.kwargs),
+        )

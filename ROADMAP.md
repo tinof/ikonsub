@@ -41,16 +41,14 @@ what it learned changes the plan, and `/ship:roadmap-next` confirms it instead o
 something changed. A **Checked** bullet (date, commit, `file:line`) on each examined item lets a later
 run re-check only what changed since that commit.
 
-### Next up (checked 2026-12-21 at main@0266a08)
-<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=7abdfae52229 -->
+### Next up (checked 2026-12-21 at main@04a12c5)
+<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=fe2f2f9fa1a4 -->
 
-1. **E5.16 Split `tools/judge_translation.py` as a pure move.** Gate: the gates its paths trigger,
-   plus a diff that shows only moved blocks. Why: priority 3, the file is 824 lines (limit 800).
-   Branch: `refactor/e5-16-judge-split`.
-
-**Reassess:** owner-decision (D3.1, PR #75): the owner chose D3.1 before a Gemini API key exists, so
-the Focus line (F9.1 shipped in #74, D3.1 held) no longer describes the work; D3.2 now waits only on
-the owner's API-key run.
+1. **E4.1 Fix or ticket the orphan TODOs.** Gate: `rg -i todo PySubtrans scripts` finds none without
+   a step ID. Why: next row of priority 3. Branch: `chore/e4-1-orphan-todos`.
+2. **E5.4 Split `PySubtrans/SubtitleTranslator.py` into mixins.** Gate: `make check && make test`,
+   behaviour unchanged, every file at most 800 lines. Why: 1281 lines, and it unblocks E5.10.
+   Branch: `refactor/e5-4-translator-mixins`.
 
 ### Waiting for the owner
 
@@ -217,12 +215,10 @@ waits until a Gemini API key can run D3.2.
 
 ### E1: One copy of the exsubs/transubs pipeline code
 
-- **Status:** Open; about 630 duplicated lines, now covered by `tests/PySubtransTests/test_CliPipeline.py`.
+- **Status:** Partial; transubs now shares the pipeline helpers (E1.1, in the log). Open: one
+  definition of the Gemini pattern, temperature policy and Finnish values (E1.2), and the wording (E1.3).
 - `GEMINI_3_MODEL_PATTERN`, the temperature policy and the `merge_continuation_*` and
   `max_translation_cps` values are defined in both scripts (`AGENTS.md`: "change both or neither").
-- [E1.1][desk] Replace `scripts/transubs.py`'s copies of the shared helpers with the module E5.2
-  creates. Gate: `test_CliPipeline` green and the settings each script passes to `init_options`
-  unchanged. Needs: E5.2.
 - [E1.2][desk] Define `GEMINI_3_MODEL_PATTERN`, the temperature policy and the Finnish pipeline values
   once, in code only. Gate: the same settings test, and one definition of each (`rg -c`). Needs: E1.1.
 - [E1.3][desk] Update the `AGENTS.md` wording ("change both or neither") to name the single
@@ -258,7 +254,7 @@ waits until a Gemini API key can run D3.2.
 - **Status:** Open; four TODO comments without a roadmap step.
 - `PySubtrans/SubtitleProcessor.py:183-184` (minimum durations, overlapping times),
   `PySubtrans/SubtitleEditor.py:126` (untranslated line after an edit),
-  `PySubtrans/SubtitleTranslator.py:965` (merge through `SubtitleEditor`).
+  `PySubtrans/SubtitleTranslator.py:1263` (merge through `SubtitleEditor`).
 - [E4.1][desk] Fix each TODO with a test, or delete it and add a roadmap step. Gate: `rg -i todo
   PySubtrans scripts` finds none without a step ID.
 
@@ -272,7 +268,7 @@ waits until a Gemini API key can run D3.2.
   normal review and leaves `move-steps`. Not taken: helper functions, or exempting the file.
 - **Decided 2026-12-21 (owner):** `scripts/pipeline_helpers.py`, `scripts/vertex_setup.py` and
   `scripts/transubs_helpers.py` are Tier 2 paths and in `FINNISH_PIPELINE_FILES` (PR #72).
-- [E5.4][desk] Split `PySubtrans/SubtitleTranslator.py` (1164 lines, limit 800) by moving method
+- [E5.4][desk] Split `PySubtrans/SubtitleTranslator.py` (1281 lines, limit 800) by moving method
   groups into mixin classes in new modules, with a normal review (not a move step). Gate:
   `make check && make test`, behaviour unchanged, and every file at most 800 lines. Needs: E5.14.
 - [E5.5][desk] Split `translate_srt_file` (172 statements, `scripts/transubs.py:103`) by phase. Gate:
@@ -280,7 +276,7 @@ waits until a Gemini API key can run D3.2.
 - [E5.6][desk] Split `translate_subtitles` (132 statements, `scripts/exsubs.py:245`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.2.
 - [E5.10][desk][batch] Split `SubtitleTranslator._translate_parallel` (55 statements,
-  `PySubtrans/SubtitleTranslator.py:229`) by phase. Gate: `make check && make test`, behaviour
+  `PySubtrans/SubtitleTranslator.py:248`) by phase. Gate: `make check && make test`, behaviour
   unchanged. Needs: E5.4.
 - [E5.16][desk] Split `tools/judge_translation.py` (824 lines, limit 800) as a pure move. Gate: the gates its
   paths trigger, plus a diff that shows only moved blocks.

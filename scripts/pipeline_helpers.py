@@ -155,7 +155,7 @@ def _sisusub_ai_review_enabled() -> bool:
     """Whether fix-finnish-subs may run its AI review pass (off unless SISUSUB_AI_REVIEW is true).
 
     The pass makes one Gemini call per flagged cue: about 12 minutes and $1.50 an episode in the
-    2026-10-23 pipeline review (sisusub docs/pipeline-review-2026-10-23.md). Same rule as transubs.
+    2026-10-23 pipeline review (sisusub docs/pipeline-review-2026-10-23.md).
     """
     return env_bool("SISUSUB_AI_REVIEW", False)
 
@@ -227,9 +227,14 @@ def _check_translation_complete(
     )
 
 
-def _fix_finnish_subtitles(translated_file: Path) -> bool:
+def _fix_finnish_subtitles(
+    translated_file: Path, *, verbose_variable: str | None = "EXSUBS_FIXER_VERBOSE"
+) -> bool:
     """
     Run fix-finnish-subs on the translated subtitle file. Return False if it failed.
+
+    `verbose_variable` names the environment variable that adds `--verbose`; transubs passes
+    None, since only exsubs has one.
 
     This runs exactly once: the fixer chain is not idempotent (merge fixers chain further and
     the gap fixer re-shifts timings), so re-running it on failure degrades the output. For the
@@ -259,7 +264,7 @@ def _fix_finnish_subtitles(translated_file: Path) -> bool:
     if not _sisusub_ai_review_enabled():
         command.append("--no-ai-review")
 
-    if os.getenv("EXSUBS_FIXER_VERBOSE"):
+    if verbose_variable and os.getenv(verbose_variable):
         command.append("--verbose")
 
     try:
@@ -558,13 +563,16 @@ def _vertex_location() -> str | None:
     )
 
 
-def _env_default_mode() -> TranslationMode | None:
+def _env_default_mode(
+    script_variable: str = "EXSUBS_DEFAULT_MODE",
+) -> TranslationMode | None:
     """Resolve default mode from environment.
 
-    Honors `LLMSUBTRANS_DEFAULT_MODE` (preferred) and `EXSUBS_DEFAULT_MODE`.
+    Honors `LLMSUBTRANS_DEFAULT_MODE` (preferred), then the script's own variable
+    (`EXSUBS_DEFAULT_MODE` or `TRANSUBS_DEFAULT_MODE`).
     Accepted values (case-insensitive): gemini, gpt/openai/chatgpt, claude.
     """
-    raw = os.getenv("LLMSUBTRANS_DEFAULT_MODE") or os.getenv("EXSUBS_DEFAULT_MODE")
+    raw = os.getenv("LLMSUBTRANS_DEFAULT_MODE") or os.getenv(script_variable)
     if not raw:
         return None
     key = raw.strip().lower()

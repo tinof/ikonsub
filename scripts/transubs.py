@@ -44,31 +44,33 @@ from PySubtrans.Options import env_bool
 from PySubtrans.SubtitleProject import SubtitleProject
 from PySubtrans.TranslationResume import TranslationResume
 from PySubtrans.UsageLedger import USAGE_FILE
-from scripts.transubs_helpers import (
+from scripts.pipeline_helpers import (
     FINNISH_FIXER_COMMAND,
     GEMINI_FLASH_MODEL_SUFFIX,
     IncompleteTranslationError,
     TranslationMetrics,
     TranslationProgress,
-    _add_context_arguments,
     _build_translated_output_path,
-    _check_context_arguments,
     _check_translation_complete,
     _determine_gemini_rate_limit,
     _env_default_mode,
     _fix_finnish_subtitles,
-    _is_already_translated,
-    _is_translated_file,
     _normalise_model_name,
     _normalise_translated_output,
     _output_signature,
-    _parallel_batches,
-    _parse_season_episode,
     _set_aside_partial_output,
     _using_vertex,
     _vertex_location,
     _vertex_project,
     console,
+)
+from scripts.transubs_helpers import (
+    _add_context_arguments,
+    _check_context_arguments,
+    _is_already_translated,
+    _is_translated_file,
+    _parallel_batches,
+    _parse_season_episode,
 )
 
 # Configure rich console and logging
@@ -479,7 +481,7 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
         logger.error(f"Translation produced no output file: {normalised}")
         return False
     if lang_code == "fi":
-        return _fix_finnish_subtitles(normalised)
+        return _fix_finnish_subtitles(normalised, verbose_variable=None)
     return True
 
 
@@ -648,7 +650,7 @@ def main() -> int:
             return 1
 
     # Determine provider from environment then CLI flags
-    env_mode = _env_default_mode()
+    env_mode = _env_default_mode("TRANSUBS_DEFAULT_MODE")
     provider_flag = "gemini"
     if env_mode == TranslationMode.CHATGPT:
         provider_flag = "gpt"

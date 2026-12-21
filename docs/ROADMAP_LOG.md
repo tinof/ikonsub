@@ -3,6 +3,23 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-21: E1.1 Share the pipeline helpers with transubs (PR #76)
+
+- [E1.1][desk] Replace `scripts/transubs.py`'s copies of the shared helpers with the module E5.2
+  creates. Gate: `test_CliPipeline` green and the settings each script passes to `init_options`
+  unchanged. Needs: E5.2.
+- Resolution: `scripts/transubs.py` imports the shared helpers from `scripts/pipeline_helpers.py`;
+  `scripts/transubs_helpers.py` (513 to 72 lines) keeps only the transubs-only helpers. Of 25 shared
+  names, 19 were identical by AST and 4 differed only in style. The two that differed in behaviour take
+  an argument: `_env_default_mode(script_variable)` (transubs passes `TRANSUBS_DEFAULT_MODE`) and
+  `_fix_finnish_subtitles(..., verbose_variable=)` (transubs passes `None`; only exsubs has
+  `EXSUBS_FIXER_VERBOSE`). Shared helpers now log under the `exsubs` logger name in both CLIs; the log
+  format does not print it.
+- Evidence: `test_CliPipeline` and the settings tests green; 9 new tests in
+  `tests/PySubtransTests/test_SharedPipelineHelpers.py` (a mutation that reverts both transubs call
+  sites fails 3); `make check && make test` 713 passed. Cold review CodeRabbit, Codex and the Neon
+  extra pass: LGTM. `CLAUDE.md:88` and `:154-155` still name the old copies (build notes, for steering).
+
 ## 2026-12-21: D3.1 Drop the Gemini `v1alpha` and civic-integrity overrides (PR #75)
 
 - [D3.1][desk] Drop the `v1alpha` overrides and the civic-integrity setting in
