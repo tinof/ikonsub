@@ -446,3 +446,18 @@ class TestRepairKeepsAcceptedLines(_RepairCase):
         batch = subtitles.scenes[0].batches[0]
         self.assertLoggedEqual("accepted line", "New York", self._texts(batch)[3])
         self.assertLoggedEqual("repaired", "Lyhyt", self._texts(batch)[5])
+
+    def test_accepted_lines_are_not_judged_again(self) -> None:
+        batch = _eight_cues().scenes[0].batches[0]
+        translator = self._repairing([_response({5: "Lyhyt"})])
+        translator.settings["max_characters"] = 40
+        translator.validator.options["max_characters"] = 40
+        translator.ProcessBatchTranslation(batch, _reply({5: THIRTY_CHARS}), None)
+        # Postprocessing made an accepted line longer than the parser saw it
+        (batch.translated or [])[1].text = SIXTY_CHARS
+        batch.errors = [ReadingSpeedError("fast: #5", lines=[batch.originals[4]])]
+
+        translator.RequestRetranslation(batch, context={})
+
+        self.assertLoggedEqual("repaired", "Lyhyt", self._texts(batch)[5])
+        self.assertLoggedEqual("no errors", [], batch.errors)
