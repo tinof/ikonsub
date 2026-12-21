@@ -41,17 +41,15 @@ what it learned changes the plan, and `/ship:roadmap-next` confirms it instead o
 something changed. A **Checked** bullet (date, commit, `file:line`) on each examined item lets a later
 run re-check only what changed since that commit.
 
-### Next up (checked 2026-12-20 at main@ad65819)
-<!-- roadmap-next: rev=7 scope=all config=293e26e9e592 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=63e8be67e84b -->
+### Next up (checked 2026-12-21 at main@0266a08)
+<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=ccf77818473c -->
 
-1. **F9.1 Retranslate only the lines the guard rejects.** Gate: `DummyProvider` tests for both paths
-   and a repaired `[MERGE]` cue; `make check && make test`. Why: second Focus step, unblocked by D6.1.
-   Branch: `feat/f9-1-repair-lines`.
-2. **D3.1 Drop the Gemini `v1alpha` and civic-integrity overrides.** Gate: unit tests on the SDK
+1. **D3.1 Drop the Gemini `v1alpha` and civic-integrity overrides.** Gate: unit tests on the SDK
    default API version and no civic-integrity setting; `make check && make test`. Why: priority 1,
    but the Focus line holds it until D3.2 can run on an API key. Branch: `fix/d3-1-gemini-api-version`.
-
-**Reassess:** new-defect (E3.3, PR #60): E5.16 splits `tools/judge_translation.py` (824 lines, limit 800).
+2. **E5.16 Split `tools/judge_translation.py` as a pure move.** Gate: the gates its paths trigger,
+   plus a diff that shows only moved blocks. Why: priority 3, the file is 824 lines (limit 800).
+   Branch: `refactor/e5-16-judge-split`.
 
 ### Waiting for the owner
 
@@ -63,8 +61,6 @@ same item stay startable. `/ship:roadmap-next` reads this list; remove an entry 
 - **Vertex is off for now (owner, 2026-12-02):** Gemini runs fail with `403 Spend cap breached` since
   2026-11-24. F8.6 and every other Gemini step on Vertex wait until the owner brings Vertex back.
 - **E2.3: tag the first release (`0.1.0`).** It pushes a tag and adds `## Release` to `.claude/workflow.md`.
-- **Contract PR #72 waits for the owner's merge.** It adds the split helper modules to Tier 2,
-  takes E5.4 out of `move-steps` and drops the stale E5.14 clause (owner answers, 2026-12-21).
 
 ## Priorities
 
@@ -212,15 +208,10 @@ waits until a Gemini API key can run D3.2.
 
 ### F9: One failed line regenerates its whole batch
 
-- **Status:** Open; matters once D6.1 makes the reading-speed guard work.
-- `RequestRetranslation` takes `line_numbers` and ignores it (`PySubtrans/SubtitleTranslator.py:822`).
-  29 to 36% of raw replies exceed the 15 cps budget (F6.3, in the log) and are left to
+- **Status:** Partial; F9.1 retries only the rejected lines behind `REPAIR_LINES`, default off (in
+  the log). Open: F9.2 measures it and decides the default.
+- 29 to 36% of raw replies exceed the 15 cps budget (F6.3, in the log) and are left to
   `fix-finnish-subs`.
-- [F9.1][desk] Behind a `repair_lines` setting (default off): when at most 8 lines or a quarter of a
-  batch fail validation, retranslate only those lines, each with two neighbours as read-only context;
-  otherwise keep the whole-batch retry, since many fast lines in a row is the drift signature. Gate:
-  `DummyProvider` tests for both paths and for a repaired `[MERGE]` cue; `make check && make test`.
-  Needs: D6.1.
 - [F9.2][owner][live][reassess] Measure F9.1 against D6.2 (requests, cost, cues over 17 and 25 cps,
   judge), and decide the default and whether a condensing pass for lines between 15 and 25 cps
   follows. Gate: the measurement and the decision in the log. Needs: F9.1, D6.2.

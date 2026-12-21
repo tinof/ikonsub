@@ -12,6 +12,13 @@ from PySubtrans.Helpers.ContextHelpers import (
     WithUpcomingLines,
 )
 from PySubtrans.Helpers.Localization import _
+from PySubtrans.Helpers.RepairHelpers import (
+    LineRepair,
+    PlanLineRepair,
+    RecordRepair,
+    StoredRepairs,
+    WithRepairContext,
+)
 from PySubtrans.Helpers.SubtitleHelpers import (
     AbsorbedLineNumbers,
     MergeTranslations,
@@ -74,6 +81,7 @@ class SubtitleTranslator:
         self.lookahead_lines = settings.get_int("lookahead_lines") or 0
         self.stop_on_error = settings.get_bool("stop_on_error")
         self.retry_on_error = settings.get_bool("retry_on_error")
+        self.repair_lines = settings.get_bool("repair_lines")
         # self.split_on_error = options.get('autosplit_incomplete')
         self.max_summary_length = settings.get_int("max_summary_length")
         self.retranslate = settings.get_bool("retranslate")
@@ -544,7 +552,7 @@ class SubtitleTranslator:
                     scene=batch.scene, batch=batch.number, count=len(batch.originals)
                 )
             )
-            self.ProcessBatchTranslation(batch, batch.translation, line_numbers)
+            self._reparse(batch, batch.translation, line_numbers)
             return
 
         if self.resume and not self.retranslate and batch.all_translated:
@@ -723,7 +731,17 @@ class SubtitleTranslator:
         # Apply the translation to the subtitles
         parser: TranslationParser = self.client.GetParser(self.task_type)
 
-        parser.ProcessTranslation(translation)
+        # A retry of selected lines ignores the others a reply repeats, so they can
+        # neither fail validation nor change their source line, and it matches the
+        # reply against the selected lines only: a [MERGE] cannot reach past them and
+        # an unselected line is neither missing nor a fuzzy match
+        selected = line_numbers if keep_previous and line_numbers else None
+        parser.ProcessTranslation(translation, line_numbers=selected)
+        matching = (
+            [line for line in batch.originals if line.number in selected]
+            if selected
+            else batch.originals
+        )
 
         # MatchTranslations clears every line the reply leaves out; a retry restores them
         previous = (
@@ -733,7 +751,7 @@ class SubtitleTranslator:
         )
 
         # Try to match the translations with the original lines
-        translated, unmatched = parser.MatchTranslations(batch.originals)
+        translated, unmatched = parser.MatchTranslations(matching)
 
         # Assign the translated lines to the batch
         if line_numbers:
@@ -759,7 +777,7 @@ class SubtitleTranslator:
         ]
         if restored:
             unmatched = self._report_kept_lines(
-                batch, unmatched, restored, len(translated)
+                batch, unmatched, restored, len(translated), line_numbers
             )
 
         # Emit any warnings from the parser
@@ -777,8 +795,12 @@ class SubtitleTranslator:
                 [f"{item.number}. {item.text}" for item in batch.untranslated],
             )
 
+        # A retry processes only the lines it delivers: the lines it kept were processed
+        # by their own pass, and substitutions or postprocessing need not be idempotent
+        fresh = translated if keep_previous else None
+
         # Apply any word/phrase substitutions to the translation
-        replacements = batch.PerformOutputSubstitutions(self.substitutions)
+        replacements = batch.PerformOutputSubstitutions(self.substitutions, fresh)
 
         if replacements:
             replaced = [f"{k} -> {v}" for k, v in replacements.items()]
@@ -793,9 +815,18 @@ class SubtitleTranslator:
 
         # Post-process the translation
         if self.postprocessor:
-            batch._translated = self.postprocessor.PostprocessSubtitles(
-                batch.translated
-            )
+            if fresh is None:
+                batch._translated = self.postprocessor.PostprocessSubtitles(
+                    batch.translated
+                )
+            else:
+                numbers = {line.number for line in fresh}
+                batch._translated = MergeTranslations(
+                    [line for line in batch.translated if line.number not in numbers],
+                    self.postprocessor.PostprocessSubtitles(
+                        [line for line in batch.translated if line.number in numbers]
+                    ),
+                )
 
             self._emit_info(
                 _(
@@ -828,6 +859,12 @@ class SubtitleTranslator:
         """
         Ask the client to retranslate the input and correct errors
         """
+        if self.repair_lines and line_numbers is None:
+            repair = PlanLineRepair(batch)
+            if repair:
+                self._repair_lines(batch, repair, context)
+                return
+
         translation: Translation | None = batch.translation
         if not translation:
             raise TranslationError("No translation to retranslate")
@@ -1026,27 +1063,107 @@ class SubtitleTranslator:
         )
         self.RequestRetranslation(half, line_numbers=line_numbers, context=context)
 
+    def _repair_lines(
+        self,
+        batch: SubtitleBatch,
+        repair: LineRepair,
+        context: dict[str, Any] | None,
+    ) -> None:
+        """
+        Retranslate only the rejected cues of a batch, with their neighbours as context
+        """
+        self._emit_info(
+            _("Scene {scene} batch {batch}: retranslating lines {lines}").format(
+                scene=batch.scene,
+                batch=batch.number,
+                lines=", ".join(f"#{number}" for number in repair.failed),
+            )
+        )
+        instructions = self.instructions.instructions
+        if not instructions:
+            raise TranslationImpossibleError(
+                _("No instructions provided for translation")
+            )
+
+        prompt = self.client.BuildTranslationPrompt(
+            self.user_prompt,
+            instructions,
+            repair.lines,
+            WithRepairContext(context, repair),
+        )
+        temperature = self.client.temperature or 0.0
+        reply = self.client.RequestTranslation(prompt, min(temperature + 0.1, 1.0))
+
+        if self.aborted:
+            return
+
+        if not isinstance(reply, Translation):
+            raise TranslationError(
+                "Repair reply is not the expected type", translation=reply
+            )
+
+        if reply.reached_token_limit:
+            raise TranslationError("Repair hit the token limit", translation=reply)
+
+        # The batch keeps the whole first reply, with the repair stored in it: the
+        # project saves both and a reparse replays them in order
+        first_reply = batch.translation
+        try:
+            self.ProcessBatchTranslation(
+                batch, reply, repair.line_numbers, keep_previous=True
+            )
+        finally:
+            batch.translation = first_reply
+        RecordRepair(first_reply, repair.line_numbers, reply)
+
+        if batch.errors:
+            self._emit_warning(
+                _("Repair failed validation: {errors}").format(
+                    errors=FormatErrorMessages(batch.errors)
+                )
+            )
+        else:
+            self._emit_info(_("Repair passed validation"))
+
+    def _reparse(
+        self,
+        batch: SubtitleBatch,
+        translation: Translation,
+        line_numbers: list[int] | None,
+    ) -> None:
+        """Process a saved reply again, then the repairs stored with it"""
+        self.ProcessBatchTranslation(batch, translation, line_numbers)
+        for numbers, reply in StoredRepairs(translation):
+            selected = [n for n in numbers if not line_numbers or n in line_numbers]
+            if selected:
+                self.ProcessBatchTranslation(batch, reply, selected, keep_previous=True)
+        batch.translation = translation
+
     def _report_kept_lines(
         self,
         batch: SubtitleBatch,
         unmatched: list[SubtitleLine],
         restored: list[int],
         replied: int,
+        line_numbers: list[int] | None = None,
     ) -> list[SubtitleLine]:
         """
         Log the lines a retry left out but kept, name only the lines still missing, and
-        validate the kept lines again: the parser validated only the reply's lines
+        validate the kept lines again: the parser validated only the reply's lines.
+        A retry of selected lines keeps the others by design, so only they are logged.
         """
-        self._emit_warning(
-            _(
-                "Scene {scene} batch {batch}: the retry repeated {replied} lines; kept the earlier translation of {kept} lines"
-            ).format(
-                scene=batch.scene,
-                batch=batch.number,
-                replied=replied,
-                kept=len(restored),
+        expected = [n for n in restored if not line_numbers or n in line_numbers]
+        if expected:
+            self._emit_warning(
+                _(
+                    "Scene {scene} batch {batch}: the retry repeated {replied} lines; kept the earlier translation of {kept} lines"
+                ).format(
+                    scene=batch.scene,
+                    batch=batch.number,
+                    replied=replied,
+                    kept=len(expected),
+                )
             )
-        )
         missing = [line for line in unmatched if line.number not in restored]
         batch.errors = [
             err for err in batch.errors if not isinstance(err, UntranslatedLinesError)

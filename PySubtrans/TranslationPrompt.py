@@ -19,6 +19,7 @@ default_context_tags: list[str] = [
     "batch",
     "previous_lines",
     "upcoming_lines",
+    "repair_context",
 ]
 
 

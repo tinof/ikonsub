@@ -3,6 +3,26 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-21: F9.1 Retranslate only the lines the guard rejects (PR #74)
+
+- [F9.1][desk] Behind a `repair_lines` setting (default off): when at most 8 lines or a quarter of a
+  batch fail validation, retranslate only those lines, each with two neighbours as read-only context;
+  otherwise keep the whole-batch retry, since many fast lines in a row is the drift signature. Gate:
+  `DummyProvider` tests for both paths and for a repaired `[MERGE]` cue; `make check && make test`.
+  Needs: D6.1.
+- **Decided 2026-12-21 (agent, recommended; owner may override):** F9.1 repairs only when both
+  bounds hold (at most 8 cues and at most a quarter of the batch, counting merged lines), and
+  shows one neighbour on each side. Not taken: the "or" reading, which would repair 8 of 10 lines.
+- Resolution: with `REPAIR_LINES` on, `PlanLineRepair` (`PySubtrans/Helpers/RepairHelpers.py`)
+  plans one fresh request for a batch whose errors all name their lines, with at most 8 cues and a
+  quarter of the batch; `SubtitleTranslator._repair_lines` sends those cues with one neighbour on
+  each side in `<repair_context>`. A selected-lines retry now matches the reply against the selected
+  lines only and processes only the lines it delivers; a reparse replays the stored repair.
+- Evidence: 28 `DummyProvider` tests in `tests/PySubtransTests/test_RepairLines.py` (repair,
+  whole-batch fallback, repaired and neighbouring `[MERGE]` cues, reparse); `make check && make test`
+  700 passed. Built by Claude from a Fable plan; Gemini plan check: concerns, applied. Cold review
+  CodeRabbit, Codex and a Neon extra pass: 6 findings, all FIXED with red/green tests.
+
 ## 2026-12-21: E5.11 Split exsubs video processing (PR #70)
 
 - [E5.11][desk][batch] Split `process_video_file` (54 statements, `scripts/exsubs.py:80`) by phase. Gate:

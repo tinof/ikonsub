@@ -210,19 +210,22 @@ class SubtitleBatch:
             return replacements
 
     def PerformOutputSubstitutions(
-        self, substitutions: Substitutions
+        self,
+        substitutions: Substitutions,
+        only: list[SubtitleLine] | None = None,
     ) -> dict[str, str] | None:
         """
-        Perform any word/phrase substitutions on translated text
+        Perform any word/phrase substitutions on translated text, or on `only` these lines
         """
-        if substitutions and self.translated:
-            lines = [item.text for item in self.translated if item.text]
+        targets = self.translated if only is None else only
+        if substitutions and targets:
+            lines = [item.text for item in targets if item.text]
 
             _, replacements = substitutions.PerformSubstitutionsOnAll(lines)
 
             if replacements:
                 self.AddContext("output_replacements", replacements)
-                for item in self.translated:
+                for item in targets:
                     if item.text:
                         item.text = replacements.get(item.text) or item.text
 

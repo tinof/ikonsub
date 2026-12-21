@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Collection
 from datetime import timedelta
 from typing import Any
 
@@ -88,12 +89,16 @@ class TranslationParser:
         return patterns
 
     def ProcessTranslation(
-        self, translation: Translation, validate: bool = True
+        self,
+        translation: Translation,
+        validate: bool = True,
+        line_numbers: Collection[int] | None = None,
     ) -> list[SubtitleLine] | None:
         """
         Extract lines from a batched translation, using the
         pre-defined pattern to match each line, or a list of fallbacks
         if the match fails.
+        With line_numbers, lines the reply adds beyond them are dropped before validation.
         """
         self.text = (
             translation.text
@@ -123,6 +128,8 @@ class TranslationParser:
         logging.debug(f"Matches: {str(matches)}")
 
         subs = [SubtitleLine(match) for match in matches]
+        if line_numbers is not None:
+            subs = [sub for sub in subs if sub.number in line_numbers]
         self.translations = {sub.key: sub for sub in subs}
 
         if not self.translations:

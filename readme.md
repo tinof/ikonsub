@@ -309,6 +309,7 @@ export CLAUDE_SPEED=fast                  # claude-opus-5-5 only: up to 2.5 time
 export SCENE_THRESHOLD=300                # Start a new scene after a gap of more than 300 seconds (Gemini default)
 export MAX_BATCH_SIZE=600                 # Most lines per request (600: Gemini, one request at a time)
 export MAX_RETRIES=5                      # Retries after a temporary provider error (default: 5)
+export REPAIR_LINES=true                  # Retry only the rejected lines when a few fail the checks (default: off)
 
 # transubs only: parallel requests
 export PARALLEL_BATCHES=false             # On by default for Gemini on Vertex AI (150 lines each) and Claude (80 lines each)
