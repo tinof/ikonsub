@@ -4,13 +4,13 @@
 
 `AGENTS.md` is a symlink to this file — edit `CLAUDE.md`; both names resolve to the same content.
 
-Project requires Python 3.14+. NEVER import or use deprecated typing members like List, Union or Iterator.
+Project requires Python 3.14+. Do not import or use deprecated typing members like List, Union or Iterator.
 
 Secrets are stored in a .env file - NEVER read the contents of the file.
 
-## Package Management (STRICT)
+## Package Management
 
-- STRICTLY use `uv` for dependency management, environment management, and command execution.
+- Use only `uv` for dependency management, environment management, and command execution.
 - Do not use `pip`, `pipx`, `pipxu`, or manual virtual environment activation flows for normal project work.
 - Use `uv sync` to install dependencies and `uv run` to execute project commands.
 - Use `uv tool install` to install CLI commands system-wide.
@@ -85,7 +85,7 @@ All of the above are also available as `make` targets:
 - `scripts/`: CLI entrypoints and supporting automation scripts.
   - `exsubs.py`: Extract subtitles from MKV files and translate (primary workflow).
   - `transubs.py`: Translate existing subtitle files (.srt, .ass, .vtt).
-  - `pipeline_helpers.py`, `vertex_setup.py`, `exsubs_cli.py`: exsubs helpers, `--setup-vertex` and the parser; `transubs_helpers.py`: transubs helpers (each has its own copy of the shared helpers until E1).
+  - `pipeline_helpers.py`: helpers exsubs and transubs share, plus a few only exsubs uses; `vertex_setup.py`, `exsubs_cli.py`: `--setup-vertex` and the exsubs parser; `transubs_helpers.py`: helpers only transubs uses.
   - `batch_translate.py`: Batch translation of entire directories.
   - `subtrans_common.py`: Shared CLI infrastructure (arg parsing, options, project creation).
   - `check_imports.py`: Validates provider dependencies are importable before running.
@@ -101,7 +101,7 @@ All of the above are also available as `make` targets:
 
 ## Code Style Guidelines
 
-**CRITICAL RULE: NEVER add imports in the middle of functions or methods - ALL imports MUST be at the top of the file.**
+Put all imports at the top of the file, never in the middle of functions or methods.
 
 The few existing exceptions are deliberate: the module-level `try`/`except ImportError` guards in `Provider_*.py` (a missing extra must not break import), the lazy `PySubtrans.Providers`/`PySubtrans.Formats` registry imports (circular imports), and one lazy import in `scripts/transubs.py` (`setup_vertex` from exsubs). Do not add more.
 
@@ -134,7 +134,7 @@ these contracts intact:
   `init_options` calls `LoadInstructions`; constructing `Options` directly
   silently falls back to the generic English instructions while the console
   still prints the Finnish path. Both scripts print a `Loaded:` excerpt of the
-  resolved instructions — keep that visible.
+  resolved instructions (`_print_instruction_file`) — keep that visible.
 - **The postprocess key is `postprocess_translation`** (read by
   `SubtitleTranslator`), not `postprocess_subtitles`. Preprocessing must be
   invoked explicitly via `preprocess_subtitles(project.subtitles, options)` —
@@ -151,8 +151,7 @@ these contracts intact:
 - **Keep the budget consistent in three places:** the prompt annotation
   (15 CPS, cap `2 × 42` chars), `instructions/instructions_fi.txt` (which
   explains the annotation, the 2-line/42-char limits, and dialogue-dash
-  inference), and the `fix-finnish-subs` flags (`FINNISH_FIXER_*` in `scripts/pipeline_helpers.py`
-  and `scripts/transubs_helpers.py`)
+  inference), and the `fix-finnish-subs` flags (`FINNISH_FIXER_*` in `scripts/pipeline_helpers.py`)
   (`--width-limit 42 --max-cps 17 --cps-target 15`).
 - **Line correspondence is a hard invariant.** In fast-paced scenes the model
   used to condense across lines and silently shift content onto earlier cue

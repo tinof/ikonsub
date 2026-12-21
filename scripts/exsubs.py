@@ -56,6 +56,7 @@ from scripts.pipeline_helpers import (
     _fix_finnish_subtitles,
     _normalise_translated_output,
     _output_signature,
+    _print_instruction_file,
     _resolve_batch_sizes,
     _set_aside_partial_output,
     _using_vertex,
@@ -433,20 +434,7 @@ def translate_subtitles(  # noqa: PLR0915 -- E5.6
         console.print("  Rate Limit: none (Vertex dynamic shared quota)")
 
     # Display instruction file info, and confirm the instructions were actually loaded
-    if config.instruction_file and config.instruction_file.exists():
-        console.print(f"  Instructions: {config.instruction_file}")
-        loaded_instructions = options.get_str("instructions") or ""
-        summary = " ".join(loaded_instructions.split())[:60]
-        if summary:
-            console.print(f"  [dim]Loaded: {summary}...[/dim]")
-        else:
-            console.print("  [yellow]Warning: instructions failed to load[/yellow]")
-    elif config.instruction_file:
-        console.print(
-            f"  Instructions: {config.instruction_file} [yellow](not found)[/yellow]"
-        )
-    else:
-        console.print("  Instructions: [dim]None[/dim]")
+    _print_instruction_file(config.instruction_file, options)
 
     console.print()
 

@@ -14,6 +14,7 @@ Notable changes to ikonsub, in the [Keep a Changelog](https://keepachangelog.com
 
 ### Changed
 
+- **`transubs` now shows that the instructions really loaded.** It prints a `Loaded:` excerpt under the instruction file, or a warning when nothing loaded, as `exsubs` already did.
 - **The package now reports its real version.** `PySubtrans.__version__` reads the installed ikonsub version instead of the old `v1.5.6` label. A source tree that is not installed reports `0.0.0+unknown`.
 - **Saved settings files keep `v1.5.6`.** The settings-file version stays pinned, so an existing `settings.json` loads without a migration after the upgrade.
 - **A retry of selected lines ignores extra lines in the reply.** Lines the model repeats beyond those asked for are dropped before the checks run.
