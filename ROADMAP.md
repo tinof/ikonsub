@@ -285,20 +285,19 @@ waits until a Gemini API key can run D3.2.
 
 ### E5: Code size
 
-- **Status:** Open; ruff `PLR0915` fails new functions over 50 statements, five are split (E5.1,
-  E5.7, E5.8, E5.9, E5.12, E5.15), the move gate exists (E5.14) and `exsubs.py` and `transubs.py`
-  are split (E5.2, E5.3), all in the log; 2 files over 800 lines and 4 marked functions remain.
+- **Status:** Open; ruff `PLR0915` fails new functions over 50 statements, six are split (E5.1,
+  E5.7, E5.8, E5.9, E5.11, E5.12, E5.15), the move gate exists (E5.14) and `exsubs.py` and
+  `transubs.py` are split (E5.2, E5.3), all in the log; 2 files over 800 lines and 3 marked
+  functions remain.
 - [E5.4][desk] Split `PySubtrans/SubtitleTranslator.py` (1164 lines, limit 800) by pure moves. Gate:
   `make check && make test`, and a diff that shows only moved blocks. Needs: E5.14.
 - [E5.5][desk] Split `translate_srt_file` (172 statements, `scripts/transubs.py:103`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.3.
-- [E5.6][desk] Split `translate_subtitles` (132 statements, `scripts/exsubs.py:207`) by phase. Gate:
+- [E5.6][desk] Split `translate_subtitles` (132 statements, `scripts/exsubs.py:245`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.2.
 - [E5.10][desk][batch] Split `SubtitleTranslator._translate_parallel` (55 statements,
   `PySubtrans/SubtitleTranslator.py:229`) by phase. Gate: `make check && make test`, behaviour
   unchanged. Needs: E5.4.
-- [E5.11][desk][batch] Split `process_video_file` (54 statements, `scripts/exsubs.py:80`) by phase. Gate:
-  `make check && make test`, behaviour unchanged. Needs: E5.2.
 - [E5.16][desk] Split `tools/judge_translation.py` (824 lines, limit 800) as a pure move. Gate: the gates its
   paths trigger, plus a diff that shows only moved blocks.
 

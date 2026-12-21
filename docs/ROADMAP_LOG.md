@@ -3,6 +3,18 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-21: E5.11 Split exsubs video processing (PR #70)
+
+- [E5.11][desk][batch] Split `process_video_file` (54 statements, `scripts/exsubs.py:80`) by phase. Gate:
+  `make check && make test`, behaviour unchanged. Needs: E5.2.
+- Resolution: `process_video_file` (`scripts/exsubs.py`) calls `_translation_exists`,
+  `_copy_to_local_temp`, `_extract_source` and `_finish_translation`; the subtitle passes and the
+  `translate_subtitles` call stay in it, and `_finish_translation` runs inside the same `try`, so a
+  fixer error is still logged and raised. The `PLR0915` marker is gone; `exsubs.py` is 759 lines.
+- Evidence: 15 characterization tests in `tests/PySubtransTests/test_ExsubsProcessVideo.py`,
+  committed before the split, pass on the old and the new code; `make check && make test` 672
+  passed. Built by Claude (batch); cold review Opus: LGTM, no findings.
+
 ## 2026-12-21: E5.9 Split the exsubs entry point (PR #69)
 
 - [E5.9][desk][batch] Split `main` (68 statements, `scripts/exsubs.py:577`) by phase. Gate: `make check &&
