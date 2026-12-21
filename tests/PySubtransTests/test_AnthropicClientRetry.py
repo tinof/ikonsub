@@ -192,8 +192,14 @@ class AnthropicClientRetryTests(LoggedTestCase):
         self.assertLoggedEqual("attempts", client.max_retries + 1, len(requests))
 
     def test_current_models_think_and_fall_back(self) -> None:
-        """Claude Fable 5.2 is known as a thinking model with refusal fallback."""
-        for model in ("claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5"):
+        """Current models are known as thinking models with refusal fallback."""
+        for model in (
+            "claude-fable-5-2",
+            "claude-fable-5-1",
+            "claude-opus-5-6",
+            "claude-sonnet-5-6",
+            "claude-opus-5-5",
+        ):
             with self.subTest(model=model):
                 client = self._make_client(model=model)
                 self.assertLoggedTrue("refusal fallback", client.uses_fallbacks)
