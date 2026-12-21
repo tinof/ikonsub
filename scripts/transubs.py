@@ -389,7 +389,7 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
     # Display instruction file info, and confirm the instructions were actually loaded
     inst_file_raw = options.get("instruction_file")
     inst_file_path = Path(str(inst_file_raw)) if inst_file_raw else None
-    _print_instruction_file(inst_file_path, options)
+    _print_instruction_file(inst_file_path, options, resolved=True)
 
     console.print()
 

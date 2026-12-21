@@ -449,12 +449,18 @@ class TranslationProgress:
         self._last_len = len(msg)
 
 
-def _print_instruction_file(instruction_file: Path | None, options: Options) -> None:
-    """Show the instruction file and an excerpt of the instructions that really loaded"""
+def _print_instruction_file(
+    instruction_file: Path | None, options: Options, resolved: bool = False
+) -> None:
+    """Show the instruction file and an excerpt of the instructions that really loaded.
+
+    With resolved, init_options was given this file. It also searches the user and
+    package folders and raises when it finds nothing, so the path is not checked here.
+    """
     if not instruction_file:
         console.print("  Instructions: [dim]None[/dim]")
         return
-    if not instruction_file.exists():
+    if not resolved and not instruction_file.exists():
         console.print(
             f"  Instructions: {instruction_file} [yellow](not found)[/yellow]"
         )

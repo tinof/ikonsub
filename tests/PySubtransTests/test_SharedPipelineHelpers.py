@@ -151,12 +151,14 @@ class TestFixerVerbose(LoggedTestCase):
 class TestInstructionsAreShown(LoggedTestCase):
     """The console must show what loaded: a path alone once hid a silent fallback."""
 
-    def _transubs_output(self, instructions: str) -> str:
+    def _transubs_output(
+        self, instructions: str, instruction_name: str | None = None
+    ) -> str:
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
         instruction_file = directory / "instructions_fi.txt"
         instruction_file.write_text("x")
         options = MagicMock()
-        options.get.return_value = str(instruction_file)
+        options.get.return_value = instruction_name or str(instruction_file)
         options.get_str.return_value = instructions
         p1, _, p3, p4, p5, p6 = _pipeline_patches(
             transubs, FakeProject(), _fake_translator()
@@ -200,3 +202,10 @@ class TestInstructionsAreShown(LoggedTestCase):
             "Loaded: Preserve [/i] and [b] tags in subtitles....",
             output,
         )
+
+    def test_transubs_shows_a_file_resolved_outside_the_working_directory(self):
+        output = self._transubs_output(
+            "Translate to Finnish", instruction_name="only_in_the_user_folder.txt"
+        )
+        self.assertLoggedIn("excerpt", "Loaded: Translate to Finnish...", output)
+        self.assertLoggedNotIn("not reported missing", "not found", output)
