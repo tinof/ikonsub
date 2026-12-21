@@ -3,6 +3,20 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-21: D3.1 Drop the Gemini `v1alpha` and civic-integrity overrides (PR #75)
+
+- [D3.1][desk] Drop the `v1alpha` overrides and the civic-integrity setting in
+  `PySubtrans/Providers/Clients/GeminiClient.py` and `PySubtrans/Providers/Provider_Gemini.py`. Gate: unit tests that the
+  API-key client and the model listing use the SDK default API version and send no civic-integrity
+  setting; `make check && make test`.
+- Resolution: `GeminiClient._create_client` keeps only the timeout in `HttpOptions`, the provider's
+  model-listing client is `genai.Client(api_key=...)`, and the civic-integrity `SafetySetting` is gone;
+  the other four categories stay off. D3.2 (live API-key run on `v1`) stays open and reverts this if
+  it fails.
+- Evidence: 4 tests in `tests/PySubtransTests/test_GeminiApiVersion.py` (API version, safety settings,
+  provider client, Vertex arguments); `make check && make test` 704 passed. Built by Gemini through
+  Orca from an inline plan; cold review CodeRabbit: LGTM.
+
 ## 2026-12-21: F9.1 Retranslate only the lines the guard rejects (PR #74)
 
 - [F9.1][desk] Behind a `repair_lines` setting (default off): when at most 8 lines or a quarter of a

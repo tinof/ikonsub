@@ -42,14 +42,15 @@ something changed. A **Checked** bullet (date, commit, `file:line`) on each exam
 run re-check only what changed since that commit.
 
 ### Next up (checked 2026-12-21 at main@0266a08)
-<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=ccf77818473c -->
+<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=7abdfae52229 -->
 
-1. **D3.1 Drop the Gemini `v1alpha` and civic-integrity overrides.** Gate: unit tests on the SDK
-   default API version and no civic-integrity setting; `make check && make test`. Why: priority 1,
-   but the Focus line holds it until D3.2 can run on an API key. Branch: `fix/d3-1-gemini-api-version`.
-2. **E5.16 Split `tools/judge_translation.py` as a pure move.** Gate: the gates its paths trigger,
+1. **E5.16 Split `tools/judge_translation.py` as a pure move.** Gate: the gates its paths trigger,
    plus a diff that shows only moved blocks. Why: priority 3, the file is 824 lines (limit 800).
    Branch: `refactor/e5-16-judge-split`.
+
+**Reassess:** owner-decision (D3.1, PR #75): the owner chose D3.1 before a Gemini API key exists, so
+the Focus line (F9.1 shipped in #74, D3.1 held) no longer describes the work; D3.2 now waits only on
+the owner's API-key run.
 
 ### Waiting for the owner
 
@@ -97,15 +98,11 @@ waits until a Gemini API key can run D3.2.
 
 ### D3: Gemini API-key path uses v1alpha and a deprecated harm category
 
-- **Status:** Open.
-- The API-key client pins `api_version = "v1alpha"` (`PySubtrans/Providers/Clients/GeminiClient.py:655`,
-  `PySubtrans/Providers/Provider_Gemini.py:283`); the SDK default is `v1` since google-genai 3.0 (the
-  `-latest` aliases exist only on `v1beta`).
-  `HARM_CATEGORY_CIVIC_INTEGRITY` (`GeminiClient.py:172`) is deprecated in google-genai.
-- [D3.1][desk] Drop the `v1alpha` overrides and the civic-integrity setting in
-  `PySubtrans/Providers/Clients/GeminiClient.py` and `PySubtrans/Providers/Provider_Gemini.py`. Gate: unit tests that the
-  API-key client and the model listing use the SDK default API version and send no civic-integrity
-  setting; `make check && make test`.
+- **Status:** Partial; the API-key path uses the SDK default API version and no civic-integrity
+  setting (D3.1, in the log). Open: D3.2, the live API-key run that confirms it.
+- Until D3.1 the API-key client pinned `api_version = "v1alpha"`; the SDK default is `v1` since
+  google-genai 3.0 (the `-latest` aliases exist only on `v1beta`), and it sent the deprecated
+  `HARM_CATEGORY_CIVIC_INTEGRITY` setting. Nobody has run the API-key path on `v1` live yet.
 - [D3.2][owner][live][api-key] One live API-key run with `thinking_level` set that translates a batch
   on the SDK default `v1`; revert D3.1 if it fails. Gate: the run's result in the log. Needs: D3.1.
 
