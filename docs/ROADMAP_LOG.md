@@ -3,6 +3,20 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-21: E5.3 Split transubs.py by pure moves (PR #67)
+
+- [E5.3][desk][batch] Split `scripts/transubs.py` (1129 lines, limit 800) by pure moves. Gate: `make check &&
+  make test`, and a diff that shows only moved blocks. Needs: E5.14.
+- Resolution: `scripts/transubs.py` (1200 lines) keeps `translate_srt_file`, `process_directory`,
+  `main`, `_persist_usage` and the batch settings (733 lines). Its helpers (season/episode and
+  translated-file checks, output paths, set-aside, completeness check, `_fix_finnish_subtitles` and
+  the `FINNISH_FIXER_*` flags, metrics, progress, model, `_parallel_batches` and Vertex helpers, the
+  context-argument helpers) moved unchanged to `scripts/transubs_helpers.py` (513 lines).
+- Evidence: move gate `check_pure_move --step E5.3` OK (2 files, 52/53 statements, 1 logger copy);
+  `make check && make test` 645 passed with no test changed. Built by Claude (batch); cold review
+  Opus: LGTM.
+- Open: `scripts/transubs_helpers.py` is not a Tier 2 path either (see E5.2); parked for the owner.
+
 ## 2026-12-21: E5.2 Split exsubs.py by pure moves (PR #66)
 
 - [E5.2][desk][batch] Split `scripts/exsubs.py` (1476 lines, limit 800) by pure moves; the shared pipeline
