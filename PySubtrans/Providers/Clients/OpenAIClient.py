@@ -101,9 +101,12 @@ class OpenAIClient(TranslationClient):
             self.client.close()
         return super()._abort()
 
-    def _try_send_messages(  # noqa: PLR0915 -- E5.12
+    def _try_send_messages(
         self, request: TranslationRequest, temperature: float
     ) -> dict[str, Any] | None:
+        """
+        Send a translation request with exponential backoff retries
+        """
         for retry in range(self.max_retries + 1):
             if self.aborted:
                 return None
@@ -111,109 +114,9 @@ class OpenAIClient(TranslationClient):
             backoff_time = self.backoff_time * 2.0**retry
 
             try:
-                if not self.client or not self.reuse_client:
-                    self._create_client()
-
-                response = self._send_messages(request, temperature)
-
-                return response
-
-            except TranslationResponseError as e:
-                if retry < self.max_retries and not self.aborted:
-                    self._emit_warning(
-                        _(
-                            "Translation response error: {error}, retrying in {backoff_time} seconds..."
-                        ).format(error=str(e), backoff_time=backoff_time)
-                    )
-                    time.sleep(backoff_time)
-                    continue
-
-            except openai.RateLimitError as e:
-                if not self.aborted:
-                    retry_after = e.response.headers.get(
-                        "x-ratelimit-reset-requests"
-                    ) or e.response.headers.get("Retry-After")
-                    if retry_after:
-                        backoff_time = ParseDelayFromHeader(retry_after)
-                        self._emit_warning(
-                            _(
-                                "Rate limit hit, retrying in {backoff_time} seconds..."
-                            ).format(backoff_time=backoff_time)
-                        )
-                        time.sleep(backoff_time)
-                        continue
-                    else:
-                        raise TranslationImpossibleError(
-                            _("Account quota reached, please upgrade your plan")
-                        ) from e
-
-            except openai.APITimeoutError:
-                if retry < self.max_retries and not self.aborted:
-                    self._emit_warning(
-                        _("API Timeout, retrying in {backoff_time} seconds...").format(
-                            backoff_time=backoff_time
-                        )
-                    )
-                    time.sleep(backoff_time)
-                    continue
-
-            except openai.APIStatusError as e:
-                if retry < self.max_retries and not self.aborted:
-                    logging.warning(
-                        _(
-                            "API status error: {error}, retrying in {backoff_time} seconds..."
-                        ).format(error=str(e), backoff_time=backoff_time)
-                    )
-                    time.sleep(backoff_time)
-                    continue
-
-            except JSONDecodeError:
-                if retry < self.max_retries and not self.aborted:
-                    self._emit_warning(
-                        _(
-                            "Invalid response received, retrying in {backoff_time} seconds..."
-                        ).format(backoff_time=backoff_time)
-                    )
-                    time.sleep(backoff_time)
-                    continue
-
-            except (openai.APIConnectionError, httpx2.TransportError) as e:
-                # The SDK reports a dropped stream as APIConnectionError; a raw
-                # transport error can still escape outside its wrappers
-                if retry < self.max_retries and not self.aborted:
-                    self._emit_warning(
-                        _(
-                            "Connection error: {error}, retrying in {backoff_time} seconds..."
-                        ).format(
-                            error=str(e) or type(e).__name__, backoff_time=backoff_time
-                        )
-                    )
-                    time.sleep(backoff_time)
-                    continue
-
-                if not self.aborted:
-                    raise TranslationError(str(e) or type(e).__name__, error=e) from e
-
-            except TranslationImpossibleError:
-                # Error that has no chance of success on retry
-                if not self.aborted:
-                    raise
-
-            except TranslationError as e:
-                # Error that is potentially recoverable
-                if retry < self.max_retries and not self.aborted:
-                    logging.warning(
-                        _(
-                            "Translation error: {error}, retrying in {backoff_time} seconds..."
-                        ).format(error=str(e), backoff_time=backoff_time)
-                    )
-                    time.sleep(backoff_time)
-                    continue
-
+                return self._send_attempt(request, temperature)
             except Exception as e:
-                raise TranslationImpossibleError(
-                    _("Unexpected error communicating with the provider"), error=e
-                ) from e
+                self._handle_send_error(e, retry, backoff_time)
 
         if not self.aborted:
             raise TranslationImpossibleError(
@@ -221,6 +124,153 @@ class OpenAIClient(TranslationClient):
                     "Failed to communicate with provider after {max_retries} retries"
                 ).format(max_retries=self.max_retries)
             )
+        return None
+
+    def _send_attempt(
+        self, request: TranslationRequest, temperature: float
+    ) -> dict[str, Any] | None:
+        """
+        Ensure the SDK client is ready and perform a single send attempt
+        """
+        if not self.client or not self.reuse_client:
+            self._create_client()
+
+        return self._send_messages(request, temperature)
+
+    def _handle_send_error(
+        self, error: Exception, retry: int, backoff_time: float
+    ) -> None:
+        """
+        Classify an error from a send attempt and wait, re-raise, or fail
+        """
+        if isinstance(error, openai.RateLimitError):
+            self._handle_rate_limit_error(error)
+            return
+
+        if isinstance(error, TranslationImpossibleError):
+            # Error that has no chance of success on retry
+            if not self.aborted:
+                raise error
+            return
+
+        retry_action = self._classify_retryable_error(error, backoff_time)
+        if retry_action is None:
+            raise TranslationImpossibleError(
+                _("Unexpected error communicating with the provider"), error=error
+            ) from error
+
+        message, emit_event, raise_on_exhaust = retry_action
+        if retry < self.max_retries and not self.aborted:
+            self._wait_before_retry(message, backoff_time, emit_event=emit_event)
+            return
+
+        if raise_on_exhaust and not self.aborted:
+            raise TranslationError(
+                str(error) or type(error).__name__, error=error
+            ) from error
+
+    def _handle_rate_limit_error(self, error: openai.RateLimitError) -> None:
+        """
+        Sleep for the server-provided retry delay or fail on quota exhaustion
+        """
+        if self.aborted:
+            return
+
+        retry_after = error.response.headers.get(
+            "x-ratelimit-reset-requests"
+        ) or error.response.headers.get("Retry-After")
+        if not retry_after:
+            raise TranslationImpossibleError(
+                _("Account quota reached, please upgrade your plan")
+            ) from error
+
+        backoff_time = ParseDelayFromHeader(retry_after)
+        self._wait_before_retry(
+            _("Rate limit hit, retrying in {backoff_time} seconds...").format(
+                backoff_time=backoff_time
+            ),
+            backoff_time,
+            emit_event=True,
+        )
+
+    def _classify_retryable_error(
+        self, error: Exception, backoff_time: float
+    ) -> tuple[str, bool, bool] | None:
+        """
+        Map retryable exceptions to (warning_message, emit_event, raise_on_exhaust)
+        """
+        if isinstance(error, TranslationResponseError):
+            return (
+                _(
+                    "Translation response error: {error}, retrying in {backoff_time} seconds..."
+                ).format(error=str(error), backoff_time=backoff_time),
+                True,
+                False,
+            )
+
+        if isinstance(error, openai.APITimeoutError):
+            return (
+                _("API Timeout, retrying in {backoff_time} seconds...").format(
+                    backoff_time=backoff_time
+                ),
+                True,
+                False,
+            )
+
+        if isinstance(error, openai.APIStatusError):
+            return (
+                _(
+                    "API status error: {error}, retrying in {backoff_time} seconds..."
+                ).format(error=str(error), backoff_time=backoff_time),
+                False,
+                False,
+            )
+
+        if isinstance(error, JSONDecodeError):
+            return (
+                _(
+                    "Invalid response received, retrying in {backoff_time} seconds..."
+                ).format(backoff_time=backoff_time),
+                True,
+                False,
+            )
+
+        if isinstance(error, (openai.APIConnectionError, httpx2.TransportError)):
+            # The SDK reports a dropped stream as APIConnectionError; a raw
+            # transport error can still escape outside its wrappers
+            return (
+                _(
+                    "Connection error: {error}, retrying in {backoff_time} seconds..."
+                ).format(
+                    error=str(error) or type(error).__name__, backoff_time=backoff_time
+                ),
+                True,
+                True,
+            )
+
+        if isinstance(error, TranslationError):
+            # Error that is potentially recoverable
+            return (
+                _(
+                    "Translation error: {error}, retrying in {backoff_time} seconds..."
+                ).format(error=str(error), backoff_time=backoff_time),
+                False,
+                False,
+            )
+
+        return None
+
+    def _wait_before_retry(
+        self, message: str, backoff_time: float, *, emit_event: bool
+    ) -> None:
+        """
+        Log or emit the retry warning and sleep before the next attempt
+        """
+        if emit_event:
+            self._emit_warning(message)
+        else:
+            logging.warning(message)
+        time.sleep(backoff_time)
 
     def _create_client(self) -> None:
         http_client: openai.DefaultHttpxClient | None = None

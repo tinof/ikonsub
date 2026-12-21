@@ -3,6 +3,19 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-21: E5.12 Split the OpenAI client's send loop (PR #62)
+
+- [E5.12][desk][batch] Split `OpenAIClient._try_send_messages` (56 statements,
+  `PySubtrans/Providers/Clients/OpenAIClient.py:104`) by phase. Gate: `make check && make test`,
+  behaviour unchanged. Needs: D1.1.
+- Resolution: `_try_send_messages` keeps the retry loop and calls `_send_attempt`,
+  `_handle_send_error`, `_handle_rate_limit_error`, `_classify_retryable_error` and
+  `_wait_before_retry`; the exception matching order, the warning channel per error, the sleeps and
+  the raised errors are unchanged, and the `PLR0915` marker is gone.
+- Evidence: 15 characterization tests in `tests/PySubtransTests/test_OpenAIClientPhases.py`, committed
+  before the split, pass on the old and the new code; `make check && make test` 630 passed. Built by
+  Gemini (Orca, Orchestrator); cold review Opus: LGTM, no findings.
+
 ## 2026-12-21: E2.2 Report the installed package version (PR #61)
 
 - [E2.2][desk][batch] Read `PySubtrans.__version__` (`PySubtrans/version.py`) from
