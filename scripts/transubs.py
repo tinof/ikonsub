@@ -58,6 +58,7 @@ from scripts.pipeline_helpers import (
     _normalise_model_name,
     _normalise_translated_output,
     _output_signature,
+    _print_instruction_file,
     _set_aside_partial_output,
     _using_vertex,
     _vertex_location,
@@ -385,15 +386,10 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
     # Must stay after the proofread block above, which overrides instruction_file.
     options = init_options(**settings)
 
-    # Display instruction file info (if Options has one set)
+    # Display instruction file info, and confirm the instructions were actually loaded
     inst_file_raw = options.get("instruction_file")
     inst_file_path = Path(str(inst_file_raw)) if inst_file_raw else None
-    if inst_file_path and inst_file_path.exists():
-        console.print(f"  Instructions: {inst_file_path}")
-    elif inst_file_path:
-        console.print(f"  Instructions: {inst_file_path} [yellow](not found)[/yellow]")
-    else:
-        console.print("  Instructions: [dim]None[/dim]")
+    _print_instruction_file(inst_file_path, options)
 
     console.print()
 

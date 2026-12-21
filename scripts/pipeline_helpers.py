@@ -28,7 +28,7 @@ from PySubtrans.MKV.Config import (
     MODE_TO_ALT_ENV,
     MODE_TO_ENV,
 )
-from PySubtrans.Options import env_bool
+from PySubtrans.Options import Options, env_bool
 from PySubtrans.SubtitleProject import SubtitleProject
 from PySubtrans.SubtitleTranslator import SubtitleTranslator
 from PySubtrans.TranslationResume import PARTIAL_OUTPUT_SUFFIX
@@ -446,6 +446,24 @@ class TranslationProgress:
         self.stream.write(msg + pad + ("\n" if final else "\r"))
         self.stream.flush()
         self._last_len = len(msg)
+
+
+def _print_instruction_file(instruction_file: Path | None, options: Options) -> None:
+    """Show the instruction file and an excerpt of the instructions that really loaded"""
+    if not instruction_file:
+        console.print("  Instructions: [dim]None[/dim]")
+        return
+    if not instruction_file.exists():
+        console.print(
+            f"  Instructions: {instruction_file} [yellow](not found)[/yellow]"
+        )
+        return
+    console.print(f"  Instructions: {instruction_file}")
+    summary = " ".join((options.get_str("instructions") or "").split())[:60]
+    if summary:
+        console.print(f"  [dim]Loaded: {summary}...[/dim]")
+    else:
+        console.print("  [yellow]Warning: instructions failed to load[/yellow]")
 
 
 def _normalise_model_name(model: str | None) -> str | None:

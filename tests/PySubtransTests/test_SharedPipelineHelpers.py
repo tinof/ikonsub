@@ -32,6 +32,7 @@ SHARED_NAMES = (
     "_env_default_mode",
     "_fix_finnish_subtitles",
     "_normalise_translated_output",
+    "_print_instruction_file",
     "_set_aside_partial_output",
     "console",
 )
@@ -145,3 +146,49 @@ class TestFixerVerbose(LoggedTestCase):
             ((directory / "Show.S01E01.fi.srt",), {"verbose_variable": None}),
             (fixer.call_args.args, fixer.call_args.kwargs),
         )
+
+
+class TestInstructionsAreShown(LoggedTestCase):
+    """The console must show what loaded: a path alone once hid a silent fallback."""
+
+    def _transubs_output(self, instructions: str) -> str:
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        instruction_file = directory / "instructions_fi.txt"
+        instruction_file.write_text("x")
+        options = MagicMock()
+        options.get.return_value = str(instruction_file)
+        options.get_str.return_value = instructions
+        p1, _, p3, p4, p5, p6 = _pipeline_patches(
+            transubs, FakeProject(), _fake_translator()
+        )
+        with (
+            p1,
+            p3,
+            p4,
+            p5,
+            p6,
+            patch.object(transubs, "init_options", return_value=options),
+            patch.object(transubs, "preprocess_timecodes"),
+            patch.object(transubs, "filter_subtitles"),
+            patch.object(transubs, "postprocess_timecodes"),
+            pipeline_helpers.console.capture() as capture,
+        ):
+            transubs.translate_srt_file(
+                directory / "Show.S01E01.srt",
+                None,
+                "gemini",
+                show_progress=False,
+                show_metrics=False,
+            )
+        return capture.get()
+
+    def test_transubs_prints_an_excerpt_of_the_loaded_instructions(self):
+        output = self._transubs_output("Translate the\n  subtitles to Finnish")
+        self.assertLoggedIn(
+            "excerpt", "Loaded: Translate the subtitles to Finnish...", output
+        )
+
+    def test_transubs_warns_when_nothing_loaded(self):
+        output = self._transubs_output("")
+        self.assertLoggedIn("warning", "instructions failed to load", output)
+        self.assertLoggedNotIn("no excerpt", "Loaded:", output)
