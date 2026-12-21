@@ -275,8 +275,8 @@ waits until a Gemini API key can run D3.2.
 
 ### E5: Code size
 
-- **Status:** Open; ruff `PLR0915` fails new functions over 50 statements and two are split (E5.1,
-  E5.7, E5.8, in the log); 3 files over 800 lines and 8 marked functions remain.
+- **Status:** Open; ruff `PLR0915` fails new functions over 50 statements and three are split (E5.1,
+  E5.7, E5.8, E5.12, in the log); 3 files over 800 lines and 7 marked functions remain.
 - [E5.2][desk][batch] Split `scripts/exsubs.py` (1476 lines, limit 800) by pure moves; the shared pipeline
   helpers go into one module `scripts/transubs.py` can use. Gate: `make check && make test`, and
   `git diff --color-moved=dimmed-zebra` shows only moved blocks. Needs: E5.14.
@@ -295,9 +295,6 @@ waits until a Gemini API key can run D3.2.
   unchanged. Needs: E5.4.
 - [E5.11][desk][batch] Split `process_video_file` (54 statements, `scripts/exsubs.py:752`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.2.
-- [E5.12][desk][batch] Split `OpenAIClient._try_send_messages` (56 statements,
-  `PySubtrans/Providers/Clients/OpenAIClient.py:104`) by phase. Gate: `make check && make test`,
-  behaviour unchanged. Needs: D1.1.
 - [E5.14][desk][batch] Write `tools/check_pure_move.py`, the `move-gate` of `.claude/workflow.md`: for the
   changed Python files between `--base` and HEAD, the top-level functions, classes and assignments
   must match by AST before and after (only imports and `__all__` may change); it accepts and logs
