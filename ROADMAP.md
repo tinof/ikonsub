@@ -42,15 +42,11 @@ something changed. A **Checked** bullet (date, commit, `file:line`) on each exam
 run re-check only what changed since that commit.
 
 ### Next up (checked 2026-12-21 at main@04a12c5)
-<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=7abdfae52229 -->
+<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=fe2f2f9fa1a4 -->
 
-1. **E1.1 Replace `scripts/transubs.py`'s copies of the shared helpers with `pipeline_helpers`.**
-   Gate: `test_CliPipeline` green and the settings each script passes to `init_options` unchanged.
-   Why: first startable row of priority 3; Focus names only shipped F9.1. Branch:
-   `refactor/e1-1-shared-helpers`.
-2. **E4.1 Fix or ticket the orphan TODOs.** Gate: `rg -i todo PySubtrans scripts` finds none without
+1. **E4.1 Fix or ticket the orphan TODOs.** Gate: `rg -i todo PySubtrans scripts` finds none without
    a step ID. Why: next row of priority 3. Branch: `chore/e4-1-orphan-todos`.
-3. **E5.4 Split `PySubtrans/SubtitleTranslator.py` into mixins.** Gate: `make check && make test`,
+2. **E5.4 Split `PySubtrans/SubtitleTranslator.py` into mixins.** Gate: `make check && make test`,
    behaviour unchanged, every file at most 800 lines. Why: 1281 lines, and it unblocks E5.10.
    Branch: `refactor/e5-4-translator-mixins`.
 
@@ -219,16 +215,10 @@ waits until a Gemini API key can run D3.2.
 
 ### E1: One copy of the exsubs/transubs pipeline code
 
-- **Status:** Open; about 630 duplicated lines, now covered by `tests/PySubtransTests/test_CliPipeline.py`.
+- **Status:** Partial; transubs now shares the pipeline helpers (E1.1, in the log). Open: one
+  definition of the Gemini pattern, temperature policy and Finnish values (E1.2), and the wording (E1.3).
 - `GEMINI_3_MODEL_PATTERN`, the temperature policy and the `merge_continuation_*` and
   `max_translation_cps` values are defined in both scripts (`AGENTS.md`: "change both or neither").
-- **Checked 2026-12-21 @04a12c5:** 19 of the 25 names `scripts/transubs_helpers.py` shares with
-  `scripts/pipeline_helpers.py` are identical by AST; `TranslationMetrics` and 3 helpers differ only in
-  style. Two differ in behaviour: `_env_default_mode` reads `TRANSUBS_DEFAULT_MODE` (`:483`) where exsubs
-  reads `EXSUBS_DEFAULT_MODE`, and only exsubs honours `EXSUBS_FIXER_VERBOSE` (`pipeline_helpers.py:230`).
-- [E1.1][desk] Replace `scripts/transubs.py`'s copies of the shared helpers with the module E5.2
-  creates. Gate: `test_CliPipeline` green and the settings each script passes to `init_options`
-  unchanged. Needs: E5.2.
 - [E1.2][desk] Define `GEMINI_3_MODEL_PATTERN`, the temperature policy and the Finnish pipeline values
   once, in code only. Gate: the same settings test, and one definition of each (`rg -c`). Needs: E1.1.
 - [E1.3][desk] Update the `AGENTS.md` wording ("change both or neither") to name the single
