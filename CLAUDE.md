@@ -85,6 +85,7 @@ All of the above are also available as `make` targets:
 - `scripts/`: CLI entrypoints and supporting automation scripts.
   - `exsubs.py`: Extract subtitles from MKV files and translate (primary workflow).
   - `transubs.py`: Translate existing subtitle files (.srt, .ass, .vtt).
+  - `pipeline_helpers.py`, `vertex_setup.py`, `exsubs_cli.py`: exsubs helpers, `--setup-vertex` and the parser; `transubs_helpers.py`: transubs helpers (each has its own copy of the shared helpers until E1).
   - `batch_translate.py`: Batch translation of entire directories.
   - `subtrans_common.py`: Shared CLI infrastructure (arg parsing, options, project creation).
   - `check_imports.py`: Validates provider dependencies are importable before running.
@@ -94,7 +95,7 @@ All of the above are also available as `make` targets:
   - `functional/`: Functional tests (preprocessor, batcher).
   - `TestData/`: Realistic test data fixtures.
 - `instructions/`: Translation/system instruction templates shipped with the project.
-- `tools/`: Analysis utilities — `subtitle_metrics.py` reports line lengths, CPS, and cue-count deltas, and is how translation-quality changes are validated.
+- `tools/`: Analysis utilities — `subtitle_metrics.py` reports line lengths, CPS, and cue-count deltas, and is how translation-quality changes are validated; `judge_translation.py` judges two translations blind; `check_pure_move.py` is the contract's move gate.
 - `docs/`: Architecture and contributor documentation.
 - `.github/workflows/`: CI and automation workflows.
 
@@ -150,7 +151,8 @@ these contracts intact:
 - **Keep the budget consistent in three places:** the prompt annotation
   (15 CPS, cap `2 × 42` chars), `instructions/instructions_fi.txt` (which
   explains the annotation, the 2-line/42-char limits, and dialogue-dash
-  inference), and the `fix-finnish-subs` flags in `exsubs.py`
+  inference), and the `fix-finnish-subs` flags (`FINNISH_FIXER_*` in `scripts/pipeline_helpers.py`
+  and `scripts/transubs_helpers.py`)
   (`--width-limit 42 --max-cps 17 --cps-target 15`).
 - **Line correspondence is a hard invariant.** In fast-paced scenes the model
   used to condense across lines and silently shift content onto earlier cue
@@ -191,7 +193,7 @@ these contracts intact:
   (`GEMINI_THINKING_LEVEL` wins). `GeminiClient` resolves thinking per fallback
   target: both reject `thinking_budget` with HTTP 400, and the numbered
   Gemini 4 models also reject `minimal`. `GEMINI_3_MODEL_PATTERN`
-  in both scripts — change both or neither. Claude takes no temperature (API
+  in `scripts/pipeline_helpers.py` and `scripts/transubs.py` — change both or neither. Claude takes no temperature (API
   version 2026-10-21 rejects it); its quality/cost knob is `CLAUDE_EFFORT`
   (default `medium`, pinned for the run because changing it breaks the prompt
   cache). The Claude system prompt carries the only cache breakpoint: keep
