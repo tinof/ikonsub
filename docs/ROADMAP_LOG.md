@@ -3,6 +3,24 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-21: E2.2 Report the installed package version (PR #61)
+
+- [E2.2][desk][batch] Read `PySubtrans.__version__` (`PySubtrans/version.py`) from
+  `importlib.metadata`, keep the settings version pinned at `v1.5.6` in `PySubtrans/Options.py`, keep
+  the package version in the resume fingerprint (`PySubtrans/TranslationResume.py`), and start
+  `CHANGELOG.md`. Gate: a test that
+  `__version__` equals `importlib.metadata.version("ikonsub")`, and a test that a saved `v1.5.6`
+  settings file is not migrated and stays `v1.5.6`. Needs: E2.1.
+- Resolution: `PySubtrans/version.py` reads `importlib.metadata.version("ikonsub")` and falls back
+  to `0.0.0+unknown` when the package is not installed. `PySubtrans/Options.py` pins
+  `SETTINGS_VERSION = "v1.5.6"` for the settings file, its load check, save and migration;
+  `TranslationResume.py` keeps the package version in the resume fingerprint. `CHANGELOG.md` starts
+  with an Unreleased section.
+- Evidence: `tests/PySubtransTests/test_Version.py` (version equals the metadata, the fallback, the
+  pinned settings version) and `test_saved_v1_5_6_settings_are_not_migrated` in `test_Options.py`;
+  `make check && make test` 619 passed. Built by Claude (batch); cold review Opus: LGTM, one note:
+  in an editable checkout the version changes with every commit, so an older resume file restarts.
+
 ## 2026-12-20: E3.3 A blind judge for two translations (PR #60)
 
 - [E3.3][desk] `tools/judge_translation.py`: a blind paired judge over a seeded sample of lines from
