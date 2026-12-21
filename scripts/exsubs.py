@@ -77,7 +77,7 @@ logging.basicConfig(
 logger = logging.getLogger("exsubs")
 
 
-def process_video_file(  # noqa: PLR0915 -- E5.11
+def process_video_file(
     video_file: Path,
     config: MKVConfig,
     mode: TranslationMode,
@@ -107,60 +107,14 @@ def process_video_file(  # noqa: PLR0915 -- E5.11
     lang_code = config.get_language_code(config.target_language)
     translated_file = _build_translated_output_path(subtitle_file, lang_code)
 
-    # Check if translated file already exists. An empty one is a failed earlier run, and
-    # skipping it would leave the episode without subtitles for good.
-    if translated_file.exists():
-        if translated_file.stat().st_size > 0:
-            logger.info(f"Skipping {video_file} - translated subtitle already exists")
-            return True
-        logger.warning(
-            f"Empty translated subtitle found, translating again: {translated_file.name}"
-        )
+    if _translation_exists(video_file, translated_file):
+        return True
 
     # Extract subtitles if needed
-    if not subtitle_file.exists():
-        extraction_source = video_file
-        temp_file = None
-
-        if copy_local:
-            try:
-                # Create temp file
-                fd, temp_path = tempfile.mkstemp(suffix=".mkv")
-                os.close(fd)
-                temp_file = Path(temp_path)
-
-                # Get file size for progress
-                file_size = video_file.stat().st_size
-                size_gb = file_size / (1024 * 1024 * 1024)
-
-                console.print(
-                    f"[blue]Copying to local temp ({size_gb:.1f} GB):[/blue] {temp_file}"
-                )
-                start_copy = time.perf_counter()
-                shutil.copy2(video_file, temp_file)
-                copy_time = time.perf_counter() - start_copy
-                speed_mb = (file_size / (1024 * 1024)) / copy_time
-                console.print(
-                    f"[green]✓ Copied in {copy_time:.1f}s ({speed_mb:.1f} MB/s)[/green]"
-                )
-
-                extraction_source = temp_file
-
-            except Exception as e:
-                logger.error(f"Failed to copy to local temp: {e}")
-                if temp_file and temp_file.exists():
-                    temp_file.unlink()
-                return False
-
-        try:
-            if not extract_subtitles(
-                extraction_source, subtitle_file, interactive, show_progress
-            ):
-                return False
-        finally:
-            if temp_file and temp_file.exists():
-                temp_file.unlink()
-                console.print(f"[dim]Removed temp file: {temp_file}[/dim]")
+    if not subtitle_file.exists() and not _extract_source(
+        video_file, subtitle_file, interactive, show_progress, copy_local
+    ):
+        return False
 
     # Process subtitles: preprocess → filter → postprocess
     preprocess_timecodes(subtitle_file)
@@ -182,26 +136,110 @@ def process_video_file(  # noqa: PLR0915 -- E5.11
             max_batch_size_arg=max_batch_size,
             min_batch_size_arg=min_batch_size,
         )
-
-        translated_file = _normalise_translated_output(
+        return _finish_translation(
             subtitle_file, translated_file, config.target_language, lang_code
         )
-
-        if not translated_file.exists():
-            logger.error(f"Translation produced no output file: {translated_file}")
-            return False
-
-        fixed = _fix_finnish_subtitles(translated_file) if lang_code == "fi" else True
-
-        # Clean up the original extracted subtitle if translation succeeded
-        if subtitle_file.exists():
-            subtitle_file.unlink()
-
-        return fixed
 
     except Exception as e:
         logger.error(f"Translation failed: {e}")
         raise
+
+
+def _translation_exists(video_file: Path, translated_file: Path) -> bool:
+    """Return True when a non-empty translation exists, so the file can be skipped."""
+    # An empty translated file is a failed earlier run, and skipping it would leave the
+    # episode without subtitles for good.
+    if translated_file.exists():
+        if translated_file.stat().st_size > 0:
+            logger.info(f"Skipping {video_file} - translated subtitle already exists")
+            return True
+        logger.warning(
+            f"Empty translated subtitle found, translating again: {translated_file.name}"
+        )
+    return False
+
+
+def _extract_source(
+    video_file: Path,
+    subtitle_file: Path,
+    interactive: bool,
+    show_progress: bool,
+    copy_local: bool,
+) -> bool:
+    """Extract the source subtitles, from a local temp copy when copy_local is set."""
+    extraction_source = video_file
+    temp_file = None
+
+    if copy_local:
+        temp_file = _copy_to_local_temp(video_file)
+        if temp_file is None:
+            return False
+        extraction_source = temp_file
+
+    try:
+        return extract_subtitles(
+            extraction_source, subtitle_file, interactive, show_progress
+        )
+    finally:
+        if temp_file and temp_file.exists():
+            temp_file.unlink()
+            console.print(f"[dim]Removed temp file: {temp_file}[/dim]")
+
+
+def _copy_to_local_temp(video_file: Path) -> Path | None:
+    """Copy the video to a local temp file; return None (and remove it) on failure."""
+    temp_file = None
+    try:
+        # Create temp file
+        fd, temp_path = tempfile.mkstemp(suffix=".mkv")
+        os.close(fd)
+        temp_file = Path(temp_path)
+
+        # Get file size for progress
+        file_size = video_file.stat().st_size
+        size_gb = file_size / (1024 * 1024 * 1024)
+
+        console.print(
+            f"[blue]Copying to local temp ({size_gb:.1f} GB):[/blue] {temp_file}"
+        )
+        start_copy = time.perf_counter()
+        shutil.copy2(video_file, temp_file)
+        copy_time = time.perf_counter() - start_copy
+        speed_mb = (file_size / (1024 * 1024)) / copy_time
+        console.print(
+            f"[green]✓ Copied in {copy_time:.1f}s ({speed_mb:.1f} MB/s)[/green]"
+        )
+        return temp_file
+
+    except Exception as e:
+        logger.error(f"Failed to copy to local temp: {e}")
+        if temp_file and temp_file.exists():
+            temp_file.unlink()
+        return None
+
+
+def _finish_translation(
+    subtitle_file: Path,
+    translated_file: Path,
+    target_language: str,
+    lang_code: str,
+) -> bool:
+    """Check the output, run the Finnish fixer and remove the extracted source."""
+    translated_file = _normalise_translated_output(
+        subtitle_file, translated_file, target_language, lang_code
+    )
+
+    if not translated_file.exists():
+        logger.error(f"Translation produced no output file: {translated_file}")
+        return False
+
+    fixed = _fix_finnish_subtitles(translated_file) if lang_code == "fi" else True
+
+    # Clean up the original extracted subtitle if translation succeeded
+    if subtitle_file.exists():
+        subtitle_file.unlink()
+
+    return fixed
 
 
 def translate_subtitles(  # noqa: PLR0915 -- E5.6
