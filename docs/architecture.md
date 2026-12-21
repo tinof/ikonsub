@@ -16,6 +16,7 @@ This document helps developers understand where to find code and how components 
 | `scripts/exsubs.py` | Extracts subtitles from MKV files, translates them and runs the Finnish readability fixer |
 | `scripts/pipeline_helpers.py` | Pipeline helpers for exsubs.py (transubs.py keeps its own copies for now): subtitle extraction, dependency and API-key checks, output paths, the `fix-finnish-subs` call, metrics and progress |
 | `scripts/vertex_setup.py` | The `--setup-vertex` assistant (`setup_vertex`) |
+| `scripts/exsubs_cli.py` | The `exsubs` command-line parser (`build_parser`) |
 | `scripts/transubs.py` | Translates existing subtitle files (.srt, .ass, .vtt) |
 | `scripts/transubs_helpers.py` | Helpers for `transubs.py`: progress and metrics, output paths, the Finnish fixer call, model and Vertex AI settings |
 | `scripts/gemini_subtrans.py`, `gpt_subtrans.py`, `claude_subtrans.py` | Provider-specific translators with full options |
