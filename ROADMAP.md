@@ -42,15 +42,12 @@ something changed. A **Checked** bullet (date, commit, `file:line`) on each exam
 run re-check only what changed since that commit.
 
 ### Next up (checked 2026-12-21 at main@0266a08)
-<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=0482a2f55eb1 -->
+<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=ccf77818473c -->
 
-1. **F9.1 Retranslate only the lines the guard rejects.** Gate: `DummyProvider` tests for both paths
-   and a repaired `[MERGE]` cue; `make check && make test`. Why: the only startable Focus step.
-   Branch: `feat/f9-1-repair-lines`.
-2. **D3.1 Drop the Gemini `v1alpha` and civic-integrity overrides.** Gate: unit tests on the SDK
+1. **D3.1 Drop the Gemini `v1alpha` and civic-integrity overrides.** Gate: unit tests on the SDK
    default API version and no civic-integrity setting; `make check && make test`. Why: priority 1,
    but the Focus line holds it until D3.2 can run on an API key. Branch: `fix/d3-1-gemini-api-version`.
-3. **E5.16 Split `tools/judge_translation.py` as a pure move.** Gate: the gates its paths trigger,
+2. **E5.16 Split `tools/judge_translation.py` as a pure move.** Gate: the gates its paths trigger,
    plus a diff that shows only moved blocks. Why: priority 3, the file is 824 lines (limit 800).
    Branch: `refactor/e5-16-judge-split`.
 
@@ -211,18 +208,10 @@ waits until a Gemini API key can run D3.2.
 
 ### F9: One failed line regenerates its whole batch
 
-- **Status:** Open; matters once D6.1 makes the reading-speed guard work.
-- `RequestRetranslation` takes `line_numbers` and ignores it (`PySubtrans/SubtitleTranslator.py:822`).
-  29 to 36% of raw replies exceed the 15 cps budget (F6.3, in the log) and are left to
+- **Status:** Partial; F9.1 retries only the rejected lines behind `REPAIR_LINES`, default off (in
+  the log). Open: F9.2 measures it and decides the default.
+- 29 to 36% of raw replies exceed the 15 cps budget (F6.3, in the log) and are left to
   `fix-finnish-subs`.
-- **Decided 2026-12-21 (agent, recommended; owner may override):** F9.1 repairs only when both
-  bounds hold (at most 8 cues and at most a quarter of the batch, counting merged lines), and
-  shows one neighbour on each side. Not taken: the "or" reading, which would repair 8 of 10 lines.
-- [F9.1][desk] Behind a `repair_lines` setting (default off): when at most 8 lines or a quarter of a
-  batch fail validation, retranslate only those lines, each with two neighbours as read-only context;
-  otherwise keep the whole-batch retry, since many fast lines in a row is the drift signature. Gate:
-  `DummyProvider` tests for both paths and for a repaired `[MERGE]` cue; `make check && make test`.
-  Needs: D6.1.
 - [F9.2][owner][live][reassess] Measure F9.1 against D6.2 (requests, cost, cues over 17 and 25 cps,
   judge), and decide the default and whether a condensing pass for lines between 15 and 25 cps
   follows. Gate: the measurement and the decision in the log. Needs: F9.1, D6.2.
