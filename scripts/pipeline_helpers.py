@@ -12,6 +12,7 @@ from pathlib import Path
 
 import regex
 from rich.console import Console
+from rich.markup import escape
 
 from PySubtrans.Helpers.Localization import _
 from PySubtrans.MKV import (
@@ -461,7 +462,7 @@ def _print_instruction_file(instruction_file: Path | None, options: Options) -> 
     console.print(f"  Instructions: {instruction_file}")
     summary = " ".join((options.get_str("instructions") or "").split())[:60]
     if summary:
-        console.print(f"  [dim]Loaded: {summary}...[/dim]")
+        console.print(f"  [dim]Loaded: {escape(summary)}...[/dim]")
     else:
         console.print("  [yellow]Warning: instructions failed to load[/yellow]")
 

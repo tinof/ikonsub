@@ -192,3 +192,11 @@ class TestInstructionsAreShown(LoggedTestCase):
         output = self._transubs_output("")
         self.assertLoggedIn("warning", "instructions failed to load", output)
         self.assertLoggedNotIn("no excerpt", "Loaded:", output)
+
+    def test_instructions_with_markup_are_printed_literally(self):
+        output = self._transubs_output("Preserve [/i] and [b] tags in subtitles.")
+        self.assertLoggedIn(
+            "literal excerpt",
+            "Loaded: Preserve [/i] and [b] tags in subtitles....",
+            output,
+        )
