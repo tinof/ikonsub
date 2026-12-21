@@ -279,9 +279,7 @@ else:
                         location=self.vertex_location,
                     )
 
-                return genai.Client(
-                    api_key=self.api_key, http_options={"api_version": "v1alpha"}
-                )
+                return genai.Client(api_key=self.api_key)
 
             def _deduplicate_models(self, models: list) -> list:
                 """Deduplicate models by display name, preferring -latest versions"""

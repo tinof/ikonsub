@@ -168,10 +168,6 @@ class GeminiClient(TranslationClient):
                 category=HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
                 threshold=HarmBlockThreshold.OFF,
             ),
-            SafetySetting(
-                category=HarmCategory.HARM_CATEGORY_CIVIC_INTEGRITY,
-                threshold=HarmBlockThreshold.OFF,
-            ),
         ]
 
         self.automatic_function_calling: AutomaticFunctionCallingConfig = (
@@ -652,7 +648,6 @@ class GeminiClient(TranslationClient):
         if not self.api_key:
             raise TranslationImpossibleError(_("API Key is required"))
 
-        http_options.api_version = "v1alpha"
         return genai.Client(api_key=self.api_key, http_options=http_options)
 
     def _get_client(self, location: str | None = None) -> genai.Client:
