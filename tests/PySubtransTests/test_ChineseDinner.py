@@ -99,10 +99,99 @@ class ChineseDinnerTests(SubtitleTestCase):
             )
             log_info("Names: " + ", ".join(project_settings.get_list("names")))
 
-    def test_SubtitleBatches(self):  # noqa: PLR0915 -- E5.15
+    def test_SubtitleBatches(self):
         """
         Test subtitle batcher, batch context and batch merging
         """
+        subtitles: Subtitles = PrepareSubtitles(chinese_dinner_data)
+
+        batcher = SubtitleBatcher(self.options)
+        with SubtitleEditor(subtitles) as editor:
+            editor.AutoBatch(batcher)
+
+        self._check_initial_scenes(subtitles)
+        self._check_batch_locations_and_context(subtitles)
+        merged_scene = self._check_merge_scenes(subtitles)
+        self._check_merge_batches(subtitles, merged_scene)
+        self._check_auto_split_scene_1_batch_1(subtitles)
+        self._check_split_scene_1(subtitles)
+
+    def test_SubtitleLine(self):
+        """
+        Test fetching and modifying a subtitle line
+        """
+        subtitles = PrepareSubtitles(chinese_dinner_data)
+
+        line: SubtitleLine | None = subtitles.GetOriginalLine(36)
+        self.assertIsNotNone(line, "Line 36 should exist")
+        assert line is not None  # Type narrowing for PyLance
+
+        log_info(f"Line {line.number}: {line.text}")
+
+        self.assertEqual(line.number, 36)
+        self.assertEqual(line.srt_start, "00:15:35,590")
+        self.assertEqual(line.srt_end, "00:15:36,790")
+        self.assertEqual(line.text, "どうして俺を殺すんだ.")
+
+        # Update line text directly (since this is testing specific line operations)
+        line.text = "どうして俺を殺すのか."
+        line.translation = "Why are you going to kill me?"
+
+        self.assertLoggedEqual("After update", "どうして俺を殺すのか.", line.text)
+        self.assertLoggedEqual(
+            "Translated", "Why are you going to kill me?", line.translation
+        )
+
+    def test_SubtitleEditor_UpdateLine(self):
+        """
+        Test SubtitleEditor.UpdateLine functionality with real subtitle data
+        """
+        subtitles = PrepareSubtitles(chinese_dinner_data)
+
+        batcher = SubtitleBatcher(self.options)
+        with SubtitleEditor(subtitles) as editor:
+            editor.AutoBatch(batcher)
+
+        self._check_update_line_text_and_translation(subtitles)
+        self._check_update_line_timing(subtitles)
+        self._check_update_existing_translation(subtitles)
+        self._check_update_line_no_change(subtitles)
+
+    @skip_if_debugger_attached
+    def test_SubtitleEditor_UpdateLine_error_handling(self):
+        """Tests error handling paths for SubtitleEditor.UpdateLine"""
+        subtitles = PrepareSubtitles(chinese_dinner_data)
+
+        batcher = SubtitleBatcher(self.options)
+        with SubtitleEditor(subtitles) as editor:
+            editor.AutoBatch(batcher)
+
+        with self.subTest("Non-existent line"):
+            log_test_name("UpdateLine error: non-existent line")
+
+            with SubtitleEditor(subtitles) as editor:
+                with self.assertRaises(ValueError) as context:
+                    editor.UpdateLine(999, {"text": "Should fail"})
+
+            error_message = str(context.exception)
+            self.assertLoggedIn(
+                "Error mentions line not found", "not found", error_message.lower()
+            )
+
+        with self.subTest("Invalid timing"):
+            log_test_name("UpdateLine error: invalid timing")
+
+            with SubtitleEditor(subtitles) as editor:
+                with self.assertRaises(ValueError) as context:
+                    editor.UpdateLine(1, {"start": "invalid time format"})
+
+            error_message = str(context.exception)
+            self.assertLoggedIn(
+                "Error mentions invalid time", "invalid", error_message.lower()
+            )
+
+    def _check_initial_scenes(self, subtitles: Subtitles) -> None:
+        """Verify initial scene count, lengths and first lines after auto-batching."""
         scene_count = 4
         scene_lengths = [30, 25, 6, 3]
         first_lines = [
@@ -111,19 +200,6 @@ class ChineseDinnerTests(SubtitleTestCase):
             "お前どこの丸だ興味があるんだよ 殺し屋になるような人間ってのはどんなやつなのか",
             "本物の中華でもこうなのか.",
         ]
-        batch_containing_line = [
-            (1, 1, 1),
-            (10, 1, 1),
-            (32, 2, 1),
-            (55, 2, 1),
-            (63, 4, 1),
-        ]
-
-        subtitles: Subtitles = PrepareSubtitles(chinese_dinner_data)
-
-        batcher = SubtitleBatcher(self.options)
-        with SubtitleEditor(subtitles) as editor:
-            editor.AutoBatch(batcher)
 
         log_info("Line count: " + str(subtitles.linecount))
         log_info("Scene count: " + str(subtitles.scenecount))
@@ -153,6 +229,16 @@ class ChineseDinnerTests(SubtitleTestCase):
 
             first_line = scene.originals[0]
             self.assertLoggedEqual("First line", first_lines[i], first_line.text)
+
+    def _check_batch_locations_and_context(self, subtitles: Subtitles) -> None:
+        """Verify batch lookup by line number and scene 4 batch context."""
+        batch_containing_line = [
+            (1, 1, 1),
+            (10, 1, 1),
+            (32, 2, 1),
+            (55, 2, 1),
+            (63, 4, 1),
+        ]
 
         for line_number, scene_number, batch_number in batch_containing_line:
             batch = subtitles.GetBatchContainingLine(line_number)
@@ -214,6 +300,8 @@ class ChineseDinnerTests(SubtitleTestCase):
                     )
                     return
 
+    def _check_merge_scenes(self, subtitles: Subtitles) -> SubtitleScene:
+        """Merge scenes 3 and 4 and verify the merged scene and its batches."""
         with self.subTest("Merge scenes 3 and 4"):
             log_test_name("Merge scenes tests")
 
@@ -235,104 +323,109 @@ class ChineseDinnerTests(SubtitleTestCase):
                 "Last line number", 64, merged_scene.last_line_number
             )
 
-            first_batch: SubtitleBatch | None = merged_scene.GetBatch(1)
-            self.assertIsNotNone(first_batch, "First batch should exist after merge")
-            assert first_batch is not None  # Type narrowing for PyLance
-            self.assertLoggedEqual(
-                "Batch 1", (3, 1), (first_batch.scene, first_batch.number)
-            )
-            self.assertLoggedEqual(
-                "First line number", 56, first_batch.first_line_number
-            )
-            self.assertLoggedEqual("Last line number", 61, first_batch.last_line_number)
+            self._check_merged_scene_first_batch(subtitles, merged_scene)
+            self._check_merged_scene_second_batch(subtitles)
 
-            first_batch_context = GetBatchContext(subtitles, 3, 1, 10)
-            self.assertIsNotNone(first_batch_context)
-            self.assertEqual(
-                first_batch_context.get("scene"),
-                "Scene 3: Summary of scene 3\nSummary of scene 4",
-            )
-            self.assertEqual(first_batch_context.get("batch"), "Batch 1")
-            self.assertEqual(
-                first_batch_context.get("movie_name"),
-                chinese_dinner_data.get("movie_name"),
-            )
-            self.assertEqual(
-                first_batch_context.get("description"),
-                chinese_dinner_data.get("description"),
-            )
-            names_from_context = first_batch_context.get("names", [])
-            names_from_data = chinese_dinner_data.get_list("names")
-            if isinstance(names_from_context, list):
-                self.assertSequenceEqual(names_from_context, names_from_data)
-            else:
-                self.fail(f"Expected names to be list, got {type(names_from_context)}")
-            history_from_context = first_batch_context.get("history", [])
-            if isinstance(history_from_context, list):
-                self.assertSequenceEqual(
-                    history_from_context,
-                    ["scene 1: Summary of scene 1", "scene 2: Summary of scene 2"],
-                )
-            else:
-                self.fail(
-                    f"Expected history to be list, got {type(history_from_context)}"
-                )
+        return merged_scene
 
-            # Add a summary for the first batch
-            first_batch.summary = "Summary of batch 1"
+    def _check_merged_scene_first_batch(
+        self, subtitles: Subtitles, merged_scene: SubtitleScene
+    ) -> None:
+        """Verify batch 1 of the merged scene, its context and set its summary."""
+        first_batch: SubtitleBatch | None = merged_scene.GetBatch(1)
+        self.assertIsNotNone(first_batch, "First batch should exist after merge")
+        assert first_batch is not None  # Type narrowing for PyLance
+        self.assertLoggedEqual(
+            "Batch 1", (3, 1), (first_batch.scene, first_batch.number)
+        )
+        self.assertLoggedEqual("First line number", 56, first_batch.first_line_number)
+        self.assertLoggedEqual("Last line number", 61, first_batch.last_line_number)
 
-            second_batch: SubtitleBatch | None = subtitles.GetBatchContainingLine(62)
-            self.assertIsNotNone(second_batch, "Second batch should exist")
-            assert second_batch is not None  # Type narrowing for PyLance
-            self.assertLoggedEqual(
-                "Line 61 in batch", (3, 2), (second_batch.scene, second_batch.number)
+        first_batch_context = GetBatchContext(subtitles, 3, 1, 10)
+        self.assertIsNotNone(first_batch_context)
+        self.assertEqual(
+            first_batch_context.get("scene"),
+            "Scene 3: Summary of scene 3\nSummary of scene 4",
+        )
+        self.assertEqual(first_batch_context.get("batch"), "Batch 1")
+        self.assertEqual(
+            first_batch_context.get("movie_name"),
+            chinese_dinner_data.get("movie_name"),
+        )
+        self.assertEqual(
+            first_batch_context.get("description"),
+            chinese_dinner_data.get("description"),
+        )
+        names_from_context = first_batch_context.get("names", [])
+        names_from_data = chinese_dinner_data.get_list("names")
+        if isinstance(names_from_context, list):
+            self.assertSequenceEqual(names_from_context, names_from_data)
+        else:
+            self.fail(f"Expected names to be list, got {type(names_from_context)}")
+        history_from_context = first_batch_context.get("history", [])
+        if isinstance(history_from_context, list):
+            self.assertSequenceEqual(
+                history_from_context,
+                ["scene 1: Summary of scene 1", "scene 2: Summary of scene 2"],
             )
-            self.assertLoggedEqual(
-                "First line number", 62, second_batch.first_line_number
-            )
-            self.assertLoggedEqual(
-                "Last line number", 64, second_batch.last_line_number
-            )
+        else:
+            self.fail(f"Expected history to be list, got {type(history_from_context)}")
 
-            second_batch_context = GetBatchContext(subtitles, 3, 2, 10)
-            self.assertIsNotNone(second_batch_context)
+        # Add a summary for the first batch
+        first_batch.summary = "Summary of batch 1"
 
-            self.assertEqual(
-                second_batch_context.get("scene"),
-                "Scene 3: Summary of scene 3\nSummary of scene 4",
-            )
-            self.assertEqual(second_batch_context.get("batch"), "Batch 2")
-            self.assertEqual(
-                second_batch_context.get("movie_name"),
-                chinese_dinner_data.get("movie_name"),
-            )
-            self.assertEqual(
-                second_batch_context.get("description"),
-                chinese_dinner_data.get("description"),
-            )
-            names_from_context = second_batch_context.get("names", [])
-            names_from_data = chinese_dinner_data.get_list("names")
-            if isinstance(names_from_context, list):
-                self.assertSequenceEqual(names_from_context, names_from_data)
-            else:
-                self.fail(f"Expected names to be list, got {type(names_from_context)}")
-            history_from_context = second_batch_context.get("history", [])
-            if isinstance(history_from_context, list):
-                self.assertSequenceEqual(
-                    history_from_context,
-                    [
-                        "scene 1: Summary of scene 1",
-                        "scene 2: Summary of scene 2",
-                        "scene 3 batch 1: Summary of batch 1",
-                    ],
-                )
-            else:
-                self.fail(
-                    f"Expected history to be list, got {type(history_from_context)}"
-                )
+    def _check_merged_scene_second_batch(self, subtitles: Subtitles) -> None:
+        """Verify batch 2 of the merged scene, its context and set its summary."""
+        second_batch: SubtitleBatch | None = subtitles.GetBatchContainingLine(62)
+        self.assertIsNotNone(second_batch, "Second batch should exist")
+        assert second_batch is not None  # Type narrowing for PyLance
+        self.assertLoggedEqual(
+            "Line 61 in batch", (3, 2), (second_batch.scene, second_batch.number)
+        )
+        self.assertLoggedEqual("First line number", 62, second_batch.first_line_number)
+        self.assertLoggedEqual("Last line number", 64, second_batch.last_line_number)
 
-            second_batch.summary = "Summary of batch 2"
+        second_batch_context = GetBatchContext(subtitles, 3, 2, 10)
+        self.assertIsNotNone(second_batch_context)
 
+        self.assertEqual(
+            second_batch_context.get("scene"),
+            "Scene 3: Summary of scene 3\nSummary of scene 4",
+        )
+        self.assertEqual(second_batch_context.get("batch"), "Batch 2")
+        self.assertEqual(
+            second_batch_context.get("movie_name"),
+            chinese_dinner_data.get("movie_name"),
+        )
+        self.assertEqual(
+            second_batch_context.get("description"),
+            chinese_dinner_data.get("description"),
+        )
+        names_from_context = second_batch_context.get("names", [])
+        names_from_data = chinese_dinner_data.get_list("names")
+        if isinstance(names_from_context, list):
+            self.assertSequenceEqual(names_from_context, names_from_data)
+        else:
+            self.fail(f"Expected names to be list, got {type(names_from_context)}")
+        history_from_context = second_batch_context.get("history", [])
+        if isinstance(history_from_context, list):
+            self.assertSequenceEqual(
+                history_from_context,
+                [
+                    "scene 1: Summary of scene 1",
+                    "scene 2: Summary of scene 2",
+                    "scene 3 batch 1: Summary of batch 1",
+                ],
+            )
+        else:
+            self.fail(f"Expected history to be list, got {type(history_from_context)}")
+
+        second_batch.summary = "Summary of batch 2"
+
+    def _check_merge_batches(
+        self, subtitles: Subtitles, merged_scene: SubtitleScene
+    ) -> None:
+        """Merge batches 1 and 2 in scene 3 and verify summary and context."""
         with self.subTest("Merge batches"):
             log_test_name("Merge scene 3 batches 1 & 2")
             with SubtitleEditor(subtitles) as editor:
@@ -396,6 +489,8 @@ class ChineseDinnerTests(SubtitleTestCase):
                     f"Expected history to be list, got {type(history_from_context)}"
                 )
 
+    def _check_auto_split_scene_1_batch_1(self, subtitles: Subtitles) -> None:
+        """Auto-split batch 1 of scene 1 and verify the resulting batches."""
         with self.subTest("Auto-split scene 1, batch 1"):
             log_test_name("Auto-split scene 1, batch 1")
             scene_1 = subtitles.GetScene(1)
@@ -431,6 +526,8 @@ class ChineseDinnerTests(SubtitleTestCase):
                     (batch.first_line_number, batch.originals[0].text),
                 )
 
+    def _check_split_scene_1(self, subtitles: Subtitles) -> None:
+        """Split scene 1 at batch 2 and verify both resulting scenes."""
         with self.subTest("Split scene 1"):
             log_test_name("Split scene 1")
 
@@ -457,42 +554,8 @@ class ChineseDinnerTests(SubtitleTestCase):
             self.assertEqual(scene_2.first_line_number, 15)
             self.assertEqual(scene_2.last_line_number, 30)
 
-    def test_SubtitleLine(self):
-        """
-        Test fetching and modifying a subtitle line
-        """
-        subtitles = PrepareSubtitles(chinese_dinner_data)
-
-        line: SubtitleLine | None = subtitles.GetOriginalLine(36)
-        self.assertIsNotNone(line, "Line 36 should exist")
-        assert line is not None  # Type narrowing for PyLance
-
-        log_info(f"Line {line.number}: {line.text}")
-
-        self.assertEqual(line.number, 36)
-        self.assertEqual(line.srt_start, "00:15:35,590")
-        self.assertEqual(line.srt_end, "00:15:36,790")
-        self.assertEqual(line.text, "どうして俺を殺すんだ.")
-
-        # Update line text directly (since this is testing specific line operations)
-        line.text = "どうして俺を殺すのか."
-        line.translation = "Why are you going to kill me?"
-
-        self.assertLoggedEqual("After update", "どうして俺を殺すのか.", line.text)
-        self.assertLoggedEqual(
-            "Translated", "Why are you going to kill me?", line.translation
-        )
-
-    def test_SubtitleEditor_UpdateLine(self):  # noqa: PLR0915 -- E5.15
-        """
-        Test SubtitleEditor.UpdateLine functionality with real subtitle data
-        """
-        subtitles = PrepareSubtitles(chinese_dinner_data)
-
-        batcher = SubtitleBatcher(self.options)
-        with SubtitleEditor(subtitles) as editor:
-            editor.AutoBatch(batcher)
-
+    def _check_update_line_text_and_translation(self, subtitles: Subtitles) -> None:
+        """Verify updating a line's text, translation and metadata preserves timing."""
         with self.subTest("Update line text and translation"):
             log_test_name("Update line text and translation")
 
@@ -559,6 +622,8 @@ class ChineseDinnerTests(SubtitleTestCase):
                     translated_line.original,
                 )
 
+    def _check_update_line_timing(self, subtitles: Subtitles) -> None:
+        """Verify updating a line's start and end timing."""
         with self.subTest("Update line timing"):
             log_test_name("Update line timing")
 
@@ -587,6 +652,8 @@ class ChineseDinnerTests(SubtitleTestCase):
             self.assertLoggedEqual("Start time updated", new_start, updated_line.start)
             self.assertLoggedEqual("End time updated", new_end, updated_line.end)
 
+    def _check_update_existing_translation(self, subtitles: Subtitles) -> None:
+        """Verify updating an existing translation updates both batch and original."""
         with self.subTest("Update existing translation"):
             log_test_name("Update existing translation")
 
@@ -626,6 +693,8 @@ class ChineseDinnerTests(SubtitleTestCase):
                 original_line.translation,
             )
 
+    def _check_update_line_no_change(self, subtitles: Subtitles) -> None:
+        """Verify updating a line with unchanged values returns False."""
         with self.subTest("No-change update"):
             log_test_name("No-change update")
 
@@ -650,36 +719,3 @@ class ChineseDinnerTests(SubtitleTestCase):
                 )
 
                 self.assertLoggedFalse("No-change update returned False", result)
-
-    @skip_if_debugger_attached
-    def test_SubtitleEditor_UpdateLine_error_handling(self):
-        """Tests error handling paths for SubtitleEditor.UpdateLine"""
-        subtitles = PrepareSubtitles(chinese_dinner_data)
-
-        batcher = SubtitleBatcher(self.options)
-        with SubtitleEditor(subtitles) as editor:
-            editor.AutoBatch(batcher)
-
-        with self.subTest("Non-existent line"):
-            log_test_name("UpdateLine error: non-existent line")
-
-            with SubtitleEditor(subtitles) as editor:
-                with self.assertRaises(ValueError) as context:
-                    editor.UpdateLine(999, {"text": "Should fail"})
-
-            error_message = str(context.exception)
-            self.assertLoggedIn(
-                "Error mentions line not found", "not found", error_message.lower()
-            )
-
-        with self.subTest("Invalid timing"):
-            log_test_name("UpdateLine error: invalid timing")
-
-            with SubtitleEditor(subtitles) as editor:
-                with self.assertRaises(ValueError) as context:
-                    editor.UpdateLine(1, {"start": "invalid time format"})
-
-            error_message = str(context.exception)
-            self.assertLoggedIn(
-                "Error mentions invalid time", "invalid", error_message.lower()
-            )
