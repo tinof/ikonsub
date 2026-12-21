@@ -19,7 +19,10 @@ FINNISH_PIPELINE_FILES = [
     "PySubtrans/TranslationParser.py",
     "PySubtrans/TranslationPrompt.py",
     "scripts/exsubs.py",
+    "scripts/pipeline_helpers.py",
     "scripts/transubs.py",
+    "scripts/transubs_helpers.py",
+    "scripts/vertex_setup.py",
 ]
 
 

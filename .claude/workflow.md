@@ -48,6 +48,9 @@ PySubtrans/TranslationPrompt.py
 PySubtrans/SubtitleTranslator.py
 scripts/exsubs.py
 scripts/transubs.py
+scripts/pipeline_helpers.py
+scripts/vertex_setup.py
+scripts/transubs_helpers.py
 PySubtrans/Helpers/Resources.py
 pyproject.toml
 uv.lock
@@ -60,7 +63,7 @@ CLAUDE.md
 
 The instruction templates, the parser, the validator, the continuation pre-merge, `Options`, the prompt
 builder (timing annotations), `SubtitleTranslator` (the `postprocess_translation` key) and the two CLI
-scripts (pipeline settings, the `fix-finnish-subs` call) together carry the Finnish readability contract
+scripts with their helper modules (pipeline settings, the `fix-finnish-subs` call) together carry the Finnish readability contract
 in `CLAUDE.md`, which has broken silently before.
 `Resources.py` resolves the config directories that installed setups depend on. `pyproject.toml` and
 `uv.lock` decide what `uv tool install` users get. CI workflows and agent config change how every
@@ -124,7 +127,7 @@ none
 
 ## Unattended
 
-- `move-steps`: E5.2-E5.4
+- `move-steps`: E5.2-E5.3
 - `move-gate`: `set -o pipefail; git show origin/main:tools/check_pure_move.py | uv run python - --base origin/main`
 - `move-review`: gate
 
@@ -153,4 +156,4 @@ only, with no Codex cross-family review. Steps that touch the Tier 2 paths above
 still routes Codex when asked. The roadmap's `live` tag means a paid provider run, not a deploy: every
 `live` step also carries `owner`, so batch skips it and roadmap-next leaves it to the owner. The move
 gate runs the base's copy of `tools/check_pure_move.py` (E5.14), so a step cannot change its own
-proof; until E5.14 merges, the move steps fall back to a normal review.
+proof.
