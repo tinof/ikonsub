@@ -63,17 +63,8 @@ same item stay startable. `/ship:roadmap-next` reads this list; remove an entry 
 - **Vertex is off for now (owner, 2026-12-02):** Gemini runs fail with `403 Spend cap breached` since
   2026-11-24. F8.6 and every other Gemini step on Vertex wait until the owner brings Vertex back.
 - **E2.3: tag the first release (`0.1.0`).** It pushes a tag and adds `## Release` to `.claude/workflow.md`.
-- **`.claude/workflow.md:155-156` is stale.** It says the move steps fall back to a normal review
-  until E5.14 merges; E5.14 merged in PR #63. Recommended: drop that clause. Batch may not edit the
-  contract.
-- **E5.4: how to split `SubtitleTranslator.py`.** The file is one 1114-line class, so pure top-level
-  moves cannot shrink it and the move gate rejects any moved method. Options: move method groups
-  into mixin classes in new modules with a normal review, taking E5.4 out of `move-steps`
-  (recommended); extract helper functions as a behaviour step; or exempt the file from the limit.
-- **Tier 2 for the split helper modules.** `scripts/pipeline_helpers.py`, `scripts/vertex_setup.py`
-  and `scripts/transubs_helpers.py` now hold the `fix-finnish-subs` call and its flags (E5.2, E5.3)
-  but are not in the contract's `## Tier 2 paths` nor in `FINNISH_PIPELINE_FILES`
-  (`tests/PySubtransTests/test_WorkflowContract.py`). Recommended: add all three to both.
+- **Contract PR #72 waits for the owner's merge.** It adds the split helper modules to Tier 2,
+  takes E5.4 out of `move-steps` and drops the stale E5.14 clause (owner answers, 2026-12-21).
 
 ## Priorities
 
@@ -289,8 +280,13 @@ waits until a Gemini API key can run D3.2.
   E5.7, E5.8, E5.9, E5.11, E5.12, E5.15), the move gate exists (E5.14) and `exsubs.py` and
   `transubs.py` are split (E5.2, E5.3), all in the log; 2 files over 800 lines and 3 marked
   functions remain.
-- [E5.4][desk] Split `PySubtrans/SubtitleTranslator.py` (1164 lines, limit 800) by pure moves. Gate:
-  `make check && make test`, and a diff that shows only moved blocks. Needs: E5.14.
+- **Decided 2026-12-21 (owner):** E5.4 splits `SubtitleTranslator.py` into mixin classes with a
+  normal review and leaves `move-steps`. Not taken: helper functions, or exempting the file.
+- **Decided 2026-12-21 (owner):** `scripts/pipeline_helpers.py`, `scripts/vertex_setup.py` and
+  `scripts/transubs_helpers.py` are Tier 2 paths and in `FINNISH_PIPELINE_FILES` (PR #72).
+- [E5.4][desk] Split `PySubtrans/SubtitleTranslator.py` (1164 lines, limit 800) by moving method
+  groups into mixin classes in new modules, with a normal review (not a move step). Gate:
+  `make check && make test`, behaviour unchanged, and every file at most 800 lines. Needs: E5.14.
 - [E5.5][desk] Split `translate_srt_file` (172 statements, `scripts/transubs.py:103`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.3.
 - [E5.6][desk] Split `translate_subtitles` (132 statements, `scripts/exsubs.py:245`) by phase. Gate:
