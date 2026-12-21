@@ -463,6 +463,40 @@ class TestOptions(LoggedTestCase):
             with self.subTest(key=key):
                 self.assertLoggedFalse(f"'{key}' dropped on save", key in saved)
 
+    def test_saved_v1_5_6_settings_are_not_migrated(self):
+        """A saved v1.5.6 settings file loads unmigrated and saves as v1.5.6"""
+        saved_settings = {
+            "provider": "Loaded Provider",
+            "target_language": "Finnish",
+            "version": "v1.5.6",
+        }
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = os.path.join(temp_dir, "settings.json")
+            with open(path, "w", encoding="utf-8") as settings_file:
+                json.dump(saved_settings, settings_file)
+
+            with (
+                patch("PySubtrans.Options.settings_path", path),
+                patch("PySubtrans.Options.config_dir", temp_dir),
+                patch.object(Options, "_update_version") as mock_update,
+            ):
+                options = Options()
+                loaded = options.LoadSettings()
+                saved = options.SaveSettings()
+
+            with open(path, encoding="utf-8") as settings_file:
+                written = json.load(settings_file)
+
+        self.assertLoggedTrue("LoadSettings succeeds", loaded)
+        self.assertLoggedTrue("SaveSettings succeeds", saved)
+        self.assertLoggedEqual("_update_version calls", 0, mock_update.call_count)
+        self.assertLoggedEqual("loaded version", "v1.5.6", options.version)
+        self.assertLoggedEqual("saved version", "v1.5.6", written.get("version"))
+        self.assertLoggedEqual(
+            "default settings version", "v1.5.6", default_settings["version"]
+        )
+
     @patch("builtins.open", new_callable=mock_open)
     @patch("os.makedirs")
     def test_save_settings_success(self, mock_makedirs, mock_file):
