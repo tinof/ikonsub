@@ -66,6 +66,14 @@ same item stay startable. `/ship:roadmap-next` reads this list; remove an entry 
 - **`.claude/workflow.md:155-156` is stale.** It says the move steps fall back to a normal review
   until E5.14 merges; E5.14 merged in PR #63. Recommended: drop that clause. Batch may not edit the
   contract.
+- **E5.4: how to split `SubtitleTranslator.py`.** The file is one 1114-line class, so pure top-level
+  moves cannot shrink it and the move gate rejects any moved method. Options: move method groups
+  into mixin classes in new modules with a normal review, taking E5.4 out of `move-steps`
+  (recommended); extract helper functions as a behaviour step; or exempt the file from the limit.
+- **Tier 2 for the split helper modules.** `scripts/pipeline_helpers.py`, `scripts/vertex_setup.py`
+  and `scripts/transubs_helpers.py` now hold the `fix-finnish-subs` call and its flags (E5.2, E5.3)
+  but are not in the contract's `## Tier 2 paths` nor in `FINNISH_PIPELINE_FILES`
+  (`tests/PySubtransTests/test_WorkflowContract.py`). Recommended: add all three to both.
 
 ## Priorities
 
@@ -280,7 +288,7 @@ waits until a Gemini API key can run D3.2.
 - **Status:** Open; ruff `PLR0915` fails new functions over 50 statements, four are split (E5.1,
   E5.7, E5.8, E5.12, E5.15), the move gate exists (E5.14) and `exsubs.py` and `transubs.py` are
   split (E5.2, E5.3), all in the log; 2 files over 800 lines and 5 marked functions remain.
-- [E5.4][desk][batch] Split `PySubtrans/SubtitleTranslator.py` (983 lines, limit 800) by pure moves. Gate:
+- [E5.4][desk] Split `PySubtrans/SubtitleTranslator.py` (1164 lines, limit 800) by pure moves. Gate:
   `make check && make test`, and a diff that shows only moved blocks. Needs: E5.14.
 - [E5.5][desk] Split `translate_srt_file` (172 statements, `scripts/transubs.py:103`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.3.
