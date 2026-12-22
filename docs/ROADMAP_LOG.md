@@ -3,6 +3,22 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-22: E4.1 Fix or ticket the orphan TODOs (PR #79)
+
+- [E4.1][desk] Fix each TODO with a test, or delete it and add a roadmap step. Gate: `rg -i todo
+  PySubtrans scripts` finds none without a step ID.
+- **Decided 2026-12-22 (agent, recommended; owner may override):** the streaming merge in
+  `SubtitleTranslator._process_partial_translation` keeps assigning `batch.translated` directly. Only
+  a sequential run streams, and it merges on the translating thread, so a `SubtitleEditor` lock adds
+  nothing; two tests in `test_Streaming.py` hold both facts. Not taken: route it through the editor.
+- Resolution: `SubtitleEditor.UpdateLine` removes the translated line when the translation is set to
+  `None`; a text or timing edit keeps it. The two timing TODOs in `SubtitleProcessor` became E4.2. The
+  streaming-merge TODO in `SubtitleTranslator` is gone, with a comment that gives the reason.
+- Evidence: `rg -i todo PySubtrans scripts` finds nothing. Two tests in `test_SubtitleEditor.py` fail
+  without the fix; the two in `test_Streaming.py` each fail under a mutation that breaks their fact.
+  `make check` and `make test`: 721 passed. Cold review CodeRabbit: LGTM. Codex raised one P1 (the
+  streaming TODO had neither a test nor a step), fixed by the streaming tests.
+
 ## 2026-12-21: E1.1 Share the pipeline helpers with transubs (PR #76)
 
 - [E1.1][desk] Replace `scripts/transubs.py`'s copies of the shared helpers with the module E5.2

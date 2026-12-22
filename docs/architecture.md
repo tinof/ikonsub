@@ -180,4 +180,4 @@ The specific format for translation requests can vary by provider and responses 
 - **CLI scripts** → add new scripts in `scripts/` directory for additional functionality
 
 **Key principles:**
-- All subtitle mutations should use a `SubtitleEditor` for lock management and thread safety.
+- Subtitle mutations should use a `SubtitleEditor` for lock management and thread safety. `SubtitleTranslator` is an exception: it writes translations straight into the batch, because one worker owns each batch.

@@ -42,13 +42,14 @@ something changed. A **Checked** bullet (date, commit, `file:line`) on each exam
 run re-check only what changed since that commit.
 
 ### Next up (checked 2026-12-21 at main@04a12c5)
-<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=fe2f2f9fa1a4 -->
+<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=a9ad3aab7c94 -->
 
-1. **E4.1 Fix or ticket the orphan TODOs.** Gate: `rg -i todo PySubtrans scripts` finds none without
-   a step ID. Why: next row of priority 3. Branch: `chore/e4-1-orphan-todos`.
-2. **E5.4 Split `PySubtrans/SubtitleTranslator.py` into mixins.** Gate: `make check && make test`,
+1. **E5.4 Split `PySubtrans/SubtitleTranslator.py` into mixins.** Gate: `make check && make test`,
    behaviour unchanged, every file at most 800 lines. Why: 1281 lines, and it unblocks E5.10.
    Branch: `refactor/e5-4-translator-mixins`.
+
+**Reassess:** owner-decision (E4.1, PR #79): E4.2 is new and asks the owner whether subtitles in
+languages other than Finnish get timing fixes.
 
 ### Waiting for the owner
 
@@ -59,6 +60,9 @@ same item stay startable. `/ship:roadmap-next` reads this list; remove an entry 
   or approve a scope and a budget for an agent run; `/ship:roadmap-batch` never starts them.
 - **Vertex is off for now (owner, 2026-12-02):** Gemini runs fail with `403 Spend cap breached` since
   2026-11-24. F8.6 and every other Gemini step on Vertex wait until the owner brings Vertex back.
+- **E4.2: should subtitles in other languages get timing fixes?** Options: leave timings as the source
+  has them; add minimum durations and overlap repair. Recommended: leave them, because no run has shown
+  a problem and changed timings can drift from the audio.
 - **E2.3: tag the first release (`0.1.0`).** It pushes a tag and adds `## Release` to `.claude/workflow.md`.
 
 ## Priorities
@@ -251,12 +255,12 @@ waits until a Gemini API key can run D3.2.
 
 ### E4: Orphan TODOs
 
-- **Status:** Open; four TODO comments without a roadmap step.
-- `PySubtrans/SubtitleProcessor.py:183-184` (minimum durations, overlapping times),
-  `PySubtrans/SubtitleEditor.py:126` (untranslated line after an edit),
-  `PySubtrans/SubtitleTranslator.py:1263` (merge through `SubtitleEditor`).
-- [E4.1][desk] Fix each TODO with a test, or delete it and add a roadmap step. Gate: `rg -i todo
-  PySubtrans scripts` finds none without a step ID.
+- **Status:** Partial; the four TODO comments are settled (E4.1, in the log). Open: whether subtitles
+  in other languages get timing fixes (E4.2).
+- [E4.2][owner] Decide whether `SubtitleProcessor.PostprocessSubtitles` should enforce minimum cue
+  durations and repair overlapping cues. Only Finnish output gets timing fixes today, from
+  `fix-finnish-subs`; other languages keep the source timings. Gate: the decision is recorded here,
+  with a code step when the answer is yes.
 
 ### E5: Code size
 

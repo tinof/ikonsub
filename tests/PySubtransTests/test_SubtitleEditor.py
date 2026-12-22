@@ -805,6 +805,55 @@ class SubtitleEditorTests(SubtitleTestCase):
                 "translation updated", new_translation, updated_translated_line.text
             )
 
+    def test_update_line_translation_cleared(self):
+        """Test UpdateLine removes the translated line when its translation is cleared"""
+
+        with SubtitleEditor(self.subtitles) as editor:
+            editor.AutoBatch(SubtitleBatcher(self.options))
+            editor.UpdateLine(1, {"translation": "Kept translation"})
+            editor.UpdateLine(2, {"translation": "Cleared translation"})
+
+            batch = self.subtitles.GetBatchContainingLine(2)
+            assert batch is not None
+
+            result = editor.UpdateLine(2, {"translation": None})
+
+            self.assertLoggedTrue("update line returned True", result)
+            self.assertLoggedIsNone(
+                "translated line removed", batch.GetTranslatedLine(2)
+            )
+            self.assertLoggedIsNotNone(
+                "other translated line kept", batch.GetTranslatedLine(1)
+            )
+            self.assertLoggedIsNotNone("original line kept", batch.GetOriginalLine(2))
+
+            repeated = editor.UpdateLine(2, {"translation": None})
+            self.assertLoggedFalse("clearing again changes nothing", repeated)
+
+    def test_update_line_text_keeps_unlinked_translation(self):
+        """Test a text update keeps a translated line the original does not refer to"""
+
+        with SubtitleEditor(self.subtitles) as editor:
+            editor.AutoBatch(SubtitleBatcher(self.options))
+
+            batch = self.subtitles.GetBatchContainingLine(2)
+            assert batch is not None
+            original = batch.GetOriginalLine(2)
+            assert original is not None
+            batch.AddTranslatedLine(
+                SubtitleLine.Construct(2, original.start, original.end, "Unlinked", {})
+            )
+
+            editor.UpdateLine(2, {"text": "New text"})
+            self.assertLoggedIsNotNone(
+                "translated line kept", batch.GetTranslatedLine(2)
+            )
+
+            editor.UpdateLine(2, {"translation": None})
+            self.assertLoggedIsNone(
+                "unlinked translated line removed", batch.GetTranslatedLine(2)
+            )
+
     def test_update_line_timing(self):
         """Test UpdateLine updates start and end times"""
 

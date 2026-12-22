@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from PySubtrans.Helpers.TestCases import DummyTranslationClient, SubtitleTestCase
 from PySubtrans.Helpers.Tests import log_info, skip_if_debugger_attached
+from PySubtrans.Options import Options
 from PySubtrans.SettingsType import SettingsType, SettingType
 from PySubtrans.SubtitleBatch import SubtitleBatch
 from PySubtrans.SubtitleBuilder import SubtitleBuilder
@@ -464,4 +465,68 @@ class StreamingTests(SubtitleTestCase):
             num_threads,
             success_count,
             f"All {num_threads} concurrent translations should succeed",
+        )
+
+    def _translate_two_streamed_batches(
+        self, **settings: SettingType
+    ) -> tuple[set[int], list[SubtitleBatch]]:
+        """Translate two batches; return the threads that streamed, and the batches"""
+        builder = SubtitleBuilder(max_batch_size=10)
+        streaming_responses: dict[str, list[str]] = {}
+        for scene in (1, 2):
+            builder.AddScene(summary=f"Scene {scene}")
+            chunks = []
+            for number in (scene * 2 - 1, scene * 2):
+                start = timedelta(seconds=number * 4)
+                builder.BuildLine(start, start + timedelta(seconds=2), f"Line {number}")
+                chunks.append(
+                    f"#{number}\nOriginal>\nLine {number}\n"
+                    f"Translation>\nRivi {number}\n\n"
+                )
+            streaming_responses[f"Translate scene {scene} batch 1"] = chunks
+        subtitles = builder.Build()
+
+        test_data: dict[str, SettingType] = {
+            "movie_name": "Test Movie",
+            "description": "Test which thread merges streamed lines",
+            "names": ["TestChar"],
+            "response_map": {
+                prompt: "".join(chunks)
+                for prompt, chunks in streaming_responses.items()
+            },
+        }
+        subtitles.UpdateSettings(SettingsType(test_data))
+        options = Options(self.options)
+        options.update(settings)
+        translator = SubtitleTranslator(
+            options,
+            translation_provider=MockStreamingProvider(test_data, streaming_responses),
+        )
+
+        streaming_threads: set[int] = set()
+
+        def on_batch_updated(_sender, **_kwargs):
+            streaming_threads.add(threading.get_ident())
+
+        translator.events.batch_updated.connect(on_batch_updated)
+        translator.TranslateSubtitles(subtitles)
+
+        return streaming_threads, [b for s in subtitles.scenes for b in s.batches]
+
+    def test_streaming_merges_on_the_translating_thread(self):
+        """Partial translations are merged without a lock, so one thread must do it"""
+        threads, batches = self._translate_two_streamed_batches()
+
+        self.assertLoggedEqual("streaming threads", {threading.get_ident()}, threads)
+        self.assertLoggedEqual(
+            "translated lines", [2, 2], [len(b.translated) for b in batches]
+        )
+
+    def test_parallel_batches_do_not_stream(self):
+        """Parallel workers never merge partial translations into a batch"""
+        threads, batches = self._translate_two_streamed_batches(parallel_batches=True)
+
+        self.assertLoggedEqual("streaming threads", set(), threads)
+        self.assertLoggedEqual(
+            "translated lines", [2, 2], [len(b.translated) for b in batches]
         )

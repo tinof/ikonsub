@@ -121,9 +121,15 @@ class SubtitleEditor:
                 line.translation = update["translation"]
                 updated = True
 
+            # Clearing the translation also removes the batch's translated line
+            if update["translation"] is None and batch.HasTranslatedLine(line_number):
+                batch.translated = [
+                    item for item in batch.translated if item.number != line_number
+                ]
+                updated = True
+
         # If any updates were made and the line has a translation,
         # replace the translated line with a fresh clone that syncs all properties
-        # TODO: should we remove the translated line if translation is now None?
         if updated and line.translation is not None:
             translated_line = line.translated
             if translated_line:

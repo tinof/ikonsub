@@ -180,9 +180,6 @@ class SubtitleProcessor:
             if processed_line:
                 processed.append(processed_line)
 
-        # TODO: fix minimum durations
-        # TODO: fix overlapping start/end times (or merge the lines?)
-
         return processed
 
     def _preprocess_line(self, line: SubtitleLine):
