@@ -265,9 +265,9 @@ waits until a Gemini API key can run D3.2.
   `fix-finnish-subs`; other languages keep the source timings. Gate: the decision is recorded here,
   with a code step when the answer is yes.
 - **Decided 2026-12-22 (agent, recommended; owner may override):** the streaming merge in
-  `SubtitleTranslator._process_partial_translation` keeps assigning `batch.translated` directly. One
-  worker owns each batch, so a `SubtitleEditor` lock adds nothing. Not taken: a step to route it
-  through the editor.
+  `SubtitleTranslator._process_partial_translation` keeps assigning `batch.translated` directly. Only
+  a sequential run streams, and it merges on the translating thread, so a `SubtitleEditor` lock adds
+  nothing; two tests in `test_Streaming.py` hold both facts. Not taken: route it through the editor.
 
 ### E5: Code size
 
