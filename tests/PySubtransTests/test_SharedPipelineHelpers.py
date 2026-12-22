@@ -11,6 +11,8 @@ from PySubtrans.Helpers.TestCases import LoggedTestCase
 from PySubtrans.MKV.Config import TranslationMode
 from scripts import exsubs, pipeline_helpers, transubs, transubs_helpers
 from tests.PySubtransTests.test_CliPipeline import (
+    CaptureExsubsSettings,
+    CaptureTransubsSettings,
     FakeProject,
     _fake_translator,
     _pipeline_patches,
@@ -25,6 +27,7 @@ BASE_ENV: dict[str, str] = {
 SHARED_NAMES = (
     "FINNISH_FIXER_COMMAND",
     "IncompleteTranslationError",
+    "READABILITY_SETTINGS",
     "TranslationMetrics",
     "TranslationProgress",
     "_build_translated_output_path",
@@ -33,6 +36,7 @@ SHARED_NAMES = (
     "_fix_finnish_subtitles",
     "_normalise_translated_output",
     "_print_instruction_file",
+    "_resolve_temperature",
     "_set_aside_partial_output",
     "console",
 )
@@ -54,6 +58,71 @@ class TestOneCopyOfSharedHelpers(LoggedTestCase):
                 shared,
                 getattr(transubs_helpers, name, shared),
             )
+
+
+class TestSharedSettings(LoggedTestCase):
+    """Both scripts take the readability values and the temperature from one place."""
+
+    def test_both_scripts_pass_every_readability_setting(self):
+        for provider, mode in (
+            ("gemini", TranslationMode.GEMINI),
+            ("gpt", TranslationMode.CHATGPT),
+            ("claude", TranslationMode.CLAUDE),
+        ):
+            for script, settings in (
+                ("exsubs", CaptureExsubsSettings(mode)),
+                ("transubs", CaptureTransubsSettings(provider)),
+            ):
+                passed = {
+                    key: settings.get(key)
+                    for key in pipeline_helpers.READABILITY_SETTINGS
+                }
+                self.assertLoggedEqual(
+                    f"{script} {provider}",
+                    pipeline_helpers.READABILITY_SETTINGS,
+                    passed,
+                )
+
+    def test_prompt_budget_matches_the_fixer(self):
+        settings = pipeline_helpers.READABILITY_SETTINGS
+        self.assertLoggedEqual("line length", 42, settings["max_single_line_length"])
+        self.assertLoggedEqual("target cps", 15.0, settings["target_cps"])
+        self.assertLoggedEqual(
+            "fixer limits",
+            (settings["max_single_line_length"], settings["target_cps"]),
+            (
+                pipeline_helpers.FINNISH_FIXER_WIDTH_LIMIT,
+                pipeline_helpers.FINNISH_FIXER_TARGET_CPS,
+            ),
+        )
+
+    def test_temperature_precedence(self):
+        every = {
+            "LLM_TEMPERATURE": "0.7",
+            "GEMINI_TEMPERATURE": "0.4",
+            "OPENAI_TEMPERATURE": "0.2",
+        }
+        gemini, gpt, claude = (
+            TranslationMode.GEMINI,
+            TranslationMode.CHATGPT,
+            TranslationMode.CLAUDE,
+        )
+        for env, mode, model, expected in (
+            ({}, gemini, "gemini-helium", 1.0),
+            ({}, gemini, "models/Gemini-4-neon", 1.0),
+            ({}, gemini, "gemini-2.5-pro", 0.3),
+            ({}, gemini, None, 0.3),
+            ({}, gpt, "gpt-6-luna", 0.3),
+            (every, gemini, "gemini-helium", 0.4),
+            (every, gpt, "gpt-6-luna", 0.2),
+            (every, claude, "claude-haiku-5-5", 0.7),
+            ({"LLM_TEMPERATURE": "0"}, gemini, "gemini-helium", 0.0),
+            ({"GEMINI_TEMPERATURE": "warm"}, gemini, "gemini-helium", 1.0),
+            ({"LLM_TEMPERATURE": "warm"}, gpt, "gpt-6-luna", 0.3),
+        ):
+            with patch.dict(os.environ, {**BASE_ENV, **env}, clear=True):
+                actual = pipeline_helpers._resolve_temperature(mode, model)
+            self.assertLoggedEqual(f"{mode.value} {model} {env}", expected, actual)
 
 
 class TestScriptDefaultMode(LoggedTestCase):

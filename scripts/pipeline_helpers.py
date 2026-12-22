@@ -66,12 +66,47 @@ LANGUAGE_SUFFIX_PATTERN = regex.compile(
 # Gemini 3.x and later should be left at the default temperature (Gemini 4 ignores
 # temperature, and so does gemini-helium, whose name has no version number)
 GEMINI_3_MODEL_PATTERN = regex.compile(r"gemini-(?:[3-9]|helium)", regex.IGNORECASE)
+GEMINI_3_TEMPERATURE = 1.0
+DEFAULT_TEMPERATURE = 0.3
 
 # Readability limits handed to fix-finnish-subs, matching the translation prompt budget
 FINNISH_FIXER_WIDTH_LIMIT = 42
 FINNISH_FIXER_MAX_CPS = 17.0
 FINNISH_FIXER_TARGET_CPS = 15.0
 FINNISH_FIXER_COMMAND = "fix-finnish-subs"
+
+# The preprocessing, prompt-budget and validation settings both scripts pass to
+# init_options. CLAUDE.md ("Finnish Readability Pipeline") explains the contract.
+READABILITY_SETTINGS: dict[str, bool | int | float] = {
+    # The scripts call preprocess_subtitles themselves; postprocess_translation is the
+    # key SubtitleTranslator reads to run SubtitleProcessor over the translation.
+    "preprocess_subtitles": True,
+    "postprocess_translation": True,
+    # Never split a cue by duration before translation (the Options default splits at
+    # 4 s). It added ~30 lines per episode and handed the model sentence fragments,
+    # without fixing any timing: text and time are divided in the same proportion.
+    "max_line_duration": 0.0,
+    # Merge rapid-fire fragments of one sentence (text + timing atomically) before
+    # translation, so each numbered line has a budget the model can actually meet.
+    # Otherwise the model condenses across lines itself and desynchronises the timings.
+    "merge_continuation_duration": 1.5,
+    "merge_continuation_gap": 0.3,
+    # Reject batches where a translation blows its display-time budget - the signature
+    # of content shifted onto the wrong line number - and retry them.
+    "max_translation_cps": 25.0,
+    "break_long_lines": True,
+    "max_single_line_length": FINNISH_FIXER_WIDTH_LIMIT,
+    "min_single_line_length": 8,
+    "normalise_dialog_tags": True,
+    "break_dialog_on_one_line": True,
+    "whitespaces_to_newline": False,
+    # standard_filler_words is English-only, so it would not fire on the translation
+    "remove_filler_words": False,
+    # Give the model the duration and character budget for each line so it knows which
+    # lines must be condensed - it cannot compute CPS otherwise.
+    "include_line_timings": True,
+    "target_cps": FINNISH_FIXER_TARGET_CPS,
+}
 
 
 class IncompleteTranslationError(Exception):
@@ -477,6 +512,29 @@ def _normalise_model_name(model: str | None) -> str | None:
     if not model:
         return None
     return model.lower().split("/")[-1]
+
+
+def _resolve_temperature(mode: TranslationMode, model: str | None) -> float:
+    """The temperature for a run: GEMINI_TEMPERATURE or OPENAI_TEMPERATURE, then
+    LLM_TEMPERATURE, then the default for the model.
+
+    Gemini 3.x is documented to degrade (repetition loops) at reduced temperature, so it
+    keeps the model default; other providers benefit from a low temperature on a
+    format-critical task."""
+    value = os.getenv("LLM_TEMPERATURE")
+    if mode == TranslationMode.GEMINI:
+        value = os.getenv("GEMINI_TEMPERATURE") or value
+    elif mode == TranslationMode.CHATGPT:
+        value = os.getenv("OPENAI_TEMPERATURE") or value
+
+    if value:
+        try:
+            return float(value)
+        except ValueError:
+            pass
+    if GEMINI_3_MODEL_PATTERN.search(model or ""):
+        return GEMINI_3_TEMPERATURE
+    return DEFAULT_TEMPERATURE
 
 
 def _determine_gemini_rate_limit(model: str | None) -> float:
