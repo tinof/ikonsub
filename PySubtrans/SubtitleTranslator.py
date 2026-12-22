@@ -1259,8 +1259,8 @@ class SubtitleTranslator:
                     line for line in translated if line.number in line_numbers
                 ]
 
-            # Merge with existing translations (MergeTranslations is already imported at top)
-            # Todo: we should use a SubtitleEditor to merge changes
+            # Merge with existing translations. One worker owns the batch and this assigns
+            # a new list, so it needs no SubtitleEditor lock.
             batch.translated = MergeTranslations(batch.translated or [], translated)
 
             # Note: We don't set errors for partial translations to avoid false validation failures

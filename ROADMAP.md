@@ -59,6 +59,9 @@ same item stay startable. `/ship:roadmap-next` reads this list; remove an entry 
   or approve a scope and a budget for an agent run; `/ship:roadmap-batch` never starts them.
 - **Vertex is off for now (owner, 2026-12-02):** Gemini runs fail with `403 Spend cap breached` since
   2026-11-24. F8.6 and every other Gemini step on Vertex wait until the owner brings Vertex back.
+- **E4.2: should subtitles in other languages get timing fixes?** Options: leave timings as the source
+  has them; add minimum durations and overlap repair. Recommended: leave them, because no run has shown
+  a problem and changed timings can drift from the audio.
 - **E2.3: tag the first release (`0.1.0`).** It pushes a tag and adds `## Release` to `.claude/workflow.md`.
 
 ## Priorities
@@ -257,6 +260,14 @@ waits until a Gemini API key can run D3.2.
   `PySubtrans/SubtitleTranslator.py:1263` (merge through `SubtitleEditor`).
 - [E4.1][desk] Fix each TODO with a test, or delete it and add a roadmap step. Gate: `rg -i todo
   PySubtrans scripts` finds none without a step ID.
+- [E4.2][owner] Decide whether `SubtitleProcessor.PostprocessSubtitles` should enforce minimum cue
+  durations and repair overlapping cues. Only Finnish output gets timing fixes today, from
+  `fix-finnish-subs`; other languages keep the source timings. Gate: the decision is recorded here,
+  with a code step when the answer is yes.
+- **Decided 2026-12-22 (agent, recommended; owner may override):** the streaming merge in
+  `SubtitleTranslator._process_partial_translation` keeps assigning `batch.translated` directly. One
+  worker owns each batch, so a `SubtitleEditor` lock adds nothing. Not taken: a step to route it
+  through the editor.
 
 ### E5: Code size
 
