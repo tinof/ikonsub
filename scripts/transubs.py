@@ -7,7 +7,6 @@ import sys as sys  # re-exported: tests patch transubs.sys.argv
 import time
 from pathlib import Path
 
-import regex
 from dotenv import load_dotenv
 from rich.logging import RichHandler
 
@@ -47,6 +46,7 @@ from PySubtrans.UsageLedger import USAGE_FILE
 from scripts.pipeline_helpers import (
     FINNISH_FIXER_COMMAND,
     GEMINI_FLASH_MODEL_SUFFIX,
+    READABILITY_SETTINGS,
     IncompleteTranslationError,
     TranslationMetrics,
     TranslationProgress,
@@ -59,6 +59,7 @@ from scripts.pipeline_helpers import (
     _normalise_translated_output,
     _output_signature,
     _print_instruction_file,
+    _resolve_temperature,
     _set_aside_partial_output,
     _using_vertex,
     _vertex_location,
@@ -95,10 +96,6 @@ FLASH_MAX_BATCH_SIZE = 220
 # from ~9 minutes to ~2.
 GEMINI_PARALLEL_MAX_BATCH_SIZE = 150
 GEMINI_PARALLEL_WORKERS = 8
-
-# Gemini 3.x and later should be left at the default temperature (Gemini 4 ignores
-# temperature, and so does gemini-helium, whose name has no version number)
-GEMINI_3_MODEL_PATTERN = regex.compile(r"gemini-(?:[3-9]|helium)", regex.IGNORECASE)
 
 SUBTITLE_EXTENSIONS = {".srt", ".ass", ".ssa", ".vtt"}
 
@@ -252,22 +249,7 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
             if location:
                 settings_vertex["vertex_location"] = location
 
-    # Determine temperature
-    env_temp = os.getenv("LLM_TEMPERATURE")
-    if mode == TranslationMode.GEMINI:
-        env_temp = os.getenv("GEMINI_TEMPERATURE") or env_temp
-    elif mode == TranslationMode.CHATGPT:
-        env_temp = os.getenv("OPENAI_TEMPERATURE") or env_temp
-
-    # Gemini 3.x is documented to degrade (repetition loops) at reduced temperature, so it
-    # keeps the model default; other providers benefit from a low temperature on a
-    # format-critical task. Same policy as exsubs.
-    default_temperature = 1.0 if GEMINI_3_MODEL_PATTERN.search(model or "") else 0.3
-
-    try:
-        temperature = float(env_temp) if env_temp else default_temperature
-    except ValueError:
-        temperature = default_temperature
+    temperature = _resolve_temperature(mode, model)
 
     # Resolve effective language and instruction file via MKVConfig (same as exsubs)
     effective_language = target_language or MKVConfig().target_language
@@ -279,29 +261,7 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
         "provider": provider,
         "target_language": effective_language,
         "temperature": temperature,
-        "preprocess_subtitles": True,
-        # postprocess_translation is the key SubtitleTranslator reads
-        "postprocess_translation": True,
-        "break_long_lines": True,
-        "max_single_line_length": 42,
-        "min_single_line_length": 8,
-        "normalise_dialog_tags": True,
-        "break_dialog_on_one_line": True,
-        "whitespaces_to_newline": False,
-        "remove_filler_words": False,
-        "include_line_timings": True,
-        "target_cps": 15.0,
-        # Merge rapid-fire fragments of one sentence (text + timing atomically) before
-        # translation, so each numbered line has a budget the model can actually meet.
-        "merge_continuation_duration": 1.5,
-        "merge_continuation_gap": 0.3,
-        # Never split a cue by duration before translation (the Options default splits at
-        # 4 s). It added ~30 lines per episode and handed the model sentence fragments,
-        # without fixing any timing: text and time are divided in the same proportion.
-        "max_line_duration": 0.0,
-        # Reject batches where a translation blows its display-time budget - the signature
-        # of content shifted onto the wrong line number - and retry them.
-        "max_translation_cps": 25.0,
+        **READABILITY_SETTINGS,
         "model": model,
         "scene_threshold": scene_threshold,
         "min_batch_size": min_batch_size,

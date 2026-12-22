@@ -41,15 +41,17 @@ what it learned changes the plan, and `/ship:roadmap-next` confirms it instead o
 something changed. A **Checked** bullet (date, commit, `file:line`) on each examined item lets a later
 run re-check only what changed since that commit.
 
-### Next up (checked 2026-12-21 at main@04a12c5)
-<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=a9ad3aab7c94 -->
+### Next up (checked 2026-12-22 at main@fa336c8)
+<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=4241d125a132 -->
 
-1. **E5.4 Split `PySubtrans/SubtitleTranslator.py` into mixins.** Gate: `make check && make test`,
+1. **E1.4 Define the Gemini batch-size defaults once.** Gate: the settings test unchanged, and one
+   definition of each (`rg -c`). Why: the last copied values. Branch: `refactor/e1-4-batch-defaults`.
+2. **E5.4 Split `PySubtrans/SubtitleTranslator.py` into mixins.** Gate: `make check && make test`,
    behaviour unchanged, every file at most 800 lines. Why: 1281 lines, and it unblocks E5.10.
    Branch: `refactor/e5-4-translator-mixins`.
 
-**Reassess:** owner-decision (E4.1, PR #79): E4.2 is new and asks the owner whether subtitles in
-languages other than Finnish get timing fixes.
+**Reassess:** new-defect (E1.2, PR #80): E1.5 is new; an invalid provider temperature discards a valid
+`LLM_TEMPERATURE`.
 
 ### Waiting for the owner
 
@@ -115,7 +117,7 @@ waits until a Gemini API key can run D3.2.
 - `TranslationParser.MatchTranslations` clears every source line the reply leaves out
   (`PySubtrans/TranslationParser.py:259`). On a validation retry that answers only the fixed lines,
   `batch.translated` still holds the first pass, but `batch.untranslated` reads the cleared lines and
-  `_check_translation_complete` (`scripts/transubs.py:247`) fails the run.
+  `_check_translation_complete` (`scripts/pipeline_helpers.py:238`) fails the run.
 - [D7.2][owner][live] Rerun Digger (tt31450459) from the add-on with its `transubs` output kept. Gate:
   the run completes; whether it logs `kept the earlier translation` goes in the log. Needs: D7.1.
 
@@ -219,14 +221,18 @@ waits until a Gemini API key can run D3.2.
 
 ### E1: One copy of the exsubs/transubs pipeline code
 
-- **Status:** Partial; transubs now shares the pipeline helpers (E1.1, in the log). Open: one
-  definition of the Gemini pattern, temperature policy and Finnish values (E1.2), and the wording (E1.3).
-- `GEMINI_3_MODEL_PATTERN`, the temperature policy and the `merge_continuation_*` and
-  `max_translation_cps` values are defined in both scripts (`AGENTS.md`: "change both or neither").
-- [E1.2][desk] Define `GEMINI_3_MODEL_PATTERN`, the temperature policy and the Finnish pipeline values
-  once, in code only. Gate: the same settings test, and one definition of each (`rg -c`). Needs: E1.1.
+- **Status:** Partial; the helpers (E1.1), the Gemini pattern, the temperature policy and the
+  readability values (E1.2) are shared, both in the log. Open: the wording (E1.3), the batch-size
+  defaults (E1.4) and an ignored temperature fallback (E1.5).
 - [E1.3][desk] Update the `AGENTS.md` wording ("change both or neither") to name the single
   definition. Gate: `make check`, and the wording matches the code. Needs: E1.2.
+- [E1.4][desk] Define the Gemini, Flash and parallel batch-size defaults once: `scripts/transubs.py:86-97`
+  repeats `scripts/pipeline_helpers.py:40-60`. Gate: the settings each script passes to
+  `init_options` unchanged, and one definition of each (`rg -c`).
+- [E1.5][desk] Use a valid `LLM_TEMPERATURE` when `GEMINI_TEMPERATURE` or `OPENAI_TEMPERATURE` is not a
+  number; today `_resolve_temperature` (`scripts/pipeline_helpers.py:517`) drops both and takes the model
+  default. Found in the review of PR #80, older than it. Gate: a test per provider that fails before
+  the fix; `make check && make test`.
 
 ### E2: Versioning and a changelog
 
@@ -275,9 +281,9 @@ waits until a Gemini API key can run D3.2.
 - [E5.4][desk] Split `PySubtrans/SubtitleTranslator.py` (1281 lines, limit 800) by moving method
   groups into mixin classes in new modules, with a normal review (not a move step). Gate:
   `make check && make test`, behaviour unchanged, and every file at most 800 lines. Needs: E5.14.
-- [E5.5][desk] Split `translate_srt_file` (172 statements, `scripts/transubs.py:103`) by phase. Gate:
+- [E5.5][desk] Split `translate_srt_file` (176 statements, `scripts/transubs.py:103`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.3.
-- [E5.6][desk] Split `translate_subtitles` (132 statements, `scripts/exsubs.py:245`) by phase. Gate:
+- [E5.6][desk] Split `translate_subtitles` (123 statements, `scripts/exsubs.py:247`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.2.
 - [E5.10][desk][batch] Split `SubtitleTranslator._translate_parallel` (55 statements,
   `PySubtrans/SubtitleTranslator.py:248`) by phase. Gate: `make check && make test`, behaviour

@@ -44,8 +44,8 @@ from PySubtrans.SubtitleProject import SubtitleProject
 from PySubtrans.TranslationResume import TranslationResume
 from scripts.exsubs_cli import build_parser
 from scripts.pipeline_helpers import (
-    GEMINI_3_MODEL_PATTERN,
     GEMINI_MAX_CONTEXT_SUMMARIES,
+    READABILITY_SETTINGS,
     IncompleteTranslationError,
     TranslationMetrics,
     TranslationProgress,
@@ -58,6 +58,7 @@ from scripts.pipeline_helpers import (
     _output_signature,
     _print_instruction_file,
     _resolve_batch_sizes,
+    _resolve_temperature,
     _set_aside_partial_output,
     _using_vertex,
     _vertex_location,
@@ -333,56 +334,18 @@ def translate_subtitles(  # noqa: PLR0915 -- E5.6
                 rate_limit = None
         settings_vertex = {}
 
-    # Determine temperature
-    env_temp = os.getenv("LLM_TEMPERATURE")
-    if mode == TranslationMode.GEMINI:
-        env_temp = os.getenv("GEMINI_TEMPERATURE") or env_temp
-    elif mode == TranslationMode.CHATGPT:
-        env_temp = os.getenv("OPENAI_TEMPERATURE") or env_temp
-
-    # Gemini 3.x is documented to degrade (repetition loops) at reduced temperature, so it keeps
-    # the model default; other providers benefit from a low temperature on a format-critical task.
-    default_temperature = 1.0 if GEMINI_3_MODEL_PATTERN.search(model or "") else 0.3
-
-    try:
-        temperature = float(env_temp) if env_temp else default_temperature
-    except ValueError:
-        temperature = default_temperature
+    temperature = _resolve_temperature(mode, model)
 
     # Create PySubtrans options
     settings = {
         "provider": provider,
         "target_language": config.target_language,
         "temperature": temperature,
-        # Preprocessing is invoked explicitly below; postprocess_translation is read by
-        # SubtitleTranslator to enable the SubtitleProcessor pass over the translation.
-        "preprocess_subtitles": True,
-        "postprocess_translation": True,
+        **READABILITY_SETTINGS,
         # Source cues are already well formed, so preprocessing does per-line cleanup plus
-        # continuation merging only: blind short-line merging and duration-splitting would
-        # change cue structure unsafely, and splitting re-creates short display times.
+        # continuation merging only: blind short-line merging would change cue structure
+        # unsafely.
         "merge_line_duration": 0.0,
-        "max_line_duration": 0.0,
-        # Rapid-fire fragments of one sentence are merged (text + timing atomically) before
-        # translation, so each numbered line has a budget the model can actually meet.
-        # Otherwise the model condenses across lines itself and desynchronises the timings.
-        "merge_continuation_duration": 1.5,
-        "merge_continuation_gap": 0.3,
-        # Reject batches where a translation blows its display-time budget - the signature
-        # of content shifted onto the wrong line number - and retry them.
-        "max_translation_cps": 25.0,
-        "break_long_lines": True,
-        "max_single_line_length": 42,
-        "min_single_line_length": 8,
-        "normalise_dialog_tags": True,
-        "break_dialog_on_one_line": True,
-        "whitespaces_to_newline": False,
-        # standard_filler_words is English-only, so it would not fire on the translation
-        "remove_filler_words": False,
-        # Give the model the duration and character budget for each line so it knows which
-        # lines must be condensed - it cannot compute CPS otherwise.
-        "include_line_timings": True,
-        "target_cps": 15.0,
         "model": model,
         "scene_threshold": scene_threshold,
         "min_batch_size": min_batch_size,
