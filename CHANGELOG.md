@@ -23,3 +23,7 @@ Notable changes to ikonsub, in the [Keep a Changelog](https://keepachangelog.com
   - Anthropic picks the other model and re-runs the batch within the same request. It never retries a refusal in the `general_harms` or `reasoning_extraction` category, so such a batch still fails. `CLAUDE_FALLBACKS=False` turns this off.
   - The client's settings summary now lists both models with adaptive thinking.
   - Fast mode (`CLAUDE_SPEED=fast`) still works only on `claude-opus-5-5`.
+
+### Developer and internal
+
+- **Clearing a line's translation through the library now removes the translated line too.** Before, `SubtitleEditor.UpdateLine` with `{"translation": None}` left the old translated line in its batch. The command-line tools do not call this method.
