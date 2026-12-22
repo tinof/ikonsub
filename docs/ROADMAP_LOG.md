@@ -3,6 +3,19 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-22: E1.2 Define the shared pipeline values once (PR #80)
+
+- [E1.2][desk] Define `GEMINI_3_MODEL_PATTERN`, the temperature policy and the Finnish pipeline values
+  once, in code only. Gate: the same settings test, and one definition of each (`rg -c`). Needs: E1.1.
+- Resolution: `scripts/pipeline_helpers.py` holds the pattern, `_resolve_temperature` and
+  `READABILITY_SETTINGS`; `exsubs` and `transubs` import them. The line length and target reading speed
+  in the prompt settings now come from the `FINNISH_FIXER_*` constants. `merge_line_duration` stays in
+  `exsubs` only, because `transubs` never set it.
+- Evidence: the settings both scripts pass to `init_options`, captured before and after for 11
+  environments and 3 providers (66 sets), are identical; `rg -c` finds one definition of each value.
+  3 new tests in `test_SharedPipelineHelpers.py`; `make check && make test` 724 passed. Cold review
+  Codex: LGTM. CodeRabbit raised one P1, deferred to E1.5: the same test fails on `main` at fa336c8.
+
 ## 2026-12-22: E4.1 Fix or ticket the orphan TODOs (PR #79)
 
 - [E4.1][desk] Fix each TODO with a test, or delete it and add a roadmap step. Gate: `rg -i todo
