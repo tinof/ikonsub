@@ -41,15 +41,17 @@ what it learned changes the plan, and `/ship:roadmap-next` confirms it instead o
 something changed. A **Checked** bullet (date, commit, `file:line`) on each examined item lets a later
 run re-check only what changed since that commit.
 
-### Next up (checked 2026-12-21 at main@04a12c5)
-<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=a9ad3aab7c94 -->
+### Next up (checked 2026-12-22 at main@fa336c8)
+<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=f4ad6adfbee2 -->
 
-1. **E5.4 Split `PySubtrans/SubtitleTranslator.py` into mixins.** Gate: `make check && make test`,
+1. **E1.2 Define the Gemini pattern, temperature policy and Finnish values once.** Gate: the same
+   settings test, and one definition of each (`rg -c`). Why: first startable row; it unblocks E1.3 and
+   shortens the two functions E5.5 and E5.6 split. Branch: `refactor/e1-2-pipeline-values`.
+2. **E1.4 Define the Gemini batch-size defaults once.** Gate: the settings test unchanged, and one
+   definition of each (`rg -c`). Why: the last copied values. Branch: `refactor/e1-4-batch-defaults`.
+3. **E5.4 Split `PySubtrans/SubtitleTranslator.py` into mixins.** Gate: `make check && make test`,
    behaviour unchanged, every file at most 800 lines. Why: 1281 lines, and it unblocks E5.10.
    Branch: `refactor/e5-4-translator-mixins`.
-
-**Reassess:** owner-decision (E4.1, PR #79): E4.2 is new and asks the owner whether subtitles in
-languages other than Finnish get timing fixes.
 
 ### Waiting for the owner
 
@@ -115,7 +117,7 @@ waits until a Gemini API key can run D3.2.
 - `TranslationParser.MatchTranslations` clears every source line the reply leaves out
   (`PySubtrans/TranslationParser.py:259`). On a validation retry that answers only the fixed lines,
   `batch.translated` still holds the first pass, but `batch.untranslated` reads the cleared lines and
-  `_check_translation_complete` (`scripts/transubs.py:247`) fails the run.
+  `_check_translation_complete` (`scripts/pipeline_helpers.py:203`) fails the run.
 - [D7.2][owner][live] Rerun Digger (tt31450459) from the add-on with its `transubs` output kept. Gate:
   the run completes; whether it logs `kept the earlier translation` goes in the log. Needs: D7.1.
 
@@ -227,6 +229,9 @@ waits until a Gemini API key can run D3.2.
   once, in code only. Gate: the same settings test, and one definition of each (`rg -c`). Needs: E1.1.
 - [E1.3][desk] Update the `AGENTS.md` wording ("change both or neither") to name the single
   definition. Gate: `make check`, and the wording matches the code. Needs: E1.2.
+- [E1.4][desk] Define the Gemini, Flash and parallel batch-size defaults once: `scripts/transubs.py:85-96`
+  repeats `scripts/pipeline_helpers.py:40-60`. Gate: the settings each script passes to
+  `init_options` unchanged, and one definition of each (`rg -c`).
 
 ### E2: Versioning and a changelog
 
