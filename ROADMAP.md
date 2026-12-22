@@ -42,13 +42,14 @@ something changed. A **Checked** bullet (date, commit, `file:line`) on each exam
 run re-check only what changed since that commit.
 
 ### Next up (checked 2026-12-21 at main@04a12c5)
-<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=fe2f2f9fa1a4 -->
+<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=a9ad3aab7c94 -->
 
-1. **E4.1 Fix or ticket the orphan TODOs.** Gate: `rg -i todo PySubtrans scripts` finds none without
-   a step ID. Why: next row of priority 3. Branch: `chore/e4-1-orphan-todos`.
-2. **E5.4 Split `PySubtrans/SubtitleTranslator.py` into mixins.** Gate: `make check && make test`,
+1. **E5.4 Split `PySubtrans/SubtitleTranslator.py` into mixins.** Gate: `make check && make test`,
    behaviour unchanged, every file at most 800 lines. Why: 1281 lines, and it unblocks E5.10.
    Branch: `refactor/e5-4-translator-mixins`.
+
+**Reassess:** owner-decision (E4.1, PR #79): E4.2 is new and asks the owner whether subtitles in
+languages other than Finnish get timing fixes.
 
 ### Waiting for the owner
 
@@ -254,20 +255,12 @@ waits until a Gemini API key can run D3.2.
 
 ### E4: Orphan TODOs
 
-- **Status:** Open; four TODO comments without a roadmap step.
-- `PySubtrans/SubtitleProcessor.py:183-184` (minimum durations, overlapping times),
-  `PySubtrans/SubtitleEditor.py:126` (untranslated line after an edit),
-  `PySubtrans/SubtitleTranslator.py:1263` (merge through `SubtitleEditor`).
-- [E4.1][desk] Fix each TODO with a test, or delete it and add a roadmap step. Gate: `rg -i todo
-  PySubtrans scripts` finds none without a step ID.
+- **Status:** Partial; the four TODO comments are settled (E4.1, in the log). Open: whether subtitles
+  in other languages get timing fixes (E4.2).
 - [E4.2][owner] Decide whether `SubtitleProcessor.PostprocessSubtitles` should enforce minimum cue
   durations and repair overlapping cues. Only Finnish output gets timing fixes today, from
   `fix-finnish-subs`; other languages keep the source timings. Gate: the decision is recorded here,
   with a code step when the answer is yes.
-- **Decided 2026-12-22 (agent, recommended; owner may override):** the streaming merge in
-  `SubtitleTranslator._process_partial_translation` keeps assigning `batch.translated` directly. Only
-  a sequential run streams, and it merges on the translating thread, so a `SubtitleEditor` lock adds
-  nothing; two tests in `test_Streaming.py` hold both facts. Not taken: route it through the editor.
 
 ### E5: Code size
 
