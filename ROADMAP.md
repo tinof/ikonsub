@@ -42,11 +42,9 @@ something changed. A **Checked** bullet (date, commit, `file:line`) on each exam
 run re-check only what changed since that commit.
 
 ### Next up (checked 2026-12-31 at main@d251897)
-<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=1d751d0abb34 -->
+<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=126d075b0eb6 -->
 
-1. **E1.4 Define the Gemini batch-size defaults once.** Gate: the settings test unchanged, and one
-   definition of each (`rg -c`). Why: the last copied values. Branch: `refactor/e1-4-batch-defaults`.
-2. **E1.5 Use a valid `LLM_TEMPERATURE` when the provider's value is not a number.** Gate: a test per
+1. **E1.5 Use a valid `LLM_TEMPERATURE` when the provider's value is not a number.** Gate: a test per
    provider that fails before the fix. Why: a typo silently drops a valid setting.
    Branch: `fix/e1-5-temperature-fallback`.
 
@@ -114,7 +112,7 @@ waits until a Gemini API key can run D3.2.
 - `TranslationParser.MatchTranslations` clears every source line the reply leaves out
   (`PySubtrans/TranslationParser.py:259`). On a validation retry that answers only the fixed lines,
   `batch.translated` still holds the first pass, but `batch.untranslated` reads the cleared lines and
-  `_check_translation_complete` (`scripts/pipeline_helpers.py:238`) fails the run.
+  `_check_translation_complete` (`scripts/pipeline_helpers.py:240`) fails the run.
 - [D7.2][owner][live] Rerun Digger (tt31450459) from the add-on with its `transubs` output kept. Gate:
   the run completes; whether it logs `kept the earlier translation` goes in the log. Needs: D7.1.
 
@@ -219,13 +217,10 @@ waits until a Gemini API key can run D3.2.
 ### E1: One copy of the exsubs/transubs pipeline code
 
 - **Status:** Partial; the helpers (E1.1), the Gemini pattern, the temperature policy and the
-  readability values (E1.2) are shared and the guide says so (E1.3), all in the log. Open: the
-  batch-size defaults (E1.4) and an ignored temperature fallback (E1.5).
-- [E1.4][desk] Define the Gemini, Flash and parallel batch-size defaults once: `scripts/transubs.py:86-97`
-  repeats `scripts/pipeline_helpers.py:40-60`. Gate: the settings each script passes to
-  `init_options` unchanged, and one definition of each (`rg -c`).
+  readability values (E1.2) and the batch-size defaults (E1.4) are shared and the guide says so
+  (E1.3), all in the log. Open: an ignored temperature fallback (E1.5).
 - [E1.5][desk] Use a valid `LLM_TEMPERATURE` when `GEMINI_TEMPERATURE` or `OPENAI_TEMPERATURE` is not a
-  number; today `_resolve_temperature` (`scripts/pipeline_helpers.py:517`) drops both and takes the model
+  number; today `_resolve_temperature` (`scripts/pipeline_helpers.py:519`) drops both and takes the model
   default. Found in the review of PR #80, older than it. Gate: a test per provider that fails before
   the fix; `make check && make test`.
 
@@ -276,7 +271,9 @@ waits until a Gemini API key can run D3.2.
 - [E5.4][desk] Split `PySubtrans/SubtitleTranslator.py` (1281 lines, limit 800) by moving method
   groups into mixin classes in new modules, with a normal review (not a move step). Gate:
   `make check && make test`, behaviour unchanged, and every file at most 800 lines. Needs: E5.14.
-- [E5.5][desk] Split `translate_srt_file` (176 statements, `scripts/transubs.py:103`) by phase. Gate:
+- [E5.5][desk] Split `translate_srt_file` (176 statements, `scripts/transubs.py:102`) by phase. Its
+  batch-size rules differ from `_resolve_batch_sizes` for parallel runs outside large-context mode
+  (Gemini 180 or 220 lines and OpenAI 100, not 150), so calling that helper changes behaviour. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.3.
 - [E5.6][desk] Split `translate_subtitles` (123 statements, `scripts/exsubs.py:247`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.2.

@@ -45,7 +45,18 @@ from PySubtrans.TranslationResume import TranslationResume
 from PySubtrans.UsageLedger import USAGE_FILE
 from scripts.pipeline_helpers import (
     FINNISH_FIXER_COMMAND,
+    FLASH_MAX_BATCH_SIZE,
+    FLASH_MIN_BATCH_SIZE,
+    FLASH_SCENE_THRESHOLD,
     GEMINI_FLASH_MODEL_SUFFIX,
+    GEMINI_MAX_BATCH_SIZE,
+    GEMINI_MAX_CONTEXT_SUMMARIES,
+    GEMINI_MIN_BATCH_SIZE,
+    GEMINI_SCENE_THRESHOLD,
+    LARGE_CONTEXT_MAX_BATCH_SIZE,
+    LARGE_CONTEXT_MIN_BATCH_SIZE,
+    LARGE_CONTEXT_SCENE_THRESHOLD,
+    PARALLEL_MAX_BATCH_SIZE,
     READABILITY_SETTINGS,
     IncompleteTranslationError,
     TranslationMetrics,
@@ -83,18 +94,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger("transubs")
 
-GEMINI_SCENE_THRESHOLD = 240.0
-GEMINI_MIN_BATCH_SIZE = 80
-GEMINI_MAX_BATCH_SIZE = 180
-GEMINI_MAX_CONTEXT_SUMMARIES = 6
-FLASH_SCENE_THRESHOLD = 300.0
-FLASH_MIN_BATCH_SIZE = 100
-FLASH_MAX_BATCH_SIZE = 220
-# Gemini batches are sent concurrently by default. A blind A/B on four episodes
-# (gemini-4-argon, 2026-10-23) scored 150-line parallel batches level with one sequential
-# run of 600-line batches and 300-line parallel batches lower; 60-minute episodes went
-# from ~9 minutes to ~2.
-GEMINI_PARALLEL_MAX_BATCH_SIZE = 150
 GEMINI_PARALLEL_WORKERS = 8
 
 SUBTITLE_EXTENSIONS = {".srt", ".ass", ".ssa", ".vtt"}
@@ -179,13 +178,15 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
         else:
             # If large context mode is on, let SubtitleBatcher handle defaults (or use env overrides)
             if not os.getenv("SCENE_THRESHOLD"):
-                scene_threshold = 300.0
+                scene_threshold = LARGE_CONTEXT_SCENE_THRESHOLD
             if not os.getenv("MAX_BATCH_SIZE"):
                 max_batch_size = (
-                    GEMINI_PARALLEL_MAX_BATCH_SIZE if _parallel_batches(mode) else 600
+                    PARALLEL_MAX_BATCH_SIZE
+                    if _parallel_batches(mode)
+                    else LARGE_CONTEXT_MAX_BATCH_SIZE
                 )
             if not os.getenv("MIN_BATCH_SIZE"):
-                min_batch_size = 1
+                min_batch_size = LARGE_CONTEXT_MIN_BATCH_SIZE
 
         max_context_summaries = int(
             os.getenv("MAX_CONTEXT_SUMMARIES") or GEMINI_MAX_CONTEXT_SUMMARIES
