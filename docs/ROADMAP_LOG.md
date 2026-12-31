@@ -3,6 +3,28 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-31: E1.5 Remove the temperature setting (PR #85)
+
+- [E1.5][desk] Remove `LLM_TEMPERATURE`, `GEMINI_TEMPERATURE` and `OPENAI_TEMPERATURE`, and send no
+  temperature to Gemini. A value that is not a number ends the run today, because the Gemini and OpenAI
+  providers parse it unguarded. Gate: a test per provider that fails before the change, no temperature in
+  a Gemini request, and `make check && make test`.
+- Resolution: `scripts/pipeline_helpers.py` no longer holds `_resolve_temperature` or its constants, the
+  Gemini and OpenAI providers read no temperature variable, and `GeminiClient` sends no temperature to
+  any target. The generic `temperature` setting stays for `ChatGPTClient`. E1.2's pattern
+  `GEMINI_3_MODEL_PATTERN` is gone too, because only the temperature policy used it.
+- Evidence: three new tests in `test_SharedPipelineHelpers.py` and `test_GeminiClientRetry.py` fail on
+  b2b80ea: one on the mistyped value (`ValueError`, for Gemini and OpenAI) and two on a temperature
+  that is still sent. `make check` and `make test`: 723 passed. Cold review CodeRabbit and Codex: LGTM.
+
+### E1: One copy of the exsubs/transubs pipeline code (moved from the roadmap)
+
+- **Status:** Done; the helpers (E1.1), the readability values (E1.2) and the batch-size defaults (E1.4)
+  are shared and the guide says so (E1.3). The temperature setting is removed (E1.5).
+- **Decided 2026-12-31 (owner):** remove the setting. Not taken: use a valid `LLM_TEMPERATURE` when the
+  provider's value is not a number, because Claude rejects a temperature, Gemini 3.5 and later ignore it
+  and GPT reasoning models do not accept it.
+
 ## 2026-12-31: E1.4 Define the Gemini batch-size defaults once (PR #84)
 
 - [E1.4][desk] Define the Gemini, Flash and parallel batch-size defaults once: `scripts/transubs.py:86-97`
