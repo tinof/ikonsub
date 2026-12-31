@@ -41,17 +41,14 @@ what it learned changes the plan, and `/ship:roadmap-next` confirms it instead o
 something changed. A **Checked** bullet (date, commit, `file:line`) on each examined item lets a later
 run re-check only what changed since that commit.
 
-### Next up (checked 2026-12-22 at main@fa336c8)
-<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=4241d125a132 -->
+### Next up (checked 2026-12-31 at main@d251897)
+<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=1d751d0abb34 -->
 
 1. **E1.4 Define the Gemini batch-size defaults once.** Gate: the settings test unchanged, and one
    definition of each (`rg -c`). Why: the last copied values. Branch: `refactor/e1-4-batch-defaults`.
-2. **E5.4 Split `PySubtrans/SubtitleTranslator.py` into mixins.** Gate: `make check && make test`,
-   behaviour unchanged, every file at most 800 lines. Why: 1281 lines, and it unblocks E5.10.
-   Branch: `refactor/e5-4-translator-mixins`.
-
-**Reassess:** new-defect (E1.2, PR #80): E1.5 is new; an invalid provider temperature discards a valid
-`LLM_TEMPERATURE`.
+2. **E1.5 Use a valid `LLM_TEMPERATURE` when the provider's value is not a number.** Gate: a test per
+   provider that fails before the fix. Why: a typo silently drops a valid setting.
+   Branch: `fix/e1-5-temperature-fallback`.
 
 ### Waiting for the owner
 
@@ -222,10 +219,8 @@ waits until a Gemini API key can run D3.2.
 ### E1: One copy of the exsubs/transubs pipeline code
 
 - **Status:** Partial; the helpers (E1.1), the Gemini pattern, the temperature policy and the
-  readability values (E1.2) are shared, both in the log. Open: the wording (E1.3), the batch-size
-  defaults (E1.4) and an ignored temperature fallback (E1.5).
-- [E1.3][desk] Update the `AGENTS.md` wording ("change both or neither") to name the single
-  definition. Gate: `make check`, and the wording matches the code. Needs: E1.2.
+  readability values (E1.2) are shared and the guide says so (E1.3), all in the log. Open: the
+  batch-size defaults (E1.4) and an ignored temperature fallback (E1.5).
 - [E1.4][desk] Define the Gemini, Flash and parallel batch-size defaults once: `scripts/transubs.py:86-97`
   repeats `scripts/pipeline_helpers.py:40-60`. Gate: the settings each script passes to
   `init_options` unchanged, and one definition of each (`rg -c`).

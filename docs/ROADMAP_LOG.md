@@ -3,6 +3,16 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-31: E1.3 Name the single definition in the agent guide (PR #83)
+
+- [E1.3][desk] Update the `AGENTS.md` wording ("change both or neither") to name the single
+  definition. Gate: `make check`, and the wording matches the code. Needs: E1.2.
+- Resolution: `CLAUDE.md` (`AGENTS.md` is a symlink to it) names `scripts/pipeline_helpers.py` as the
+  one place for `GEMINI_3_MODEL_PATTERN`, `_resolve_temperature` and `READABILITY_SETTINGS`, and no
+  longer says that both scripts carry the values. No rule or value changed.
+- Evidence: `rg -c` finds one definition of each; `make check && make test` 724 passed. Cold review
+  CodeRabbit and Codex: LGTM.
+
 ## 2026-12-22: E1.2 Define the shared pipeline values once (PR #80)
 
 - [E1.2][desk] Define `GEMINI_3_MODEL_PATTERN`, the temperature policy and the Finnish pipeline values
