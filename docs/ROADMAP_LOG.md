@@ -3,6 +3,19 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2026-12-31: E1.4 Define the Gemini batch-size defaults once (PR #84)
+
+- [E1.4][desk] Define the Gemini, Flash and parallel batch-size defaults once: `scripts/transubs.py:86-97`
+  repeats `scripts/pipeline_helpers.py:40-60`. Gate: the settings each script passes to
+  `init_options` unchanged, and one definition of each (`rg -c`).
+- Resolution: `scripts/pipeline_helpers.py` holds the Gemini, Flash, large-context and parallel
+  defaults; `transubs` imports them. The rules that choose between them stay separate, because the
+  scripts differ for parallel runs outside large-context mode (noted in E5.5).
+- Evidence: the settings both scripts pass to `init_options`, captured before and after for 1,080
+  combinations of script, model and environment, are identical; `rg -c` finds one definition of each.
+  1 new test in `test_CliPipeline.py`; `make check` and `make test`, run as parallel parts, 725 passed.
+  Cold review CodeRabbit and Codex: LGTM.
+
 ## 2026-12-31: E1.3 Name the single definition in the agent guide (PR #83)
 
 - [E1.3][desk] Update the `AGENTS.md` wording ("change both or neither") to name the single
