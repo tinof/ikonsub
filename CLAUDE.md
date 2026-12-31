@@ -153,6 +153,9 @@ these contracts intact:
   explains the annotation, the 2-line/42-char limits, and dialogue-dash
   inference), and the `fix-finnish-subs` flags (`FINNISH_FIXER_*` in `scripts/pipeline_helpers.py`)
   (`--width-limit 42 --max-cps 17 --cps-target 15`).
+- **The shared readability values live once**, in `READABILITY_SETTINGS`
+  (`scripts/pipeline_helpers.py`), which both scripts pass to `init_options`.
+  Change them there, never in one script.
 - **Line correspondence is a hard invariant.** In fast-paced scenes the model
   used to condense across lines and silently shift content onto earlier cue
   numbers, desyncing text from audio by up to ~35 s. Three guards keep it
@@ -160,9 +163,9 @@ these contracts intact:
   explicit `[MERGE N+M]` (handled by `TranslationParser.MatchTranslations`,
   which extends the cue's end time) and forbids moving content between
   numbers; (2) `merge_continuation_duration`/`merge_continuation_gap`
-  (1.5/0.3 in both scripts) pre-merge rapid-fire continuation fragments —
-  text and timing atomically — in `SubtitleProcessor` before the model sees
-  them; (3) `max_translation_cps` (25.0 in both scripts) makes
+  (1.5/0.3 in `READABILITY_SETTINGS`) pre-merge rapid-fire continuation
+  fragments — text and timing atomically — in `SubtitleProcessor` before the model sees
+  them; (3) `max_translation_cps` (25.0 in `READABILITY_SETTINGS`) makes
   `SubtitleValidator` raise `ReadingSpeedError` so over-budget lines (the
   drift signature) trigger a batch retry. Lines of ≤16 raw chars are exempt,
   matching the prompt annotation's budget floor. The check runs in
@@ -191,8 +194,9 @@ these contracts intact:
   scripts set to `low` through `gemini_thinking_level()`
   (`GEMINI_THINKING_LEVEL` wins). `GeminiClient` resolves thinking per fallback
   target: both reject `thinking_budget` with HTTP 400, and the numbered
-  Gemini 4 models also reject `minimal`. `GEMINI_3_MODEL_PATTERN`
-  in `scripts/pipeline_helpers.py` and `scripts/transubs.py` — change both or neither. Claude takes no temperature (API
+  Gemini 4 models also reject `minimal`. `GEMINI_3_MODEL_PATTERN` is
+  defined once, in `scripts/pipeline_helpers.py`, where `_resolve_temperature`
+  applies it for both scripts; do not add a copy. Claude takes no temperature (API
   version 2026-10-21 rejects it); its quality/cost knob is `CLAUDE_EFFORT`
   (default `medium`, pinned for the run because changing it breaks the prompt
   cache). The Claude system prompt carries the only cache breakpoint: keep
