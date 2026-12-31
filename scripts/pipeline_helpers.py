@@ -55,8 +55,10 @@ LARGE_CONTEXT_SCENE_THRESHOLD = 300.0
 LARGE_CONTEXT_MIN_BATCH_SIZE = 1
 LARGE_CONTEXT_MAX_BATCH_SIZE = 600
 
-# Parallel batches default to 150 lines: in the 2026-10-23 A/B (transubs) 150-line parallel
-# batches scored level with sequential 600-line batches.
+# Parallel batches default to 150 lines. A blind A/B on four episodes (transubs,
+# gemini-4-argon, 2026-10-23) scored 150-line parallel batches level with one sequential
+# run of 600-line batches and 300-line parallel batches lower; 60-minute episodes went
+# from ~9 minutes to ~2.
 PARALLEL_MAX_BATCH_SIZE = 150
 
 LANGUAGE_SUFFIX_PATTERN = regex.compile(

@@ -243,6 +243,25 @@ class TestFinnishPipelineSettings(LoggedTestCase):
         self.assertLoggedFalse("api key runs sequential", api_key["parallel_batches"])
         self.assertLoggedEqual("api key max batch", 600, api_key["max_batch_size"])
 
+    def test_both_scripts_use_the_same_gemini_batch_defaults(self):
+        small = {**NO_VERTEX, **SMALL_BATCHES}
+        for label, env, expected in (
+            ("large context", NO_VERTEX, (300.0, 1, 600, 6)),
+            ("flash", {**small, **FLASH_MODEL}, (300.0, 100, 220, 6)),
+            ("standard", {**small, "GEMINI_MODEL": "gemini-pro"}, (240.0, 80, 180, 6)),
+        ):
+            for script, settings in (
+                ("exsubs", CaptureExsubsSettings(TranslationMode.GEMINI, env)),
+                ("transubs", CaptureTransubsSettings("gemini", env)),
+            ):
+                actual = (
+                    settings["scene_threshold"],
+                    settings["min_batch_size"],
+                    settings["max_batch_size"],
+                    settings["max_context_summaries"],
+                )
+                self.assertLoggedEqual(f"{script} {label}", expected, actual)
+
 
 class TestClaudeParallelDefaults(LoggedTestCase):
     """Claude runs parallel batches by default (F8.1), with its own measured sizes."""
