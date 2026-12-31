@@ -189,7 +189,7 @@ these contracts intact:
 - **No temperature.** The scripts set none and `GeminiClient` sends none: Gemini
   3.5 and later ignore it, Claude (API version 2026-10-21) rejects it, and GPT
   reasoning models do not accept it. Only `ChatGPTClient` (non-reasoning GPT
-  models such as gpt-4) still sends the generic `--temperature` value. The default Gemini model is
+  models such as gpt-4) still sends the `temperature` setting (default 0). The default Gemini model is
   `gemini-helium` (`GEMINI_DEFAULT_MODEL` in `PySubtrans/MKV/Config.py`). Its
   name has no version number, so each Gemini pattern names `helium` itself.
   The knob of Gemini 4 and Helium is thinking, which the scripts set to `low`
