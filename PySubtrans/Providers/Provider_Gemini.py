@@ -84,9 +84,6 @@ else:
                             else thinking_budget,
                             "thinking_level": settings.get_str("thinking_level")
                             or os.getenv("GEMINI_THINKING_LEVEL"),
-                            "temperature": settings.get_float(
-                                "temperature", env_float("GEMINI_TEMPERATURE", 0.0)
-                            ),
                             "rate_limit": settings.get_float(
                                 "rate_limit", env_float("GEMINI_RATE_LIMIT", 60.0)
                             ),

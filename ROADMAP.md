@@ -42,11 +42,10 @@ something changed. A **Checked** bullet (date, commit, `file:line`) on each exam
 run re-check only what changed since that commit.
 
 ### Next up (checked 2026-12-31 at main@d251897)
-<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=126d075b0eb6 -->
+<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=5fc0f2fc9bad -->
 
-1. **E1.5 Use a valid `LLM_TEMPERATURE` when the provider's value is not a number.** Gate: a test per
-   provider that fails before the fix. Why: a typo silently drops a valid setting.
-   Branch: `fix/e1-5-temperature-fallback`.
+**Reassess:** owner-decision (E1.5, PR #85): the owner replaced the step with removing the temperature
+setting. E1 is finished, so nothing is queued here; `/ship:roadmap-next` ranks afresh.
 
 ### Waiting for the owner
 
@@ -76,7 +75,7 @@ default per provider and one boolean parser shipped (in the log).
 2. **Quality baseline** (E3). A repeatable before/after comparison on named reference episodes.
    Outcome: Any prompt or batching change is judged in one command against the same reference
    episodes. Gate: `tools/` compares a new translation with the baseline in one command.
-3. **Maintainability** (E1, E5, E4). One copy of the shared pipeline code, files and functions within
+3. **Maintainability** (E5, E4). One copy of the shared pipeline code, files and functions within
    the size limits, no orphan TODOs. Outcome: The pipeline code exists once, files and functions fit
    the size limits, and no unexplained TODO remains. Gate: `make check` with PLR0915 on and no markers left.
 4. **Translation quality** (F1, F2, F3, F9). Structured output, a global glossary and smarter batching,
@@ -112,7 +111,7 @@ waits until a Gemini API key can run D3.2.
 - `TranslationParser.MatchTranslations` clears every source line the reply leaves out
   (`PySubtrans/TranslationParser.py:259`). On a validation retry that answers only the fixed lines,
   `batch.translated` still holds the first pass, but `batch.untranslated` reads the cleared lines and
-  `_check_translation_complete` (`scripts/pipeline_helpers.py:240`) fails the run.
+  `_check_translation_complete` (`scripts/pipeline_helpers.py:234`) fails the run.
 - [D7.2][owner][live] Rerun Digger (tt31450459) from the add-on with its `transubs` output kept. Gate:
   the run completes; whether it logs `kept the earlier translation` goes in the log. Needs: D7.1.
 
@@ -214,16 +213,6 @@ waits until a Gemini API key can run D3.2.
 
 ## Engineering backlog
 
-### E1: One copy of the exsubs/transubs pipeline code
-
-- **Status:** Partial; the helpers (E1.1), the Gemini pattern, the temperature policy and the
-  readability values (E1.2) and the batch-size defaults (E1.4) are shared and the guide says so
-  (E1.3), all in the log. Open: an ignored temperature fallback (E1.5).
-- [E1.5][desk] Use a valid `LLM_TEMPERATURE` when `GEMINI_TEMPERATURE` or `OPENAI_TEMPERATURE` is not a
-  number; today `_resolve_temperature` (`scripts/pipeline_helpers.py:519`) drops both and takes the model
-  default. Found in the review of PR #80, older than it. Gate: a test per provider that fails before
-  the fix; `make check && make test`.
-
 ### E2: Versioning and a changelog
 
 - **Status:** Open; the package reports its installed version and `CHANGELOG.md` is started
@@ -271,11 +260,11 @@ waits until a Gemini API key can run D3.2.
 - [E5.4][desk] Split `PySubtrans/SubtitleTranslator.py` (1281 lines, limit 800) by moving method
   groups into mixin classes in new modules, with a normal review (not a move step). Gate:
   `make check && make test`, behaviour unchanged, and every file at most 800 lines. Needs: E5.14.
-- [E5.5][desk] Split `translate_srt_file` (176 statements, `scripts/transubs.py:102`) by phase. Its
+- [E5.5][desk] Split `translate_srt_file` (176 statements, `scripts/transubs.py:100`) by phase. Its
   batch-size rules differ from `_resolve_batch_sizes` for parallel runs outside large-context mode
   (Gemini 180 or 220 lines and OpenAI 100, not 150), so calling that helper changes behaviour. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.3.
-- [E5.6][desk] Split `translate_subtitles` (123 statements, `scripts/exsubs.py:247`) by phase. Gate:
+- [E5.6][desk] Split `translate_subtitles` (123 statements, `scripts/exsubs.py:245`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.2.
 - [E5.10][desk][batch] Split `SubtitleTranslator._translate_parallel` (55 statements,
   `PySubtrans/SubtitleTranslator.py:248`) by phase. Gate: `make check && make test`, behaviour

@@ -186,18 +186,17 @@ these contracts intact:
   sequential 60/10/50. A
   parallel batch gets source lines in `<history>`, a sequential one gets
   summaries; `instructions_fi.txt` describes both, so keep that sentence.
-- **Temperature policy:** Gemini 3.x stays at 1.0 (documented repetition-loop
-  risk when lowered); OpenAI defaults to 0.3. The default Gemini model is
+- **No temperature.** The scripts set none and `GeminiClient` sends none: Gemini
+  3.5 and later ignore it, Claude (API version 2026-10-21) rejects it, and GPT
+  reasoning models do not accept it. Only `ChatGPTClient` (non-reasoning GPT
+  models such as gpt-4) still sends the `temperature` setting (default 0). The default Gemini model is
   `gemini-helium` (`GEMINI_DEFAULT_MODEL` in `PySubtrans/MKV/Config.py`). Its
   name has no version number, so each Gemini pattern names `helium` itself.
-  Gemini 4 and Helium ignore temperature; their knob is thinking, which the
-  scripts set to `low` through `gemini_thinking_level()`
+  The knob of Gemini 4 and Helium is thinking, which the scripts set to `low`
+  through `gemini_thinking_level()`
   (`GEMINI_THINKING_LEVEL` wins). `GeminiClient` resolves thinking per fallback
   target: both reject `thinking_budget` with HTTP 400, and the numbered
-  Gemini 4 models also reject `minimal`. `GEMINI_3_MODEL_PATTERN` is
-  defined once, in `scripts/pipeline_helpers.py`, where `_resolve_temperature`
-  applies it for both scripts; do not add a copy. Claude takes no temperature (API
-  version 2026-10-21 rejects it); its quality/cost knob is `CLAUDE_EFFORT`
+  Gemini 4 models also reject `minimal`. Claude's quality/cost knob is `CLAUDE_EFFORT`
   (default `medium`, pinned for the run because changing it breaks the prompt
   cache). The Claude system prompt carries the only cache breakpoint: keep
   per-batch content out of it.

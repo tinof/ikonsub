@@ -42,17 +42,13 @@ from PySubtrans.UsageLedger import GeminiUsageLedger as GeminiUsageLedger
 def _gemini_generation(model: str | None) -> int | None:
     """
     The major Gemini version in a model name, or None when the name has none.
-    gemini-helium has no number but follows the Gemini 4 rules: it ignores temperature
-    and rejects thinking_budget with HTTP 400.
+    gemini-helium has no number but follows the Gemini 4 rules: it rejects
+    thinking_budget with HTTP 400.
     """
     match = regex.search(r"gemini-(?:(\d+)|helium)", model or "", regex.IGNORECASE)
     if not match:
         return None
     return int(match.group(1) or 4)
-
-
-def _is_gemini_3_or_later(model: str | None) -> bool:
-    return (_gemini_generation(model) or 0) >= 3
 
 
 # The only models that accept thinking level xhigh
@@ -306,8 +302,13 @@ class GeminiClient(TranslationClient):
         self, request: TranslationRequest, temperature: float | None = None
     ) -> Translation | None:
         """
-        Request a translation based on the provided prompt
+        Request a translation based on the provided prompt.
+
+        temperature is ignored: Gemini 3.5 and later ignore it, Google asks callers to
+        remove it, and an out-of-range value returns HTTP 400.
         """
+        del temperature
+
         prompt: TranslationPrompt = request.prompt
         logging.debug(f"Messages:\n{FormatMessages(prompt.messages)}")
 
@@ -317,18 +318,14 @@ class GeminiClient(TranslationClient):
         if not isinstance(prompt.content, str) or not prompt.content.strip():
             raise TranslationImpossibleError(_("No content provided for translation"))
 
-        temperature = temperature or self.temperature
-
-        response = self._send_messages(request, temperature)
+        response = self._send_messages(request)
 
         return Translation(response) if response else None
 
     def _abort(self) -> None:
         return super()._abort()
 
-    def _send_messages(
-        self, request: TranslationRequest, temperature: float
-    ) -> dict[str, Any] | None:
+    def _send_messages(self, request: TranslationRequest) -> dict[str, Any] | None:
         """
         Make a request to the Gemini API to provide a translation
         """
@@ -346,17 +343,8 @@ class GeminiClient(TranslationClient):
                         model=targets[index - 1][0], fallback=f"{model}@{location}"
                     )
                 )
-            # The scripts pick a temperature for the configured model (Gemini 3+ must keep its
-            # default); a fallback from another generation gets the model default instead.
-            target_temperature = (
-                temperature
-                if _is_gemini_3_or_later(model) == _is_gemini_3_or_later(targets[0][0])
-                else None
-            )
             try:
-                return self._get_gemini_response(
-                    request, target_temperature, model, location
-                )
+                return self._get_gemini_response(request, model, location)
 
             except TranslationImpossibleError:
                 raise
@@ -395,7 +383,6 @@ class GeminiClient(TranslationClient):
     def _get_gemini_response(
         self,
         request: TranslationRequest,
-        temperature: float | None,
         model: str | None = None,
         location: str | None = None,
     ) -> dict[str, Any] | None:
@@ -416,7 +403,6 @@ class GeminiClient(TranslationClient):
         gemini_client = self._get_client(location)
         config = GenerateContentConfig(
             candidate_count=1,
-            temperature=temperature,
             system_instruction=prompt.system_prompt,
             safety_settings=self.safety_settings,
             thinking_config=self._thinking_config_for(model),
