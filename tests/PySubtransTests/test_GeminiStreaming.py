@@ -56,7 +56,7 @@ class GeminiStreamingFinishReasonTests(LoggedTestCase):
         sdk = MagicMock()
         sdk.models.generate_content_stream.return_value = iter(chunks)
         with patch.object(GeminiClient, "_get_client", return_value=sdk):
-            return client._get_gemini_response(self._make_request(), temperature=1.0)
+            return client._get_gemini_response(self._make_request())
 
     @skip_if_debugger_attached
     def test_finish_only_chunk_max_tokens_is_detected(self) -> None:

@@ -44,9 +44,9 @@ run re-check only what changed since that commit.
 ### Next up (checked 2026-12-31 at main@d251897)
 <!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=126d075b0eb6 -->
 
-1. **E1.5 Use a valid `LLM_TEMPERATURE` when the provider's value is not a number.** Gate: a test per
-   provider that fails before the fix. Why: a typo silently drops a valid setting.
-   Branch: `fix/e1-5-temperature-fallback`.
+1. **E1.5 Remove the temperature setting.** Gate: a mistyped variable no longer stops a run, and no
+   Gemini request carries a temperature. Why: current models ignore or reject it, and a typo ends the run.
+   Branch: `fix/e1-5-remove-temperature`.
 
 ### Waiting for the owner
 
@@ -218,11 +218,14 @@ waits until a Gemini API key can run D3.2.
 
 - **Status:** Partial; the helpers (E1.1), the Gemini pattern, the temperature policy and the
   readability values (E1.2) and the batch-size defaults (E1.4) are shared and the guide says so
-  (E1.3), all in the log. Open: an ignored temperature fallback (E1.5).
-- [E1.5][desk] Use a valid `LLM_TEMPERATURE` when `GEMINI_TEMPERATURE` or `OPENAI_TEMPERATURE` is not a
-  number; today `_resolve_temperature` (`scripts/pipeline_helpers.py:519`) drops both and takes the model
-  default. Found in the review of PR #80, older than it. Gate: a test per provider that fails before
-  the fix; `make check && make test`.
+  (E1.3), all in the log. Open: a temperature setting that current models ignore (E1.5).
+- **Decided 2026-12-31 (owner):** remove the setting. Not taken: use a valid `LLM_TEMPERATURE` when the
+  provider's value is not a number, because Claude rejects a temperature, Gemini 3.5 and later ignore it
+  and GPT reasoning models do not accept it.
+- [E1.5][desk] Remove `LLM_TEMPERATURE`, `GEMINI_TEMPERATURE` and `OPENAI_TEMPERATURE`, and send no
+  temperature to Gemini. A value that is not a number ends the run today, because the Gemini and OpenAI
+  providers parse it unguarded. Gate: a test per provider that fails before the change, no temperature in
+  a Gemini request, and `make check && make test`.
 
 ### E2: Versioning and a changelog
 

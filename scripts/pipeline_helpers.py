@@ -65,12 +65,6 @@ LANGUAGE_SUFFIX_PATTERN = regex.compile(
     r"^\.[a-z]{2,3}(?:-[a-z]{2,3})?$", regex.IGNORECASE
 )
 
-# Gemini 3.x and later should be left at the default temperature (Gemini 4 ignores
-# temperature, and so does gemini-helium, whose name has no version number)
-GEMINI_3_MODEL_PATTERN = regex.compile(r"gemini-(?:[3-9]|helium)", regex.IGNORECASE)
-GEMINI_3_TEMPERATURE = 1.0
-DEFAULT_TEMPERATURE = 0.3
-
 # Readability limits handed to fix-finnish-subs, matching the translation prompt budget
 FINNISH_FIXER_WIDTH_LIMIT = 42
 FINNISH_FIXER_MAX_CPS = 17.0
@@ -514,29 +508,6 @@ def _normalise_model_name(model: str | None) -> str | None:
     if not model:
         return None
     return model.lower().split("/")[-1]
-
-
-def _resolve_temperature(mode: TranslationMode, model: str | None) -> float:
-    """The temperature for a run: GEMINI_TEMPERATURE or OPENAI_TEMPERATURE, then
-    LLM_TEMPERATURE, then the default for the model.
-
-    Gemini 3.x is documented to degrade (repetition loops) at reduced temperature, so it
-    keeps the model default; other providers benefit from a low temperature on a
-    format-critical task."""
-    value = os.getenv("LLM_TEMPERATURE")
-    if mode == TranslationMode.GEMINI:
-        value = os.getenv("GEMINI_TEMPERATURE") or value
-    elif mode == TranslationMode.CHATGPT:
-        value = os.getenv("OPENAI_TEMPERATURE") or value
-
-    if value:
-        try:
-            return float(value)
-        except ValueError:
-            pass
-    if GEMINI_3_MODEL_PATTERN.search(model or ""):
-        return GEMINI_3_TEMPERATURE
-    return DEFAULT_TEMPERATURE
 
 
 def _determine_gemini_rate_limit(model: str | None) -> float:

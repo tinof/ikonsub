@@ -273,8 +273,6 @@ gemini-subtrans --target_language Japanese subtitle.srt
 
 Settings are environment variables. The defaults fit most runs.
 
-**Temperature** sets how much a model varies its answers. It is 1.0 for Gemini 3.x, where a lower value causes repetition loops, and 0.3 for other models. Gemini Helium, Gemini 4, Claude and the default GPT model ignore it.
-
 **Thinking and effort** set how much a model reasons before it answers. On Gemini Helium and Gemini 4 the level is `low` unless you set `GEMINI_THINKING_LEVEL`. `GEMINI_THINKING_BUDGET` does not apply to them, because both reject budgets. Claude uses `CLAUDE_EFFORT`, which is `medium` by default.
 
 **Request size** for Gemini is tuned for a context window of 1 million tokens, the amount of text a model can take in at once.
@@ -291,7 +289,6 @@ The block below lists the variables with example values.
 export GEMINI_MODEL=gemini-helium         # Gemini model
 export OPENAI_MODEL=gpt-6-luna            # OpenAI model
 export CLAUDE_MODEL=claude-haiku-5-5      # Claude model
-export LLM_TEMPERATURE=0.3                # Override the default temperature
 
 # Gemini
 export GEMINI_USE_VERTEX=true             # Use Vertex AI (default for exsubs and transubs)

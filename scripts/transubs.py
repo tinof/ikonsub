@@ -27,7 +27,6 @@ from PySubtrans.MKV.Config import (
     CLAUDE_PARALLEL_MIN_BATCH_SIZE,
     CLAUDE_PARALLEL_SCENE_THRESHOLD,
     CLAUDE_PARALLEL_WORKERS,
-    GEMINI_4_MODEL_PATTERN,
     GEMINI_DEFAULT_MODEL,
     MODE_TO_DEFAULT_MODEL,
     MODE_TO_RATE_LIMIT,
@@ -70,7 +69,6 @@ from scripts.pipeline_helpers import (
     _normalise_translated_output,
     _output_signature,
     _print_instruction_file,
-    _resolve_temperature,
     _set_aside_partial_output,
     _using_vertex,
     _vertex_location,
@@ -250,8 +248,6 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
             if location:
                 settings_vertex["vertex_location"] = location
 
-    temperature = _resolve_temperature(mode, model)
-
     # Resolve effective language and instruction file via MKVConfig (same as exsubs)
     effective_language = target_language or MKVConfig().target_language
     lang_code = MKVConfig.get_language_code(effective_language)
@@ -261,7 +257,6 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
     settings = {
         "provider": provider,
         "target_language": effective_language,
-        "temperature": temperature,
         **READABILITY_SETTINGS,
         "model": model,
         "scene_threshold": scene_threshold,
@@ -304,14 +299,9 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
     console.print(f"  Model: {model}")
     console.print(f"  Target Language: {effective_language}")
     if mode == TranslationMode.CLAUDE:
-        # The Claude API rejects temperature; effort is the setting that matters
         console.print(f"  Effort: {claude_effort()}")
         if claude_speed(model):
             console.print("  Speed: fast (twice the token price)")
-    elif GEMINI_4_MODEL_PATTERN.search(model or ""):
-        console.print(f"  Temperature: {temperature} (ignored by Gemini 4)")
-    else:
-        console.print(f"  Temperature: {temperature}")
     if thinking_level:
         console.print(f"  Thinking level: {thinking_level}")
     if settings["parallel_batches"]:

@@ -24,6 +24,13 @@ Notable changes to ikonsub, in the [Keep a Changelog](https://keepachangelog.com
   - The client's settings summary now lists both models with adaptive thinking.
   - Fast mode (`CLAUDE_SPEED=fast`) still works only on `claude-opus-5-5`.
 
+### Removed
+
+- **The temperature variables are gone.** `LLM_TEMPERATURE`, `GEMINI_TEMPERATURE` and `OPENAI_TEMPERATURE` no longer do anything, because current Gemini, Claude and GPT models ignore or reject a temperature. A mistyped value used to stop the run.
+  - ikonsub sends no temperature to any Gemini model. `gemini-2.5-flash-lite`, which still uses one, now runs at Google's default instead of 0.3.
+  - Older GPT models such as gpt-4 run at 0 instead of 0.3 in `exsubs` and `transubs`.
+  - `--temperature` on the other commands still works for older GPT models such as gpt-4.
+
 ### Developer and internal
 
 - **Clearing a line's translation through the library now removes the translated line too.** Before, `SubtitleEditor.UpdateLine` with `{"translation": None}` left the old translated line in its batch. The command-line tools do not call this method.

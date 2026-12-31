@@ -179,7 +179,6 @@ options = init_options(
     prompt="Translate these subtitles for {movie_name} into German, with cultural references adapted for a German audience",
     max_batch_size=150,
     scene_threshold=120,
-    temperature=0.3,
     postprocess_translation=True,
     break_long_lines=True,
     break_dialog_on_one_line=True,
@@ -238,8 +237,7 @@ from PySubtrans.Providers.Provider_Gemini import GeminiProvider
 
 gemini = GeminiProvider(SettingsType({
     'api_key': 'your_gemini_api_key',
-    'model': 'gemini-3.1-flash-lite',
-    'temperature': 1.0
+    'model': 'gemini-3.1-flash-lite'
 }))
 
 translator = SubtitleTranslator(settings, gemini)

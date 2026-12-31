@@ -29,7 +29,6 @@ from PySubtrans.MKV import (
 )
 from PySubtrans.MKV.Config import (
     CLAUDE_PARALLEL_WORKERS,
-    GEMINI_4_MODEL_PATTERN,
     GEMINI_DEFAULT_MODEL,
     MODE_TO_DEFAULT_MODEL,
     MODE_TO_RATE_LIMIT,
@@ -58,7 +57,6 @@ from scripts.pipeline_helpers import (
     _output_signature,
     _print_instruction_file,
     _resolve_batch_sizes,
-    _resolve_temperature,
     _set_aside_partial_output,
     _using_vertex,
     _vertex_location,
@@ -334,13 +332,10 @@ def translate_subtitles(  # noqa: PLR0915 -- E5.6
                 rate_limit = None
         settings_vertex = {}
 
-    temperature = _resolve_temperature(mode, model)
-
     # Create PySubtrans options
     settings = {
         "provider": provider,
         "target_language": config.target_language,
-        "temperature": temperature,
         **READABILITY_SETTINGS,
         # Source cues are already well formed, so preprocessing does per-line cleanup plus
         # continuation merging only: blind short-line merging would change cue structure
@@ -381,14 +376,9 @@ def translate_subtitles(  # noqa: PLR0915 -- E5.6
     console.print(f"  Model: {model}")
     console.print(f"  Target Language: {config.target_language}")
     if mode == TranslationMode.CLAUDE:
-        # The Claude API rejects temperature; effort is the setting that matters
         console.print(f"  Effort: {claude_effort()}")
         if claude_speed(model):
             console.print("  Speed: fast (twice the token price)")
-    elif GEMINI_4_MODEL_PATTERN.search(model or ""):
-        console.print(f"  Temperature: {temperature} (ignored by Gemini 4)")
-    else:
-        console.print(f"  Temperature: {temperature}")
     if thinking_level:
         console.print(f"  Thinking level: {thinking_level}")
     if rate_limit:

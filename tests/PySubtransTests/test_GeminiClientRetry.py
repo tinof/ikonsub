@@ -75,7 +75,7 @@ class GeminiClientRetryTests(LoggedTestCase):
             {"text": "translated"},
         ]
 
-        def fake_response(request, temperature, *target):
+        def fake_response(request, *target):
             result = responses.pop(0)
             if isinstance(result, Exception):
                 raise result
@@ -87,7 +87,7 @@ class GeminiClientRetryTests(LoggedTestCase):
             ),
             patch("PySubtrans.Providers.Clients.GeminiClient.time.sleep") as mock_sleep,
         ):
-            result = client._send_messages(self._make_request(), temperature=0.0)
+            result = client._send_messages(self._make_request())
 
         self.assertLoggedEqual("result", {"text": "translated"}, result)
         self.assertLoggedEqual("sleep_count", 3, mock_sleep.call_count)
@@ -103,7 +103,7 @@ class GeminiClientRetryTests(LoggedTestCase):
             patch("PySubtrans.Providers.Clients.GeminiClient.time.sleep") as mock_sleep,
         ):
             with self.assertRaises(TranslationImpossibleError):
-                client._send_messages(self._make_request(), temperature=0.0)
+                client._send_messages(self._make_request())
 
         self.assertLoggedEqual("attempts", 1, mock_response.call_count)
         self.assertLoggedEqual("sleep_count", 0, mock_sleep.call_count)
@@ -119,7 +119,7 @@ class GeminiClientRetryTests(LoggedTestCase):
             patch("PySubtrans.Providers.Clients.GeminiClient.time.sleep"),
         ):
             with self.assertRaises(TranslationImpossibleError):
-                client._send_messages(self._make_request(), temperature=0.0)
+                client._send_messages(self._make_request())
 
         self.assertLoggedEqual("attempts", 4, mock_response.call_count)
 
@@ -146,7 +146,7 @@ class GeminiClientRetryTests(LoggedTestCase):
         )
         calls: list[tuple[str | None, str | None]] = []
 
-        def fake_response(request, temperature, model=None, location=None):
+        def fake_response(request, model=None, location=None):
             calls.append((model, location))
             if len(calls) < 5:
                 raise _api_error(429)
@@ -158,7 +158,7 @@ class GeminiClientRetryTests(LoggedTestCase):
             ),
             patch("PySubtrans.Providers.Clients.GeminiClient.time.sleep"),
         ):
-            result = client._send_messages(self._make_request(), temperature=0.0)
+            result = client._send_messages(self._make_request())
 
         self.assertLoggedEqual("result", {"text": "translated"}, result)
         self.assertLoggedSequenceEqual(
@@ -215,43 +215,38 @@ class GeminiClientRetryTests(LoggedTestCase):
             "timeout_ms", 120000, genai_client._api_client._http_options.timeout
         )
 
-    def _fallback_temperatures(self, fallbacks: str) -> list[float | None]:
-        """Fail the primary and the first fallback; return the temperature each call got"""
-        client = self._make_client(fallbacks=fallbacks, attempts_per_target=1)
-        temperatures: list[float | None] = []
-
-        def fake_response(request, temperature, model=None, location=None):
-            temperatures.append(temperature)
-            if len(temperatures) < 3:
-                raise _api_error(429)
-            return {"text": "translated"}
-
-        with (
-            patch.object(
-                GeminiClient, "_get_gemini_response", side_effect=fake_response
-            ),
-            patch("PySubtrans.Providers.Clients.GeminiClient.time.sleep"),
-        ):
-            client._send_messages(self._make_request(), temperature=1.0)
-
-        return temperatures
-
-    def test_fallback_from_another_generation_uses_model_default_temperature(
-        self,
-    ) -> None:
-        """A 2.x fallback from a 3.x primary drops the primary's temperature; same-generation keeps it."""
-        self.assertLoggedSequenceEqual(
-            "temperatures",
-            [1.0, 1.0, None],
-            self._fallback_temperatures("gemini-4-argon,gemini-2.5-flash"),
+    def test_no_target_is_sent_a_temperature(self) -> None:
+        """Neither the setting nor a retry's temperature reaches Gemini, on any target."""
+        client = self._make_client(
+            model="gemini-helium",
+            temperature=0.7,
+            fallbacks="gemini-3.8-flash,gemini-2.5-flash-lite",
+            attempts_per_target=1,
         )
+        request = self._make_request()
+        request.prompt.system_prompt = "Translate."
+        sdk = MagicMock()
+        sdk.models.generate_content.side_effect = _api_error(429)
+        with (
+            patch.object(GeminiClient, "_get_client", return_value=sdk),
+            patch("PySubtrans.Providers.Clients.GeminiClient.time.sleep"),
+            self.assertRaises(TranslationImpossibleError),
+        ):
+            client._request_translation(request, 0.8)
 
-    def test_helium_counts_as_the_current_generation(self) -> None:
-        """gemini-helium has no version number, but keeps a Gemini 3+ primary's temperature"""
+        sent = [
+            (call.kwargs["model"], call.kwargs["config"].temperature)
+            for call in sdk.models.generate_content.call_args_list
+        ]
         self.assertLoggedSequenceEqual(
             "temperatures",
-            [1.0, 1.0, None],
-            self._fallback_temperatures("gemini-helium,gemini-2.5-flash"),
+            [
+                ("gemini-helium", None),
+                ("gemini-3.8-flash", None),
+                ("gemini-2.5-flash-lite", None),
+                ("gemini-2.5-flash-lite", None),
+            ],
+            sent,
         )
 
 
@@ -280,7 +275,7 @@ class GeminiStreamRetryTests(LoggedTestCase):
             patch.object(GeminiClient, "_get_client", return_value=sdk),
             patch("PySubtrans.Providers.Clients.GeminiClient.time.sleep"),
         ):
-            result = client._send_messages(request, temperature=1.0)
+            result = client._send_messages(request)
         return result, sdk.models.generate_content_stream.call_count
 
     def test_mid_stream_drop_is_retried(self) -> None:

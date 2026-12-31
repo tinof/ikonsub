@@ -9,6 +9,9 @@ from unittest.mock import MagicMock, patch
 
 from PySubtrans.Helpers.TestCases import LoggedTestCase
 from PySubtrans.MKV.Config import TranslationMode
+from PySubtrans.Options import SettingsType
+from PySubtrans.Providers.Provider_Gemini import GeminiProvider
+from PySubtrans.Providers.Provider_OpenAI import OpenAiProvider
 from scripts import exsubs, pipeline_helpers, transubs, transubs_helpers
 from tests.PySubtransTests.test_CliPipeline import (
     CaptureExsubsSettings,
@@ -36,7 +39,6 @@ SHARED_NAMES = (
     "_fix_finnish_subtitles",
     "_normalise_translated_output",
     "_print_instruction_file",
-    "_resolve_temperature",
     "_set_aside_partial_output",
     "console",
 )
@@ -61,7 +63,7 @@ class TestOneCopyOfSharedHelpers(LoggedTestCase):
 
 
 class TestSharedSettings(LoggedTestCase):
-    """Both scripts take the readability values and the temperature from one place."""
+    """Both scripts take the readability values from one place and set no temperature."""
 
     def test_both_scripts_pass_every_readability_setting(self):
         for provider, mode in (
@@ -96,33 +98,32 @@ class TestSharedSettings(LoggedTestCase):
             ),
         )
 
-    def test_temperature_precedence(self):
-        every = {
+    def test_scripts_pass_no_temperature(self):
+        env = {
             "LLM_TEMPERATURE": "0.7",
             "GEMINI_TEMPERATURE": "0.4",
             "OPENAI_TEMPERATURE": "0.2",
         }
-        gemini, gpt, claude = (
-            TranslationMode.GEMINI,
-            TranslationMode.CHATGPT,
-            TranslationMode.CLAUDE,
-        )
-        for env, mode, model, expected in (
-            ({}, gemini, "gemini-helium", 1.0),
-            ({}, gemini, "models/Gemini-4-neon", 1.0),
-            ({}, gemini, "gemini-2.5-pro", 0.3),
-            ({}, gemini, None, 0.3),
-            ({}, gpt, "gpt-6-luna", 0.3),
-            (every, gemini, "gemini-helium", 0.4),
-            (every, gpt, "gpt-6-luna", 0.2),
-            (every, claude, "claude-haiku-5-5", 0.7),
-            ({"LLM_TEMPERATURE": "0"}, gemini, "gemini-helium", 0.0),
-            ({"GEMINI_TEMPERATURE": "warm"}, gemini, "gemini-helium", 1.0),
-            ({"LLM_TEMPERATURE": "warm"}, gpt, "gpt-6-luna", 0.3),
+        for provider, mode in (
+            ("gemini", TranslationMode.GEMINI),
+            ("gpt", TranslationMode.CHATGPT),
+            ("claude", TranslationMode.CLAUDE),
         ):
-            with patch.dict(os.environ, {**BASE_ENV, **env}, clear=True):
-                actual = pipeline_helpers._resolve_temperature(mode, model)
-            self.assertLoggedEqual(f"{mode.value} {model} {env}", expected, actual)
+            for script, settings in (
+                ("exsubs", CaptureExsubsSettings(mode, env)),
+                ("transubs", CaptureTransubsSettings(provider, env)),
+            ):
+                self.assertLoggedNotIn(f"{script} {provider}", "temperature", settings)
+
+    def test_mistyped_temperature_variable_does_not_stop_a_run(self):
+        for name, provider_class in (
+            ("Gemini", GeminiProvider),
+            ("OpenAI", OpenAiProvider),
+        ):
+            env = {**BASE_ENV, f"{name.upper()}_TEMPERATURE": "warm"}
+            with self.subTest(name), patch.dict(os.environ, env, clear=True):
+                provider = provider_class(SettingsType({"api_key": "test-key"}))
+                self.assertLoggedEqual("provider", name, provider.name)
 
 
 class TestScriptDefaultMode(LoggedTestCase):

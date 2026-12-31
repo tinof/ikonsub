@@ -42,9 +42,7 @@ else:
                             "model": settings.get_str(
                                 "model", os.getenv("OPENAI_MODEL", OPENAI_DEFAULT_MODEL)
                             ),
-                            "temperature": settings.get_float(
-                                "temperature", env_float("OPENAI_TEMPERATURE", 0.0)
-                            ),
+                            "temperature": settings.get_float("temperature", 0.0),
                             "rate_limit": settings.get_float(
                                 "rate_limit", env_float("OPENAI_RATE_LIMIT")
                             ),

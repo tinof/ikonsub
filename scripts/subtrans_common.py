@@ -223,7 +223,7 @@ def CreateArgParser(description: str) -> ArgumentParser:
         "--temperature",
         type=float,
         default=0.0,
-        help="A higher temperature increases the random variance of translations.",
+        help="Random variance of translations. Only older GPT models such as gpt-4 use it.",
     )
     parser.add_argument(
         "--writebackup",

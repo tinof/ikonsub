@@ -128,18 +128,14 @@ class TestGeminiDefaults(LoggedTestCase):
                 )
         printed = _printed(console_print)
         self.assertLoggedIn("thinking line", "Thinking level: low", printed)
-        self.assertLoggedIn(
-            "temperature line", "Temperature: 1.0 (ignored by Gemini 4)", printed
-        )
+        self.assertLoggedNotIn("temperature line", "Temperature", printed)
 
     def test_transubs_prints_thinking_level(self):
         with patch.object(transubs.console, "print") as console_print:
             CaptureTransubsSettings("gemini")
         printed = _printed(console_print)
         self.assertLoggedIn("thinking line", "Thinking level: low", printed)
-        self.assertLoggedIn(
-            "temperature line", "Temperature: 1.0 (ignored by Gemini 4)", printed
-        )
+        self.assertLoggedNotIn("temperature line", "Temperature", printed)
 
     def test_gemini_subtrans_defaults(self):
         settings = CaptureGeminiSubtransSettings()

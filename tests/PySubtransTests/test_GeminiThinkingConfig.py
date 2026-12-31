@@ -159,7 +159,7 @@ class GeminiTargetThinkingTests(LoggedTestCase):
             patch("PySubtrans.Providers.Clients.GeminiClient.time.sleep"),
         ):
             with self.assertRaises(TranslationImpossibleError):
-                client._send_messages(self._make_request(), temperature=1.0)
+                client._send_messages(self._make_request())
 
         return [
             (call.kwargs["model"], _thinking(call.kwargs["config"].thinking_config))
