@@ -81,6 +81,13 @@ Also provides methods for preprocessing, auto-batching and data sanitization.
 - Handles retries, error management and post-processing
 - Emits `TranslationEvents` with progress updates
 
+The class lives in `PySubtrans/SubtitleTranslator.py` and inherits part of its methods from three mixin classes, each in its own module:
+- `PySubtrans/ParallelTranslation.py` – translates the batches of a file concurrently
+- `PySubtrans/BatchRetry.py` – asks again for a failed batch: a retry, a repair of single lines or a split
+- `PySubtrans/StreamingUpdates.py` – shows a streamed response in the batch while it arrives
+
+The mixins extend `TranslatorBase` (`PySubtrans/TranslatorBase.py`), which declares the state and methods they share.
+
 ### TranslationProvider System
 - Pluggable base class with providers in `PySubtrans/Providers/` that register at startup
 - Each provider exposes available models and creates an appropriate `TranslationClient`
