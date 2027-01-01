@@ -79,7 +79,7 @@ default per provider and one boolean parser shipped (in the log).
 2. **Quality baseline** (E3). A repeatable before/after comparison on named reference episodes.
    Outcome: Any prompt or batching change is judged in one command against the same reference
    episodes. Gate: `tools/` compares a new translation with the baseline in one command.
-3. **Maintainability** (E5, E4, E6). One copy of the shared pipeline code, files and functions within
+3. **Maintainability** (E5, E4). One copy of the shared pipeline code, files and functions within
    the size limits, no orphan TODOs. Outcome: The pipeline code exists once, files and functions fit
    the size limits, and no unexplained TODO remains. Gate: `make check` with PLR0915 on and no markers left.
 4. **Translation quality** (F2, F3, F9). A global glossary and smarter batching, each behind a
@@ -255,16 +255,6 @@ waits until a Gemini API key can run D3.2.
   and `FINNISH_PIPELINE_FILES` (`tests/PySubtransTests/test_WorkflowContract.py:14`), as the script
   helper modules did in PR #72. Gate: the decision in the log, with both lists changed when the answer
   is yes. Needs: E5.4.
-
-### E6: Examples name old models
-
-- **Status:** Open; found in the 2027-01-01 roadmap assessment.
-- The library examples still name `gemini-2.5-flash`, `gemini-3.1-flash-lite` and `gpt-5-mini`, while
-  the defaults in `PySubtrans/MKV/Config.py` are `gemini-helium`, `gpt-6-luna` and `claude-haiku-5-5`.
-- [E6.1][desk][batch] Name the current default models in the examples of `PySubtrans/README.md`,
-  `PySubtrans/__init__.py` (docstrings), `scripts/batch_translate.py` (docstring) and
-  `development-ideas.md`. Gate: `rg 'gemini-2\.5|gemini-3\.1-flash|gpt-5-mini'` on those four files
-  finds nothing, and `make check && make test`.
 
 ## Explicit non-goals
 
