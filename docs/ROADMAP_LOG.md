@@ -3,6 +3,65 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2027-01-01: The plan moves to the current models (roadmap assessment)
+
+- **Decided 2027-01-01 (owner):** the measurement and context steps move from Sonnet 5.5 and Opus 5.5
+  to the models in use. E3.4 makes new baselines on Sonnet 5.6 low and Gemini Helium low. F8.7 and
+  F8.8, the whole episode as shared cached context, replace F8.4 and F8.5. F8.6 folds into E3.4.
+- **Decided 2027-01-01 (owner):** structured output (F1) is a no-go. Every guard retry recorded in the
+  kept Opus 5.5 and Sonnet 5.5 runs was for reading speed, and the last 14 ikonsub runs in the
+  add-on's cost database (2026-12-12 to 2026-12-31) finished. Reopen it when replies fail to parse.
+- **Decided 2027-01-01 (owner):** D7.2 closes without the rerun. Digger (tt31450459) was translated on
+  2026-12-20 with Gemini Helium, after D7.1. The failed run used Sonnet 5.5, so that case was not
+  repeated and its cause stays unproven.
+- The note that Vertex is off is gone: the cost database holds 7 finished Gemini runs on Vertex from
+  2026-12-19 and 2026-12-20. No later Gemini run was checked.
+
+### Steps replaced in F8
+
+- [F8.4][desk] Parallel context from the last N and the next M source lines across scene edges,
+  behind two settings whose default keeps today's history. Gate: `DummyProvider` tests for both
+  settings and unchanged default prompts; `make check && make test`.
+- [F8.5][owner][live][reassess] Measure F8.4 on Claude and on Gemini (input tokens,
+  `subtitle_metrics`, judge) and set each default. Gate: the measurement in the log. Needs: F8.4.
+- [F8.6][owner][live] `subtitle_metrics` before and after F8.2 on one Gemini reference episode: F8.2
+  rewrote the `<history>` sentence in `instructions_fi.txt` for both providers, and the guard's retry
+  rate on 150-line Gemini batches is unmeasured. Moved out of F8.2's gate (owner, 2026-12-02), because
+  Vertex is off; it runs on a working Vertex project or a Gemini API key. Gate: the measurement in
+  the log.
+
+### F1: Structured output instead of regex parsing (moved from the roadmap)
+
+- **Status:** Open; from `development-ideas.md` idea 1.
+- `TranslationParser` extracts line numbers and text with regex patterns that the Finnish pipeline
+  depends on (`AGENTS.md`, "Timing annotations and the parser are a matched pair").
+- [F1.1][desk] Write `docs/structured-output.md`: the response schema per provider (Gemini
+  `response_schema`, OpenAI Responses `json_schema`, Claude), how `[MERGE N+M]`, timing annotations
+  and `names` map onto it, the fallback to `TranslationParser`, and the measurement plan. Gate: the
+  doc merged, `make check`.
+- [F1.6][owner][reassess] Decide go or no-go on structured output from `docs/structured-output.md`.
+  Gate: the decision in the log. Needs: F1.1.
+- [F1.2][desk] Implement it for Gemini behind a `structured_output` setting (default off, registered in
+  `Options.default_settings`). Gate: unit tests with a mocked Gemini client, including `[MERGE N+M]`
+  and the fallback to `TranslationParser`. Needs: F1.6.
+- [F1.3][desk] Extend it to OpenAI and Claude, still default off. Gate: the same unit tests per
+  provider. Needs: F1.2.
+- [F1.4][owner][live] Measure Gemini structured output on a reference episode. Gate: `subtitle_metrics`
+  with a cue-count delta of 0 and CPS no worse than the regex path, in the log. Needs: F1.2.
+- [F1.5][owner][live][reassess] Measure OpenAI and Claude the same way, and decide the default per
+  provider. Gate: the measurements and the decision in the log. Needs: F1.3, F1.4.
+
+### D7: A retry that repeats only some lines fails the run (moved from the roadmap)
+
+- **Status:** Partial; a partial retry keeps the lines it skipped (D7.1, in the log). Open: D7.2, a
+  live rerun of the Digger run that failed this way, to show whether this bug was its cause.
+- `TranslationParser.MatchTranslations` clears every source line the reply leaves out
+  (`PySubtrans/TranslationParser.py:259`). On a validation retry that answers only the fixed lines,
+  `batch.translated` still holds the first pass, but `batch.untranslated` reads the cleared lines and
+  `_check_translation_complete` (`scripts/pipeline_helpers.py:234`) fails the run.
+- [D7.2][owner][live] Rerun Digger (tt31450459) from the add-on with its `transubs` output kept. Gate:
+  the run completes; whether it logs `kept the earlier translation` goes in the log. Needs: D7.1.
+
 ## 2027-01-01: E5.10 Split _translate_parallel (PR #87)
 
 - [E5.10][desk][batch] Split `SubtitleTranslator._translate_parallel` (55 statements,
