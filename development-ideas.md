@@ -13,4 +13,4 @@ Based on the analysis of the ikonsub architecture (including its existing slidin
 
 ## 3. Global Glossary via Pre-pass Entity Extraction
 **Current State:** The sliding context window maintains consistency with the *immediately preceding* batch, but cannot remember characters or terms established in Batch 1 that reappear in Batch 4.
-**Improvement:** Run a rapid, low-cost pre-pass (e.g., using `gemini-3.1-flash-lite`) over the entire SRT to extract proper nouns, character names, and unique terminology. Inject this "Global Glossary" into every batch prompt to ensure 100% consistency across the entire file.
+**Improvement:** Run a rapid, low-cost pre-pass (e.g., using `gemini-helium`) over the entire SRT to extract proper nouns, character names, and unique terminology. Inject this "Global Glossary" into every batch prompt to ensure 100% consistency across the entire file.

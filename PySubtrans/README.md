@@ -23,7 +23,7 @@ from PySubtrans import init_options, init_subtitles, init_translator
 
 options = init_options(
     provider="Gemini",
-    model="gemini-2.5-flash-lite",
+    model="gemini-helium",
     api_key="your-api-key",
     prompt="Translate these subtitles into Spanish"
     )
@@ -52,7 +52,7 @@ from PySubtrans import init_options, init_project, init_translator
 # Create a project and translate the subtitles
 project_settings = init_options(
     provider='Gemini',
-    model='gemini-3.1-flash-lite',
+    model='gemini-helium',
     target_language='Spanish',
     api_key='your-gemini-api-key',
     preprocess_subtitles=True,
@@ -160,7 +160,7 @@ Note that different providers may require different settings. See the [ikonsub](
 
 The Options class provides a wide range of options to configure the translation process. The default values should work well for most use cases, but some are definitely worth experimenting with.
 
-`max_batch_size`: controls how many lines will be sent to the LLM in one request. The default value (30) is very conservative, for maximum compatibility. Models like Gemini 2.5 Flash can easily handle batches of 150 lines or more, which allows for faster translation.
+`max_batch_size`: controls how many lines will be sent to the LLM in one request. The default value (30) is very conservative, for maximum compatibility. Models like Gemini Helium can easily handle batches of 150 lines or more, which allows for faster translation.
 
 `scene_threshold`: subtitles are divided into scenes before batching, using this time value as a heuristic to indicate that a scene transition has happened. The default of 60 seconds is very coarse, and may end up with only one scene for dialogue heavy movies or dozens of scenes with only a few lines each for minimalist arthouse films. Depending on your use case, consider setting this very high and relying on the batcher instead.
 
@@ -173,7 +173,7 @@ from PySubtrans import init_options
 
 options = init_options(
     provider="Gemini",
-    model="gemini-2.5-flash",
+    model="gemini-helium",
     api_key="your-key",
     movie_name="French Movie",
     prompt="Translate these subtitles for {movie_name} into German, with cultural references adapted for a German audience",
@@ -205,7 +205,7 @@ from PySubtrans import init_options, init_translator
 
 options = init_options(
     provider="Gemini",
-    model="gemini-2.5-flash-latest",
+    model="gemini-helium",
     api_key="your-key",
     stream_responses=True
 )
@@ -237,7 +237,7 @@ from PySubtrans.Providers.Provider_Gemini import GeminiProvider
 
 gemini = GeminiProvider(SettingsType({
     'api_key': 'your_gemini_api_key',
-    'model': 'gemini-3.1-flash-lite'
+    'model': 'gemini-helium'
 }))
 
 translator = SubtitleTranslator(settings, gemini)
@@ -407,7 +407,7 @@ subtitles = builder.Build()
 # Configure translator with progress tracking
 options = Options({
     'provider': "OpenAI",
-    'model': "gpt-5-mini",
+    'model': "gpt-6-luna",
     'api_key': "your-api-key",
     'prompt': f"Translate subtitles for {json_data['movie_name']} into Spanish",
     'max_batch_size': 5

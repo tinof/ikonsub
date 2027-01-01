@@ -32,7 +32,7 @@ EXAMPLES:
 
     # With provider and model overrides on the command line
     python scripts/batch-translate.py ./subtitles ./translated --language="French" \\
-        --provider="OpenAI" --model="gpt-5-mini" --apikey="sk-..."
+        --provider="OpenAI" --model="gpt-6-luna" --apikey="sk-..."
 
 There are many more options available, some of which are provider-specific. 
 See Options.py or the documentation at https://github.com/tinof/ikonsub/ for more details.
