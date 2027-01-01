@@ -9,7 +9,7 @@ Basic Usage
 # Configure options
 opts = init_options(
         provider="OpenAI",
-        model="gpt-5-mini",
+        model="gpt-6-luna",
         api_key="sk-...",
         prompt="Translate these subtitles into Spanish",
     )
@@ -60,7 +60,7 @@ def init_options(**settings: SettingType) -> Options:
         Valid settings depend on the chosen provider and likely include, e.g.
 
         provider = "OpenAI",
-        model = "gpt-5-mini",
+        model = "gpt-6-luna",
         api_key = "sk-...",
 
         Additional settings can be provided to customise the translation flow, e.g.
@@ -81,7 +81,7 @@ def init_options(**settings: SettingType) -> Options:
     Examples
     --------
 
-    opts = init_options(provider="OpenAI", model="gpt-5-mini", api_key="sk-   ", prompt="Translate these subtitles into Spanish")
+    opts = init_options(provider="OpenAI", model="gpt-6-luna", api_key="sk-   ", prompt="Translate these subtitles into Spanish")
     """
     settings = SettingsType(settings)
     options = Options(settings)
@@ -198,7 +198,7 @@ def init_translation_provider(
     --------
 
     options = init_options(
-        model="gpt-5-mini",
+        model="gpt-6-luna",
         api_key="sk-...",
         prompt="Translate these subtitles into [target_language]",
         target_language="French",
@@ -261,14 +261,14 @@ def init_translator(
     --------
 
     # Create translator from Options
-    opts = init_options(provider="OpenAI", model="gpt-5-mini", api_key="sk-   ", prompt="Translate these subtitles into Spanish")
+    opts = init_options(provider="OpenAI", model="gpt-6-luna", api_key="sk-   ", prompt="Translate these subtitles into Spanish")
     translator = init_translator(opts)
 
     # Create translator from dictionary
-    translator = init_translator({"provider": "gemini", "api_key": "your-key", "model": "gemini-2.5-flash"})
+    translator = init_translator({"provider": "gemini", "api_key": "your-key", "model": "gemini-helium"})
 
     # Create translator with a pre-initialised TranslationProvider
-    provider = init_translation_provider("OpenAI", {"model": "gpt-5-mini", "api_key": "sk-..."})
+    provider = init_translation_provider("OpenAI", {"model": "gpt-6-luna", "api_key": "sk-..."})
     options = init_options(prompt="Translate these subtitles into Spanish")
     translator = init_translator(options, translation_provider=provider)
     """
@@ -328,7 +328,7 @@ def init_project(
     project = init_project(filepath="movie.srt")
 
     # Create a project and translate it with a translator
-    options = init_options("target_language": "Spanish", provider="OpenAI", model="gpt-5-mini", api_key="sk-   ")
+    options = init_options("target_language": "Spanish", provider="OpenAI", model="gpt-6-luna", api_key="sk-   ")
     project = init_project(options, filepath="movie.srt")
     translator = init_translator(options)
     project.TranslateSubtitles(translator)

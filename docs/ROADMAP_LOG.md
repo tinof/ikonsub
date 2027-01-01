@@ -3,6 +3,24 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2027-01-01: E6.1 Current default models in the examples (PR #89)
+
+- [E6.1][desk][batch] Name the current default models in the examples of `PySubtrans/README.md`,
+  `PySubtrans/__init__.py` (docstrings), `scripts/batch_translate.py` (docstring) and
+  `development-ideas.md`. Gate: `rg 'gemini-2\.5|gemini-3\.1-flash|gpt-5-mini'` on those four files
+  finds nothing, and `make check && make test`.
+- Resolution: the Gemini examples name `gemini-helium` and the OpenAI examples `gpt-6-luna`, also in the
+  README sentence on 150-line batches. Only Markdown and docstrings changed.
+- Evidence: the `rg` over the four files finds nothing; `make check && make test`: 729 passed. No
+  example ran against a live provider, and the 150-line remark was not measured on Helium. Built by
+  Claude (batch); cold review Opus: LGTM, no findings.
+
+### E6: Examples name old models (moved from the roadmap)
+
+- **Status:** Open; found in the 2027-01-01 roadmap assessment.
+- The library examples still name `gemini-2.5-flash`, `gemini-3.1-flash-lite` and `gpt-5-mini`, while
+  the defaults in `PySubtrans/MKV/Config.py` are `gemini-helium`, `gpt-6-luna` and `claude-haiku-5-5`.
+
 ## 2027-01-01: The plan moves to the current models (roadmap assessment)
 
 - **Decided 2027-01-01 (owner):** the measurement and context steps move from Sonnet 5.5 and Opus 5.5
