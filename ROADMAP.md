@@ -90,10 +90,8 @@ default per provider and one boolean parser shipped (in the log).
    releases with a changelog. Outcome: An API-key user gets the fastest safe batch mode by default,
    and installs a numbered release with a changelog. Gate: a measured default for F4, and a tagged release.
 
-**Focus (set 2026-11-27):** E3, F9.1; the reading-speed guard must fire before any measurement
-counts, the baseline tools judge every quality change in one command, and F9.1 retranslates only the
-lines the guard rejects. D6, E3.3 and F9 come with roadmap PR #39, which lands first. D3.1 still
-waits until a Gemini API key can run D3.2.
+**Focus (set 2027-01-01):** E3; the reading-speed guard must fire before any measurement counts, and
+the baseline tools judge every quality change in one command.
 
 ## Defects
 
