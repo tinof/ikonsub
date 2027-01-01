@@ -42,14 +42,11 @@ something changed. A **Checked** bullet (date, commit, `file:line`) on each exam
 run re-check only what changed since that commit.
 
 ### Next up (checked 2027-01-01 at main@c57c70f)
-<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=2a5c4705d7cd -->
+<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=ba8e54916d14 -->
 
-1. **E5.4 Split `SubtitleTranslator.py` into mixin classes** (priority 3). Gate: `make check && make
-   test`, behaviour unchanged, every file at most 800 lines. Why: first startable row, and it unblocks
-   E5.10. Branch `refactor/e5-4-split-subtitle-translator`.
-2. **E5.5 Split `translate_srt_file` by phase** (priority 3). Gate: `make check && make test`, behaviour
+1. **E5.5 Split `translate_srt_file` by phase** (priority 3). Gate: `make check && make test`, behaviour
    unchanged. Why: the longest function left (176 statements). Branch `refactor/e5-5-split-translate-srt-file`.
-3. **E5.6 Split `translate_subtitles` by phase** (priority 3). Gate: `make check && make test`, behaviour
+2. **E5.6 Split `translate_subtitles` by phase** (priority 3). Gate: `make check && make test`, behaviour
    unchanged. Why: the same work in `exsubs`. Branch `refactor/e5-6-split-translate-subtitles`.
 
 ### Waiting for the owner
@@ -257,17 +254,11 @@ waits until a Gemini API key can run D3.2.
 
 ### E5: Code size
 
-- **Status:** Open; ruff `PLR0915` fails new functions over 50 statements, six are split (E5.1,
-  E5.7, E5.8, E5.9, E5.11, E5.12, E5.15), the move gate exists (E5.14) and `exsubs.py` and
-  `transubs.py` are split (E5.2, E5.3), all in the log; 2 files over 800 lines and 3 marked
-  functions remain.
-- **Decided 2026-12-21 (owner):** E5.4 splits `SubtitleTranslator.py` into mixin classes with a
-  normal review and leaves `move-steps`. Not taken: helper functions, or exempting the file.
+- **Status:** Partial; the lint, the move gate and the splits of `exsubs.py`, `transubs.py`,
+  `SubtitleTranslator.py` and six long functions are in the log. Open: one file over 800 lines
+  (E5.16), three marked functions (E5.5, E5.6, E5.10) and the owner's Tier 2 answer (E5.17).
 - **Decided 2026-12-21 (owner):** `scripts/pipeline_helpers.py`, `scripts/vertex_setup.py` and
   `scripts/transubs_helpers.py` are Tier 2 paths and in `FINNISH_PIPELINE_FILES` (PR #72).
-- [E5.4][desk] Split `PySubtrans/SubtitleTranslator.py` (1281 lines, limit 800) by moving method
-  groups into mixin classes in new modules, with a normal review (not a move step). Gate:
-  `make check && make test`, behaviour unchanged, and every file at most 800 lines. Needs: E5.14.
 - [E5.5][desk] Split `translate_srt_file` (176 statements, `scripts/transubs.py:100`) by phase. Its
   batch-size rules differ from `_resolve_batch_sizes` for parallel runs outside large-context mode
   (Gemini 180 or 220 lines and OpenAI 100, not 150), so calling that helper changes behaviour. Gate:
@@ -279,7 +270,8 @@ waits until a Gemini API key can run D3.2.
   unchanged. Needs: E5.4.
 - [E5.16][desk] Split `tools/judge_translation.py` (824 lines, limit 800) as a pure move. Gate: the gates its
   paths trigger, plus a diff that shows only moved blocks.
-- [E5.17][owner] Decide whether the modules E5.4 creates join the Tier 2 paths in `.claude/workflow.md`
+- [E5.17][owner] Decide whether `BatchRetry.py`, `ParallelTranslation.py`,
+  `StreamingUpdates.py` and `TranslatorBase.py` (E5.4) join the Tier 2 paths in `.claude/workflow.md`
   and `FINNISH_PIPELINE_FILES` (`tests/PySubtransTests/test_WorkflowContract.py:14`), as the script
   helper modules did in PR #72. Gate: the decision in the log, with both lists changed when the answer
   is yes. Needs: E5.4.
