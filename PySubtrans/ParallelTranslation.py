@@ -17,7 +17,7 @@ class ParallelTranslationMixin(TranslatorBase):
     Translates the batches of a file concurrently, with context from the source text
     """
 
-    def _translate_parallel(self, subtitles: Subtitles):  # noqa: PLR0915 -- E5.10
+    def _translate_parallel(self, subtitles: Subtitles) -> None:
         """
         Parallel batch translation using pre-computed source-based context.
         All batches are translated concurrently using ThreadPoolExecutor.
@@ -30,7 +30,25 @@ class ParallelTranslationMixin(TranslatorBase):
             max_history_tokens = 10000
         all_contexts = PrecomputeAllBatchContexts(subtitles, max_history_tokens)
 
-        # Collect all batches to translate
+        batches_to_translate = self._collect_pending_batches(subtitles, all_contexts)
+        if not batches_to_translate:
+            return
+
+        self._emit_info(
+            _("Translating {count} batches in parallel").format(
+                count=len(batches_to_translate)
+            )
+        )
+
+        self._run_parallel_batches(batches_to_translate)
+        self._emit_translated_scenes(batches_to_translate)
+
+    def _collect_pending_batches(
+        self,
+        subtitles: Subtitles,
+        all_contexts: dict[tuple[int, int], dict[str, Any]],
+    ) -> list[tuple[SubtitleScene, SubtitleBatch, dict[str, Any]]]:
+        """Collect untranslated batches and look up their pre-computed context."""
         batches_to_translate: list[
             tuple[SubtitleScene, SubtitleBatch, dict[str, Any]]
         ] = []
@@ -51,15 +69,13 @@ class ParallelTranslationMixin(TranslatorBase):
                 context = all_contexts.get((scene.number, batch.number), {})
                 batches_to_translate.append((scene, batch, context))
 
-        if not batches_to_translate:
-            return
+        return batches_to_translate
 
-        self._emit_info(
-            _("Translating {count} batches in parallel").format(
-                count=len(batches_to_translate)
-            )
-        )
-
+    def _run_parallel_batches(
+        self,
+        batches_to_translate: list[tuple[SubtitleScene, SubtitleBatch, dict[str, Any]]],
+    ) -> None:
+        """Execute batches in a thread pool and raise any fatal provider error."""
         # Translate batches in parallel. A TranslationImpossibleError (the provider refused
         # or retries ran out) ends the run as it does in sequential mode, instead of
         # returning a partial translation.
@@ -120,8 +136,13 @@ class ParallelTranslationMixin(TranslatorBase):
         if impossible is not None:
             raise impossible
 
+    def _emit_translated_scenes(
+        self,
+        batches_to_translate: list[tuple[SubtitleScene, SubtitleBatch, dict[str, Any]]],
+    ) -> None:
+        """Emit scene_translated events once per scene in batch order."""
         # Emit scene_translated events for all scenes that had batches translated
-        translated_scenes = set()
+        translated_scenes: set[int] = set()
         for scene, _batch, _ctx in batches_to_translate:
             if scene.number not in translated_scenes:
                 self.events.scene_translated.send(self, scene=scene)

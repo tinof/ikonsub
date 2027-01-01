@@ -193,7 +193,7 @@ waits until a Gemini API key can run D3.2.
   112,240 output tokens took 20 minutes. Batch size does not change that; concurrency does.
 - F8.2 fixed the three flaws parallel Claude runs had: the history is capped at 1,500 tokens
   (`PySubtrans/MKV/Config.py:99`), `parallel_warmup` lets one batch write the cache
-  (`PySubtrans/ParallelTranslation.py:154`), and `instructions/instructions_fi.txt:12` describes
+  (`PySubtrans/ParallelTranslation.py:175`), and `instructions/instructions_fi.txt:12` describes
   `<history>` for both modes.
 - [F8.4][desk] Parallel context from the last N and the next M source lines across scene edges,
   behind two settings whose default keeps today's history. Gate: `DummyProvider` tests for both
@@ -255,8 +255,8 @@ waits until a Gemini API key can run D3.2.
 ### E5: Code size
 
 - **Status:** Partial; the lint, the move gate and the splits of `exsubs.py`, `transubs.py`,
-  `SubtitleTranslator.py` and six long functions are in the log. Open: one file over 800 lines
-  (E5.16), three marked functions (E5.5, E5.6, E5.10) and the owner's Tier 2 answer (E5.17).
+  `SubtitleTranslator.py` and seven long functions are in the log. Open: one file over 800 lines
+  (E5.16), two marked functions (E5.5, E5.6) and the owner's Tier 2 answer (E5.17).
 - **Decided 2026-12-21 (owner):** `scripts/pipeline_helpers.py`, `scripts/vertex_setup.py` and
   `scripts/transubs_helpers.py` are Tier 2 paths and in `FINNISH_PIPELINE_FILES` (PR #72).
 - [E5.5][desk] Split `translate_srt_file` (176 statements, `scripts/transubs.py:100`) by phase. Its
@@ -265,9 +265,6 @@ waits until a Gemini API key can run D3.2.
   `make check && make test`, behaviour unchanged. Needs: E5.3.
 - [E5.6][desk] Split `translate_subtitles` (123 statements, `scripts/exsubs.py:245`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.2.
-- [E5.10][desk][batch] Split `SubtitleTranslator._translate_parallel` (55 statements,
-  `PySubtrans/ParallelTranslation.py:20`) by phase. Gate: `make check && make test`, behaviour
-  unchanged. Needs: E5.4.
 - [E5.16][desk] Split `tools/judge_translation.py` (824 lines, limit 800) as a pure move. Gate: the gates its
   paths trigger, plus a diff that shows only moved blocks.
 - [E5.17][owner] Decide whether `BatchRetry.py`, `ParallelTranslation.py`,
