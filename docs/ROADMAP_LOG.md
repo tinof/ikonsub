@@ -3,6 +3,18 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2027-01-01: E5.10 Split _translate_parallel (PR #87)
+
+- [E5.10][desk][batch] Split `SubtitleTranslator._translate_parallel` (55 statements,
+  `PySubtrans/ParallelTranslation.py:20`) by phase. Gate: `make check && make test`, behaviour
+  unchanged. Needs: E5.4.
+- Resolution: `_translate_parallel` calls `_collect_pending_batches`, `_run_parallel_batches` and
+  `_emit_translated_scenes`; the statements moved unchanged and the `PLR0915` marker is gone. A first
+  commit adds `tests/PySubtransTests/test_ParallelTranslation.py` for the paths no test covered.
+- Evidence: the six new tests pass on the code before and after the split. `make check` and
+  `make test`: 729 passed. Built by Gemini through Orca. Cold review Claude Opus: LGTM, with one P2
+  note on the abort test in the PR.
+
 ## 2027-01-01: E5.4 Split SubtitleTranslator.py into mixin classes (PR #86)
 
 - [E5.4][desk] Split `PySubtrans/SubtitleTranslator.py` (1281 lines, limit 800) by moving method
