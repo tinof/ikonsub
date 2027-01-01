@@ -41,11 +41,16 @@ what it learned changes the plan, and `/ship:roadmap-next` confirms it instead o
 something changed. A **Checked** bullet (date, commit, `file:line`) on each examined item lets a later
 run re-check only what changed since that commit.
 
-### Next up (checked 2026-12-31 at main@d251897)
-<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=5fc0f2fc9bad -->
+### Next up (checked 2027-01-01 at main@c57c70f)
+<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=2a5c4705d7cd -->
 
-**Reassess:** owner-decision (E1.5, PR #85): the owner replaced the step with removing the temperature
-setting. E1 is finished, so nothing is queued here; `/ship:roadmap-next` ranks afresh.
+1. **E5.4 Split `SubtitleTranslator.py` into mixin classes** (priority 3). Gate: `make check && make
+   test`, behaviour unchanged, every file at most 800 lines. Why: first startable row, and it unblocks
+   E5.10. Branch `refactor/e5-4-split-subtitle-translator`.
+2. **E5.5 Split `translate_srt_file` by phase** (priority 3). Gate: `make check && make test`, behaviour
+   unchanged. Why: the longest function left (176 statements). Branch `refactor/e5-5-split-translate-srt-file`.
+3. **E5.6 Split `translate_subtitles` by phase** (priority 3). Gate: `make check && make test`, behaviour
+   unchanged. Why: the same work in `exsubs`. Branch `refactor/e5-6-split-translate-subtitles`.
 
 ### Waiting for the owner
 
@@ -59,6 +64,9 @@ same item stay startable. `/ship:roadmap-next` reads this list; remove an entry 
 - **E4.2: should subtitles in other languages get timing fixes?** Options: leave timings as the source
   has them; add minimum durations and overlap repair. Recommended: leave them, because no run has shown
   a problem and changed timings can drift from the audio.
+- **E5.17: should the modules split out of `SubtitleTranslator.py` keep the Tier 2 review?** Options: add
+  them to the Tier 2 paths; leave them at the normal review. Recommended: add them, because the retry
+  code they hold is part of the Finnish readability contract.
 - **E2.3: tag the first release (`0.1.0`).** It pushes a tag and adds `## Release` to `.claude/workflow.md`.
 
 ## Priorities
@@ -271,6 +279,10 @@ waits until a Gemini API key can run D3.2.
   unchanged. Needs: E5.4.
 - [E5.16][desk] Split `tools/judge_translation.py` (824 lines, limit 800) as a pure move. Gate: the gates its
   paths trigger, plus a diff that shows only moved blocks.
+- [E5.17][owner] Decide whether the modules E5.4 creates join the Tier 2 paths in `.claude/workflow.md`
+  and `FINNISH_PIPELINE_FILES` (`tests/PySubtransTests/test_WorkflowContract.py:14`), as the script
+  helper modules did in PR #72. Gate: the decision in the log, with both lists changed when the answer
+  is yes. Needs: E5.4.
 
 ## Explicit non-goals
 
