@@ -3,6 +3,18 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2027-01-01: E5.16 Split judge_translation.py (PR #90)
+
+- [E5.16][desk][batch] Split `tools/judge_translation.py` (824 lines, limit 800) as a pure move of its
+  report functions into a new `tools/judge_report.py`. Gate: `make check && make test`, and
+  `uv run python tools/check_pure_move.py --base origin/main` exits 0.
+- Resolution: `summarize_results`, `_format_mean_cell` and `format_report` moved to `tools/judge_report.py`
+  with the constants and dataclasses they need, so that the new file imports nothing back.
+  `tools/judge_translation.py` has 666 lines.
+- Evidence: `check_pure_move.py --base origin/main` exits 0 (42 statements on both sides), and the
+  `--help` text is identical. `make check && make test`: 729 passed. Built by Gemini (Orca,
+  Orchestrator); cold review Opus: LGTM, no findings.
+
 ## 2027-01-01: E6.1 Current default models in the examples (PR #89)
 
 - [E6.1][desk][batch] Name the current default models in the examples of `PySubtrans/README.md`,
