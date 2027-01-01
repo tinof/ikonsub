@@ -236,9 +236,9 @@ waits until a Gemini API key can run D3.2.
 
 ### E5: Code size
 
-- **Status:** Partial; the lint, the move gate and the splits of `exsubs.py`, `transubs.py`,
-  `SubtitleTranslator.py` and seven long functions are in the log. Open: one file over 800 lines
-  (E5.16), two marked functions (E5.5, E5.6) and the owner's Tier 2 answer (E5.17).
+- **Status:** Partial; the lint, the move gate and the splits of every non-test file over 800
+  lines and of seven long functions are in the log. Open: two marked functions (E5.5, E5.6) and the
+  owner's Tier 2 answer (E5.17).
 - **Decided 2026-12-21 (owner):** `scripts/pipeline_helpers.py`, `scripts/vertex_setup.py` and
   `scripts/transubs_helpers.py` are Tier 2 paths and in `FINNISH_PIPELINE_FILES` (PR #72).
 - [E5.5][desk] Split `translate_srt_file` (176 statements, `scripts/transubs.py:100`) by phase. Its
@@ -247,9 +247,6 @@ waits until a Gemini API key can run D3.2.
   `make check && make test`, behaviour unchanged. Needs: E5.3.
 - [E5.6][desk] Split `translate_subtitles` (123 statements, `scripts/exsubs.py:245`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.2.
-- [E5.16][desk][batch] Split `tools/judge_translation.py` (824 lines, limit 800) as a pure move of its
-  report functions into a new `tools/judge_report.py`. Gate: `make check && make test`, and
-  `uv run python tools/check_pure_move.py --base origin/main` exits 0.
 - [E5.17][owner] Decide whether `BatchRetry.py`, `ParallelTranslation.py`,
   `StreamingUpdates.py` and `TranslatorBase.py` (E5.4) join the Tier 2 paths in `.claude/workflow.md`
   and `FINNISH_PIPELINE_FILES` (`tests/PySubtransTests/test_WorkflowContract.py:14`), as the script
