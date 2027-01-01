@@ -3,6 +3,21 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2027-01-01: E5.4 Split SubtitleTranslator.py into mixin classes (PR #86)
+
+- [E5.4][desk] Split `PySubtrans/SubtitleTranslator.py` (1281 lines, limit 800) by moving method
+  groups into mixin classes in new modules, with a normal review (not a move step). Gate:
+  `make check && make test`, behaviour unchanged, and every file at most 800 lines. Needs: E5.14.
+- **Decided 2026-12-21 (owner):** E5.4 splits `SubtitleTranslator.py` into mixin classes with a
+  normal review and leaves `move-steps`. Not taken: helper functions, or exempting the file.
+- Resolution: `SubtitleTranslator` inherits from `ParallelTranslationMixin`, `BatchRetryMixin` and
+  `StreamingUpdatesMixin`, each in its own module over the abstract `TranslatorBase`. `__init__`,
+  `PreprocessBatch`, `ProcessBatchTranslation` and `_report_kept_lines` stay in `SubtitleTranslator.py`,
+  because they carry the Finnish readability contract. The Tier 2 question for the new modules is E5.17.
+- Evidence: a comparison of every method with `main` finds all 23 identical. The five files have 680,
+  315, 226, 122 and 72 lines. `make check` and `make test`: 723 passed. Plan check Gemini 4 Neon: OK. Cold
+  review CodeRabbit and Codex: LGTM.
+
 ## 2026-12-31: E1.5 Remove the temperature setting (PR #85)
 
 - [E1.5][desk] Remove `LLM_TEMPERATURE`, `GEMINI_TEMPERATURE` and `OPENAI_TEMPERATURE`, and send no
