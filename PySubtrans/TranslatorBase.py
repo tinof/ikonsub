@@ -35,6 +35,7 @@ class TranslatorBase(ABC):
     max_summary_length: int | None
     max_parallel_workers: int | None
     parallel_warmup: bool
+    episode_context: bool
     preview: bool
     repair_lines: bool
     resume: bool

@@ -81,6 +81,10 @@ default_settings = {
     # source lines, as context (0 = off)
     "context_lines": env_int("CONTEXT_LINES", 0),
     "lookahead_lines": env_int("LOOKAHEAD_LINES", 0),
+    # Send the source text of the whole episode ahead of every batch, as a prefix the
+    # provider can cache. A parallel batch then gets no <history>, and the first batch is
+    # always sent ahead of the others (F8.7; off until F8.8)
+    "episode_context": env_bool("EPISODE_CONTEXT", False),
     "max_characters": env_int("MAX_CHARACTERS", 120),
     "max_newlines": env_int("MAX_NEWLINES", 2),
     "max_single_line_length": env_int("MAX_SINGLE_LINE_LENGTH", 44),

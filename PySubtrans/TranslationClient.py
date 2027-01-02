@@ -45,6 +45,10 @@ class TranslationClient:
         # then on, so the parallel warm-up waits for it before sending the other batches.
         self.response_started = threading.Event()
 
+        # Text that opens every prompt of a run: the episode block when episode_context is
+        # on. Set before the first request, so batches, retries, splits and repairs share it.
+        self.shared_prefix: str = ""
+
         if not self.instructions:
             raise TranslationError("No instructions provided for the translator")
 
@@ -112,6 +116,7 @@ class TranslationClient:
         prompt.supports_system_messages_for_retry = self.supports_system_messages_for_retry
         prompt.system_role = self.system_role
         prompt.prompt_template = self.prompt_template
+        prompt.shared_prefix = self.shared_prefix
         prompt.include_line_timings = self.settings.get_bool("include_line_timings", False)
         prompt.max_single_line_length = self.settings.get_int("max_single_line_length") or 42
         prompt.target_cps = self.settings.get_float("target_cps") or 15.0

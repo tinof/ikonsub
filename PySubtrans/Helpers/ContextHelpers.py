@@ -2,10 +2,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+import regex
+
 from PySubtrans.Helpers.Parse import ParseNames
 from PySubtrans.SubtitleError import SubtitleError
 
 if TYPE_CHECKING:
+    from PySubtrans.Substitutions import Substitutions
     from PySubtrans.SubtitleBatch import SubtitleBatch
     from PySubtrans.SubtitleLine import SubtitleLine
     from PySubtrans.Subtitles import Subtitles
@@ -17,6 +20,14 @@ PREVIOUS_LINES_NOTE = (
     "with their names, terms and register. Do not translate them again."
 )
 UPCOMING_LINES_NOTE = "The lines that follow this batch. Context only: do not translate them."
+
+# Opens the episode block. It explains itself, so the instruction files need not name it.
+EPISODE_CONTEXT_NOTE = (
+    "The source text of the whole film or episode, one numbered line per subtitle, with a "
+    "blank line between scenes. Context only: use it to see who is speaking, what a line "
+    "refers to and how a name or term is used elsewhere. Do not translate or repeat it. "
+    "Translate only the lines requested after this block."
+)
 
 # The source and translation pairs behind "previous_lines", kept so a split batch can add
 # its first half's pairs for the second half. Not a prompt tag: it is never rendered.
@@ -155,6 +166,35 @@ def FormatUpcomingLines(lines: list[SubtitleLine], max_lines: int) -> str | None
     if not texts:
         return None
     return "\n" + UPCOMING_LINES_NOTE + "\n" + "\n".join(texts) + "\n"
+
+
+def FormatEpisodeContext(subtitles: Subtitles, substitutions: Substitutions | None = None) -> str:
+    """
+    Render every source line as the <episode> block that opens each prompt, or "".
+
+    Input substitutions are applied, as they are to the lines of each batch. A "#" before
+    a digit gets a space, so no parser pattern can match inside the block.
+    """
+    scenes: list[str] = []
+    with subtitles.lock:
+        for scene in subtitles.scenes:
+            lines: list[str] = []
+            for batch in scene.batches:
+                for line in batch.originals:
+                    text = line.text or ""
+                    if substitutions:
+                        text = substitutions.PerformSubstitutions(text)
+                    text = regex.sub(r"#(?=\d)", "# ", _OneLine(text))
+                    if text:
+                        lines.append(f"{line.number}. {text}")
+            if lines:
+                scenes.append("\n".join(lines))
+
+    if not scenes:
+        return ""
+
+    body = "\n\n".join(scenes)
+    return f"<episode>\n{EPISODE_CONTEXT_NOTE}\n\n{body}\n</episode>\n\n"
 
 
 def WithPreviousLines(

@@ -28,6 +28,9 @@ class ParallelTranslationMixin(TranslatorBase):
         max_history_tokens = self.settings.get_int("max_context_history_tokens", 10000)
         if max_history_tokens is None:
             max_history_tokens = 10000
+        if self.episode_context:
+            # The episode block already holds these lines: a budget of 0 leaves out <history>
+            max_history_tokens = 0
         all_contexts = PrecomputeAllBatchContexts(subtitles, max_history_tokens)
 
         batches_to_translate = self._collect_pending_batches(subtitles, all_contexts)
@@ -150,10 +153,12 @@ class ParallelTranslationMixin(TranslatorBase):
         """
         Queue every batch for translation.
 
-        With parallel_warmup the first batch is sent alone, and the others follow once
-        its response has started. Requests sent together cannot read each other's
-        prompt-cache entry, so without it every worker of the first wave pays for a
-        cache write.
+        With parallel_warmup or episode_context the first batch is sent alone, and the
+        others follow once its response has started. Requests sent together cannot read
+        each other's prompt-cache entry, so without it every worker of the first wave
+        pays for a cache write. Only the Claude client signals the start of a response;
+        for the others it is the end of the first request, because Google does not say
+        that its cache can be read earlier.
         """
 
         def submit(
@@ -166,7 +171,7 @@ class ParallelTranslationMixin(TranslatorBase):
         first, owner = submit(batches[0])
         futures = {first: owner}
 
-        if self.parallel_warmup and len(batches) > 1:
+        if (self.parallel_warmup or self.episode_context) and len(batches) > 1:
             started = self.client.response_started
             while not (first.done() or self.aborted or started.wait(0.05)):
                 pass
