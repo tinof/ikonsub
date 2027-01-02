@@ -36,6 +36,8 @@ evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 - Evidence: `baseline-sonnet-5-6-low.fi.srt` and `baseline-gemini-helium-low.fi.srt`, each with its
   `.usage.json`, beside both old baselines in `/home/ubuntu/Github/ikonsub-reference/`. Logs and the
   runner with the cost stop: `runs-2027-01-02-e34/` there. Metrics: `tools/subtitle_metrics.py`.
+- **Decided 2027-01-02 (owner):** the new baseline files are listed only in the host's reference folder.
+  Not taken: name them in the contract's `## Material`.
 - Not run: a blind judge, and a second run per arm to show the spread. `make check`: 733 passed. Built
   by Claude; cold review Gemini Helium: LGTM, two notes.
 

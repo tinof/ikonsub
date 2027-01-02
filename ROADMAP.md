@@ -62,9 +62,8 @@ same item stay startable. `/ship:roadmap-next` reads this list; remove an entry 
   against the E3.4 baselines of 2027-01-02 (in the log).
 - **E2.3: tag the first release (`0.1.0`).** It pushes a tag and adds `## Release` to
   `.claude/workflow.md`. The E3.4 baselines it waited for are in the log.
-- **E3: name the new baselines in the contract's `## Material`?** Options: list the four new files and
-  correct the note on the old ones; leave it. Recommended: list them, because the contract still names
-  only the old files, which do not hold the final F7.1 instructions. Also decide whether priority 2 ends.
+- **E3: does priority 2 end?** It has no open step. Options: end it; keep it for later quality tools.
+  Recommended: end it, because its gate is met.
 
 ## Priorities
 
