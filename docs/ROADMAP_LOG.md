@@ -18,24 +18,24 @@ evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
 | Episode, model | seconds | requests | batches retried | output tokens | cost | cues | > 15 cps | > 17 cps | > 20 cps | max cps |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Blue Lights, Sonnet 5.6 low | 94 | 19 | 1 of 18 (6%) | 45,481 | $0.64 | 803 | 25.5% | 10.5% | 3.7% | 25.4 |
-| Blue Lights, Helium low | 52 | 10 | 2 of 8 (25%) | 41,406 | $0.48 | 806 | 21.6% | 9.3% | 4.2% | 27.4 |
-| Cupertino, Sonnet 5.6 low | 128 | 24 | 8 of 16 (50%) | 66,250 | $0.94 | 785 | 22.9% | 11.2% | 3.8% | 25.3 |
-| Cupertino, Helium low | 74 | 14 | 5 of 9 (56%) | 53,096 | $0.64 | 791 | 26.5% | 14.8% | 5.9% | 24.3 |
+| Episode 1, Sonnet 5.6 low | 94 | 19 | 1 of 18 (6%) | 45,481 | $0.64 | 803 | 25.5% | 10.5% | 3.7% | 25.4 |
+| Episode 1, Helium low | 52 | 10 | 2 of 8 (25%) | 41,406 | $0.48 | 806 | 21.6% | 9.3% | 4.2% | 27.4 |
+| Episode 2, Sonnet 5.6 low | 128 | 24 | 8 of 16 (50%) | 66,250 | $0.94 | 785 | 22.9% | 11.2% | 3.8% | 25.3 |
+| Episode 2, Helium low | 74 | 14 | 5 of 9 (56%) | 53,096 | $0.64 | 791 | 26.5% | 14.8% | 5.9% | 24.3 |
 
 - Output tokens include thinking, which is 47 to 48% of them on Helium. Costs are list prices from the
-  add-on's `costs.py`. Cupertino on Sonnet read a cache that the Blue Lights run had written.
+  add-on's `costs.py`. Episode 2 on Sonnet read a cache that the episode 1 run had written.
 - Guard: all 16 retries were for reading speed (25 cps). Thirteen passed and three failed again on one
   line each. No reply was cut off and no request got a 429.
 - On Sonnet the guard sent 542 lines again for 10 rejected ones. On Helium, whose largest batches had
-  145 and 137 lines, it sent 728 again for 49; three Cupertino batches had 11 to 17 rejected lines
+  145 and 137 lines, it sent 728 again for 49; three episode 2 batches had 11 to 17 rejected lines
   each. F9.2 measures the repair of single lines.
-- The earlier `baseline.fi.srt` files do not hold the final F7.1 instructions, as E3.1 says. Cupertino
-  has 31.3% of its cues over 17 cps and cost $0.41, which is the draft F7.1 rejected (its final run:
-  24.2%, $0.467). F7.1 never ran its final wording on Blue Lights. Compare new runs with the files below.
-- Evidence: `baseline-sonnet-5-6-low.fi.srt` and `baseline-gemini-helium-low.fi.srt`, each with its
-  `.usage.json`, beside both old baselines in `/home/ubuntu/Github/ikonsub-reference/`. Logs and the
-  runner with the cost stop: `runs-2027-01-02-e34/` there. Metrics: `tools/subtitle_metrics.py`.
+- The earlier baselines do not hold the final F7.1 instructions, as E3.1 says. Episode 2 has 31.3% of
+  its cues over 17 cps and cost $0.41, which is the draft F7.1 rejected (its final run: 24.2%, $0.467).
+  F7.1 never ran its final wording on episode 1. Compare new runs with the new baselines.
+- Evidence: one Finnish file per episode and model with its token usage, the logs and the runner with
+  the cost stop, in the host's reference folder; its readme lists them. Metrics:
+  `tools/subtitle_metrics.py`.
 - **Decided 2027-01-02 (owner):** the new baseline files are listed only in the host's reference folder.
   Not taken: name them in the contract's `## Material`.
 - Not run: a blind judge, and a second run per arm to show the spread. `make check`: 733 passed. Built
