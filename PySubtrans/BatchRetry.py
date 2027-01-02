@@ -52,9 +52,7 @@ class BatchRetryMixin(TranslatorBase):
             raise TranslationError("No retry instructions provided")
 
         if not translation.text:
-            raise TranslationError(
-                "No translation text to retranslate", translation=translation
-            )
+            raise TranslationError("No translation text to retranslate", translation=translation)
 
         retry_instructions = self.instructions.retry_instructions
         if retry_instructions is None:
@@ -79,17 +77,13 @@ class BatchRetryMixin(TranslatorBase):
             )
 
         if retranslation.reached_token_limit:
-            raise TranslationError(
-                "Retranslation hit the token limit", translation=retranslation
-            )
+            raise TranslationError("Retranslation hit the token limit", translation=retranslation)
 
         logging.debug(
             f"Scene {batch.scene} batch {batch.number} retranslation:\n{retranslation.text}\n"
         )
 
-        self.ProcessBatchTranslation(
-            batch, retranslation, line_numbers, keep_previous=True
-        )
+        self.ProcessBatchTranslation(batch, retranslation, line_numbers, keep_previous=True)
 
         if batch.errors:
             self._emit_warning(
@@ -145,9 +139,7 @@ class BatchRetryMixin(TranslatorBase):
             if streaming_callback is not None
             else None
         )
-        translation_a = self.client.RequestTranslation(
-            batch_a.prompt, streaming_callback=cb_a
-        )
+        translation_a = self.client.RequestTranslation(batch_a.prompt, streaming_callback=cb_a)
 
         if translation_a and translation_a.reached_token_limit:
             raise TranslationError(
@@ -182,9 +174,7 @@ class BatchRetryMixin(TranslatorBase):
             if streaming_callback is not None
             else None
         )
-        translation_b = self.client.RequestTranslation(
-            batch_b.prompt, streaming_callback=cb_b
-        )
+        translation_b = self.client.RequestTranslation(batch_b.prompt, streaming_callback=cb_b)
 
         if translation_b and translation_b.reached_token_limit:
             raise TranslationError(
@@ -213,9 +203,7 @@ class BatchRetryMixin(TranslatorBase):
                 [translation_b.scene, translation_a.scene, context.get("scene")]
             )
             context["synopsis"] = (
-                translation_b.synopsis
-                or translation_a.synopsis
-                or context.get("synopsis", "")
+                translation_b.synopsis or translation_a.synopsis or context.get("synopsis", "")
             )
             batch.UpdateContext(context)
 
@@ -256,9 +244,7 @@ class BatchRetryMixin(TranslatorBase):
         )
         instructions = self.instructions.instructions
         if not instructions:
-            raise TranslationImpossibleError(
-                _("No instructions provided for translation")
-            )
+            raise TranslationImpossibleError(_("No instructions provided for translation"))
 
         prompt = self.client.BuildTranslationPrompt(
             self.user_prompt,
@@ -273,9 +259,7 @@ class BatchRetryMixin(TranslatorBase):
             return
 
         if not isinstance(reply, Translation):
-            raise TranslationError(
-                "Repair reply is not the expected type", translation=reply
-            )
+            raise TranslationError("Repair reply is not the expected type", translation=reply)
 
         if reply.reached_token_limit:
             raise TranslationError("Repair hit the token limit", translation=reply)
@@ -284,9 +268,7 @@ class BatchRetryMixin(TranslatorBase):
         # project saves both and a reparse replays them in order
         first_reply = batch.translation
         try:
-            self.ProcessBatchTranslation(
-                batch, reply, repair.line_numbers, keep_previous=True
-            )
+            self.ProcessBatchTranslation(batch, reply, repair.line_numbers, keep_previous=True)
         finally:
             batch.translation = first_reply
         RecordRepair(first_reply, repair.line_numbers, reply)

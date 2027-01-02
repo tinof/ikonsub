@@ -71,11 +71,7 @@ class SubtitleProject:
 
     @property
     def target_language(self) -> str | None:
-        return (
-            self.subtitles.settings.get_str("target_language")
-            if self.subtitles
-            else None
-        )
+        return self.subtitles.settings.get_str("target_language") if self.subtitles else None
 
     @property
     def task_type(self) -> str | None:
@@ -140,9 +136,7 @@ class SubtitleProject:
 
         if project_file_exists and not read_project:
             logging.warning(
-                _("Project file {} exists but will not be used").format(
-                    self.projectfile
-                )
+                _("Project file {} exists but will not be used").format(self.projectfile)
             )
 
         if read_project:
@@ -158,9 +152,7 @@ class SubtitleProject:
                 outputpath = outputpath or GetOutputPath(
                     self.projectfile, self.target_language, subtitles.file_format
                 )
-                sourcepath = (
-                    subtitles.sourcepath if subtitles.sourcepath else sourcepath
-                )
+                sourcepath = subtitles.sourcepath if subtitles.sourcepath else sourcepath
                 logging.info(_("Project file loaded"))
 
                 if subtitles.scenes:
@@ -180,9 +172,7 @@ class SubtitleProject:
                 self.LoadSubtitleFile(sourcepath)
 
             except Exception as e:
-                logging.error(
-                    _("Failed to load subtitle file {}: {}").format(filepath, str(e))
-                )
+                logging.error(_("Failed to load subtitle file {}: {}").format(filepath, str(e)))
                 raise
 
         subtitles = self.subtitles
@@ -192,9 +182,7 @@ class SubtitleProject:
 
         if outputpath:
             subtitles.outputpath = outputpath
-            subtitles.file_format = SubtitleFormatRegistry.get_format_from_filename(
-                outputpath
-            )
+            subtitles.file_format = SubtitleFormatRegistry.get_format_from_filename(outputpath)
             self.needs_writing = self.use_project_file
 
         # Re-apply any project settings and update for compatibility
@@ -217,11 +205,7 @@ class SubtitleProject:
 
             # Filter settings to only include known project settings
             filtered_settings = SettingsType(
-                {
-                    key: settings[key]
-                    for key in settings
-                    if key in self.DEFAULT_PROJECT_SETTINGS
-                }
+                {key: settings[key] for key in settings if key in self.DEFAULT_PROJECT_SETTINGS}
             )
 
             # Process names and substitutions into standard formats
@@ -232,9 +216,7 @@ class SubtitleProject:
             if "substitutions" in filtered_settings:
                 substitutions_list = filtered_settings.get("substitutions", [])
                 if substitutions_list:
-                    filtered_settings["substitutions"] = Substitutions.Parse(
-                        substitutions_list
-                    )
+                    filtered_settings["substitutions"] = Substitutions.Parse(substitutions_list)
 
             # Check if there are any actual changes
             common_keys = filtered_settings.keys() & self.subtitles.settings.keys()
@@ -245,22 +227,16 @@ class SubtitleProject:
                 for key in common_keys
             ):
                 self.subtitles.UpdateSettings(filtered_settings)
-                self.needs_writing = self.use_project_file and bool(
-                    self.subtitles.scenes
-                )
+                self.needs_writing = self.use_project_file and bool(self.subtitles.scenes)
 
-    def UpdateOutputPath(
-        self, path: str | None = None, extension: str | None = None
-    ) -> None:
+    def UpdateOutputPath(self, path: str | None = None, extension: str | None = None) -> None:
         """
         Set or generate the output path for the translated subtitles
         """
         path = path or self.subtitles.sourcepath
         extension = extension or self.subtitles.file_format
         if not extension:
-            extension = (
-                SubtitleFormatRegistry.get_format_from_filename(path) if path else None
-            )
+            extension = SubtitleFormatRegistry.get_format_from_filename(path) if path else None
             extension = extension or ".srt"
 
         if extension == ".subtrans":
@@ -433,9 +409,7 @@ class SubtitleProject:
             }
         )
 
-    def WriteProjectToFile(
-        self, projectfile: str, encoder_class: type | None = None
-    ) -> None:
+    def WriteProjectToFile(self, projectfile: str, encoder_class: type | None = None) -> None:
         """
         Save the project settings to a JSON file
         """

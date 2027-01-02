@@ -70,16 +70,12 @@ def get_mkv_subtitle_tracks(video_file: Path) -> list[dict]:
             tags = stream.get("tags", {})
             # ffprobe returns keys in lowercase usually, but let's be safe
             track_info["tags"]["language"] = tags.get("language", "und")
-            track_info["tags"]["title"] = tags.get(
-                "title", tags.get("handler_name", "")
-            )
+            track_info["tags"]["title"] = tags.get("title", tags.get("handler_name", ""))
 
             # Map disposition
             disp = stream.get("disposition", {})
             track_info["disposition"]["forced"] = disp.get("forced") == 1
-            track_info["disposition"]["hearing_impaired"] = (
-                disp.get("hearing_impaired") == 1
-            )
+            track_info["disposition"]["hearing_impaired"] = disp.get("hearing_impaired") == 1
 
             subtitle_tracks.append(track_info)
 
@@ -89,9 +85,7 @@ def get_mkv_subtitle_tracks(video_file: Path) -> list[dict]:
         logger.error(f"ffprobe command failed: {e}")
         return []
     except subprocess.TimeoutExpired:
-        logger.error(
-            f"ffprobe timed out after {FFPROBE_TIMEOUT_SECONDS}s reading {video_file}"
-        )
+        logger.error(f"ffprobe timed out after {FFPROBE_TIMEOUT_SECONDS}s reading {video_file}")
         return []
     except Exception as e:
         logger.error(f"Failed to get subtitle tracks: {e}")
@@ -128,9 +122,7 @@ def select_track_interactively(tracks: list[dict], console) -> dict | None:
 
     while True:
         try:
-            choice = console.input(
-                f"Select track number (1-{len(tracks)}) or 'q' to quit: "
-            )
+            choice = console.input(f"Select track number (1-{len(tracks)}) or 'q' to quit: ")
 
             if choice.lower() == "q":
                 console.print("[yellow]Cancelled by user.[/yellow]")
@@ -141,9 +133,7 @@ def select_track_interactively(tracks: list[dict], console) -> dict | None:
                 selected_track = tracks[track_num - 1]
                 return selected_track
             else:
-                console.print(
-                    f"[red]Please enter a number between 1 and {len(tracks)}[/red]"
-                )
+                console.print(f"[red]Please enter a number between 1 and {len(tracks)}[/red]")
 
         except ValueError:
             console.print("[red]Please enter a valid number or 'q' to quit[/red]")

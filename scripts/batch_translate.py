@@ -99,9 +99,7 @@ class BatchJobConfig:
         self.options = options
 
         self.source_path = self.options.get_str("source_path") or "./subtitles"
-        self.destination_path = (
-            self.options.get_str("destination_path") or "./translated"
-        )
+        self.destination_path = self.options.get_str("destination_path") or "./translated"
         self.log_path = self.options.get_str("log_path") or "./batch_translate.log"
         self.output_format = self.options.get_str("output_format")
         self.target_language = self.options.get_str("target_language")
@@ -127,9 +125,7 @@ class BatchProcessor:
         self._log_configuration(source_root, destination_root)
         supported_extensions = self._supported_extensions()
 
-        files = self._discover_files(
-            source_root, supported_extensions, destination_root
-        )
+        files = self._discover_files(source_root, supported_extensions, destination_root)
         stats = BatchStatistics(discovered_files=len(files))
 
         if not files:
@@ -156,19 +152,13 @@ class BatchProcessor:
         """Validate the source directory and create the destination directory."""
         source_root = pathlib.Path(self.config.source_path).expanduser().resolve()
         if not source_root.exists() or not source_root.is_dir():
-            raise SubtitleError(
-                f"Source path '{source_root}' does not exist or is not a directory"
-            )
+            raise SubtitleError(f"Source path '{source_root}' does not exist or is not a directory")
 
-        destination_root = (
-            pathlib.Path(self.config.destination_path).expanduser().resolve()
-        )
+        destination_root = pathlib.Path(self.config.destination_path).expanduser().resolve()
         destination_root.mkdir(parents=True, exist_ok=True)
         return source_root, destination_root
 
-    def _log_configuration(
-        self, source_root: pathlib.Path, destination_root: pathlib.Path
-    ) -> None:
+    def _log_configuration(self, source_root: pathlib.Path, destination_root: pathlib.Path) -> None:
         """Log the paths, provider and translation settings for this run."""
         self.logger.info("Starting batch translation from %s", source_root)
         self.logger.info("Writing translated files to %s", destination_root)
@@ -192,12 +182,8 @@ class BatchProcessor:
         """Return the file extensions of the subtitle formats PySubtrans can parse."""
         # Ask PySubtrans for the list of recognised subtitle formats so our
         # discovery step only picks up files the library knows how to parse.
-        supported_extensions = {
-            ext.lower() for ext in SubtitleFormatRegistry.enumerate_formats()
-        }
-        self.logger.info(
-            "Supported subtitle formats: %s", ", ".join(sorted(supported_extensions))
-        )
+        supported_extensions = {ext.lower() for ext in SubtitleFormatRegistry.enumerate_formats()}
+        self.logger.info("Supported subtitle formats: %s", ", ".join(sorted(supported_extensions)))
         return supported_extensions
 
     def _process_file(
@@ -211,9 +197,7 @@ class BatchProcessor:
         if subtitles is None:
             return
 
-        destination_file = self._resolve_destination(
-            source_file, output_base, subtitles, stats
-        )
+        destination_file = self._resolve_destination(source_file, output_base, subtitles, stats)
         if destination_file is None:
             return
 
@@ -230,9 +214,7 @@ class BatchProcessor:
         if translator is None:
             return
 
-        self._save_translation(
-            source_file, destination_file, subtitles, translator, stats
-        )
+        self._save_translation(source_file, destination_file, subtitles, translator, stats)
 
     def _load_subtitles(
         self, source_file: pathlib.Path, stats: BatchStatistics
@@ -263,9 +245,7 @@ class BatchProcessor:
             return self._prepare_destination(output_base, subtitles.file_format)
 
         except SubtitleError as exc:
-            self.logger.error(
-                "Unable to determine output path for %s: %s", source_file, exc
-            )
+            self.logger.error("Unable to determine output path for %s: %s", source_file, exc)
             stats.failed_files += 1
             return None
 
@@ -329,9 +309,7 @@ class BatchProcessor:
         except (SubtitleError, OSError) as exc:
             # A failure to write the result should abort the batch
             # to avoid incurring further costs if we cannot save the translations.
-            raise SubtitleError(
-                f"Failed to save translation for {source_file}: {exc}"
-            ) from exc
+            raise SubtitleError(f"Failed to save translation for {source_file}: {exc}") from exc
 
         if translator.errors:
             self.logger.warning(
@@ -389,15 +367,11 @@ class BatchProcessor:
         """
         provider_name = self.options.provider
         if not provider_name:
-            raise SubtitleError(
-                "No translation provider configured. Set the 'provider' option."
-            )
+            raise SubtitleError("No translation provider configured. Set the 'provider' option.")
 
         translation_provider = init_translation_provider(provider_name, self.options)
 
-        self.logger.debug(
-            "Validated translation provider %s", translation_provider.name
-        )
+        self.logger.debug("Validated translation provider %s", translation_provider.name)
 
         return translation_provider
 
@@ -432,9 +406,7 @@ def build_config(args: argparse.Namespace) -> BatchJobConfig:
 
     for override in args.option:
         if "=" not in override:
-            raise SubtitleError(
-                f"Invalid option override '{override}', expected KEY=VALUE"
-            )
+            raise SubtitleError(f"Invalid option override '{override}', expected KEY=VALUE")
         key, value = override.split("=", 1)
         settings[key] = value
 
@@ -499,9 +471,7 @@ class ProgressDisplay:
         self._last_scene_summary: str = ""
 
     @contextmanager
-    def track(
-        self, translator: SubtitleTranslator, file_path: pathlib.Path, preview: bool
-    ):
+    def track(self, translator: SubtitleTranslator, file_path: pathlib.Path, preview: bool):
         """Attach to translator events for the duration of one translation."""
         self._attach(translator, file_path, preview)
         try:
@@ -636,13 +606,9 @@ def configure_logging(log_path: str, verbose: bool) -> None:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse command line arguments."""
-    parser = argparse.ArgumentParser(
-        description="Batch translate subtitles with PySubtrans"
-    )
+    parser = argparse.ArgumentParser(description="Batch translate subtitles with PySubtrans")
     parser.add_argument("source", nargs="?", help="Directory containing subtitle files")
-    parser.add_argument(
-        "destination", nargs="?", help="Directory to write translated subtitles"
-    )
+    parser.add_argument("destination", nargs="?", help="Directory to write translated subtitles")
     parser.add_argument("--provider", help="Translation provider name")
     parser.add_argument("--model", help="Model identifier for the provider")
     parser.add_argument("--apikey", dest="api_key", help="API key for the provider")
@@ -660,12 +626,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         dest="instruction_file",
         help="Path to a file containing detailed instructions for the translator (system prompt)",
     )
-    parser.add_argument(
-        "--log-file", dest="log_file", help="Path to write the detailed log file"
-    )
-    parser.add_argument(
-        "--verbose", action="store_true", help="Enable verbose console logging"
-    )
+    parser.add_argument("--log-file", dest="log_file", help="Path to write the detailed log file")
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose console logging")
     parser.add_argument(
         "--preview", dest="preview", action="store_true", help="Enable preview mode"
     )
@@ -724,11 +686,7 @@ def main(argv: list[str] | None = None) -> int:
         logging.info(stats.as_message())
 
     except Exception as error:
-        message = (
-            error.message or str(error)
-            if isinstance(error, SubtitleError)
-            else str(error)
-        )
+        message = error.message or str(error) if isinstance(error, SubtitleError) else str(error)
         logging.exception("An error occurred: %s", message)
         return 1
 

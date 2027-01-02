@@ -23,11 +23,7 @@ def preprocess_test(subtitles: Subtitles, logger, options: SettingsType):
     new_length = len(test_lines)
 
     logger.info(separator)
-    logger.info(
-        "| {:<20} | {:<20} | {:<20} |".format(
-            "Original count", "New line count", "Delta"
-        )
-    )
+    logger.info("| {:<20} | {:<20} | {:<20} |".format("Original count", "New line count", "Delta"))
     logger.info(
         f"| {original_length:<20} | {new_length:<20} | {new_length - original_length:<20} |"
     )
@@ -38,10 +34,7 @@ def preprocess_test(subtitles: Subtitles, logger, options: SettingsType):
     options.get_float("min_line_duration") or 0.0  # type: ignore[unused-variable]
 
     for line in test_lines:
-        if (
-            max_line_duration > 0.0
-            and line.duration.total_seconds() > max_line_duration
-        ):
+        if max_line_duration > 0.0 and line.duration.total_seconds() > max_line_duration:
             logger.info(f"Line too long: {line.txt_duration}")
             logger.info(str(line))
 
@@ -75,9 +68,7 @@ def run_tests(directory_path: str, results_path: str | None = None):
         },
     ]
 
-    RunTestOnAllSubtitleFiles(
-        preprocess_test, test_options, directory_path, results_path
-    )
+    RunTestOnAllSubtitleFiles(preprocess_test, test_options, directory_path, results_path)
 
 
 if __name__ == "__main__":

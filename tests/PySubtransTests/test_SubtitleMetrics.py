@@ -83,9 +83,7 @@ class TestSubtitleMetrics(LoggedTestCase):
         return result, output.getvalue()
 
     def test_compute_metrics(self):
-        metrics = subtitle_metrics.compute_metrics(
-            subtitle_metrics.parse_subtitles(self.baseline)
-        )
+        metrics = subtitle_metrics.compute_metrics(subtitle_metrics.parse_subtitles(self.baseline))
         self.assertLoggedEqual("cues", 4, metrics.cues)
         self.assertLoggedEqual("display lines", 5, metrics.display_lines)
         self.assertLoggedEqual("lines over 42", 1, metrics.lines_over[42])
@@ -95,60 +93,36 @@ class TestSubtitleMetrics(LoggedTestCase):
         self.assertLoggedEqual("two-speaker cues", 1, metrics.two_speaker_cues)
 
     def test_compare_metrics_uses_rates(self):
-        baseline = subtitle_metrics.compute_metrics(
-            subtitle_metrics.parse_subtitles(self.baseline)
-        )
-        new = subtitle_metrics.compute_metrics(
-            subtitle_metrics.parse_subtitles(self.new)
-        )
+        baseline = subtitle_metrics.compute_metrics(subtitle_metrics.parse_subtitles(self.baseline))
+        new = subtitle_metrics.compute_metrics(subtitle_metrics.parse_subtitles(self.new))
         rows = {
             row.label: (row.baseline, row.new)
             for row in subtitle_metrics.compare_metrics(new, baseline, 4)
         }
         self.assertLoggedEqual("cues", (4, 3), rows["cues"])
-        self.assertLoggedEqual(
-            "lines > 42 chars", (20.0, 0.0), rows["lines > 42 chars (%)"]
-        )
+        self.assertLoggedEqual("lines > 42 chars", (20.0, 0.0), rows["lines > 42 chars (%)"])
         self.assertLoggedEqual("cues > 24 cps", (50.0, 0.0), rows["cues > 24 cps (%)"])
-        self.assertLoggedEqual(
-            "gaps < 150 ms", (100.0 / 3, 50.0), rows["gaps < 150 ms (%)"]
-        )
-        self.assertLoggedEqual(
-            "cue delta vs source", (0.0, -25.0), rows["cue delta vs source (%)"]
-        )
+        self.assertLoggedEqual("gaps < 150 ms", (100.0 / 3, 50.0), rows["gaps < 150 ms (%)"])
+        self.assertLoggedEqual("cue delta vs source", (0.0, -25.0), rows["cue delta vs source (%)"])
 
     def test_compare_metrics_covers_every_report_metric(self):
-        baseline = subtitle_metrics.compute_metrics(
-            subtitle_metrics.parse_subtitles(self.baseline)
-        )
-        new = subtitle_metrics.compute_metrics(
-            subtitle_metrics.parse_subtitles(self.new)
-        )
+        baseline = subtitle_metrics.compute_metrics(subtitle_metrics.parse_subtitles(self.baseline))
+        new = subtitle_metrics.compute_metrics(subtitle_metrics.parse_subtitles(self.new))
         rows = {
             row.label: (row.baseline, row.new)
             for row in subtitle_metrics.compare_metrics(new, baseline)
         }
         self.assertLoggedEqual("p50 line length", (12, 12), rows["p50 line length"])
         self.assertLoggedEqual("p99 line length", (52, 18), rows["p99 line length"])
-        self.assertLoggedEqual(
-            "1-line cues", (75.0, 200.0 / 3), rows["cues with 1 line (%)"]
-        )
-        self.assertLoggedEqual(
-            "2-line cues", (25.0, 100.0 / 3), rows["cues with 2 lines (%)"]
-        )
+        self.assertLoggedEqual("1-line cues", (75.0, 200.0 / 3), rows["cues with 1 line (%)"])
+        self.assertLoggedEqual("2-line cues", (25.0, 100.0 / 3), rows["cues with 2 lines (%)"])
         self.assertLoggedEqual("3-line cues", (0.0, 0.0), rows["cues with 3 lines (%)"])
-        self.assertLoggedEqual(
-            "min display time", (950, 1800), rows["min display time (ms)"]
-        )
+        self.assertLoggedEqual("min display time", (950, 1800), rows["min display time (ms)"])
         self.assertLoggedEqual("min gap", (50, 0), rows["min gap (ms)"])
 
     def test_compare_metrics_without_source(self):
-        metrics = subtitle_metrics.compute_metrics(
-            subtitle_metrics.parse_subtitles(self.new)
-        )
-        labels = [
-            row.label for row in subtitle_metrics.compare_metrics(metrics, metrics)
-        ]
+        metrics = subtitle_metrics.compute_metrics(subtitle_metrics.parse_subtitles(self.new))
+        labels = [row.label for row in subtitle_metrics.compare_metrics(metrics, metrics)]
         self.assertLoggedNotIn("source row", "cue delta vs source (%)", labels)
 
     def test_main_with_baseline_prints_deltas(self):
@@ -170,9 +144,7 @@ class TestSubtitleMetrics(LoggedTestCase):
             if line.startswith("  ")
         }
         self.assertLoggedEqual("cues row", ["4", "3", "-1"], rows["cues"])
-        self.assertLoggedEqual(
-            "cps row", ["50.0", "0.0", "-50.0"], rows["cues > 24 cps (%)"]
-        )
+        self.assertLoggedEqual("cps row", ["50.0", "0.0", "-50.0"], rows["cues > 24 cps (%)"])
         self.assertLoggedEqual(
             "source row", ["0.0", "-25.0", "-25.0"], rows["cue delta vs source (%)"]
         )
@@ -181,9 +153,7 @@ class TestSubtitleMetrics(LoggedTestCase):
         result, output = self._run([str(self.baseline), "--source", str(self.source)])
         self.assertLoggedEqual("exit code", 0, result)
         self.assertLoggedIn("over-length count", "1  ( 20.0%)", output)
-        self.assertLoggedIn(
-            "source delta", "source cues: 4   delta: +0 (+0.0%)", output
-        )
+        self.assertLoggedIn("source delta", "source cues: 4   delta: +0 (+0.0%)", output)
         self.assertLoggedNotIn("no comparison", "metric", output)
 
     def test_baseline_needs_exactly_one_file(self):

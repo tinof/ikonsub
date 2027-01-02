@@ -76,8 +76,7 @@ class TranslationProvider:
             import PySubtrans.Providers  # noqa: F401
 
         providers = {
-            cast(TranslationProvider, provider).name: provider
-            for provider in cls.__subclasses__()
+            cast(TranslationProvider, provider).name: provider for provider in cls.__subclasses__()
         }
 
         return providers
@@ -99,9 +98,7 @@ class TranslationProvider:
             options.provider, provider_settings
         )
         if not translation_provider:
-            raise ValueError(
-                f"Unable to create translation provider '{options.provider}'"
-            )
+            raise ValueError(f"Unable to create translation provider '{options.provider}'")
 
         translation_provider.UpdateSettings(options)
 

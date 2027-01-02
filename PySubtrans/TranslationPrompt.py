@@ -6,9 +6,7 @@ from PySubtrans.SubtitleLine import SubtitleLine
 
 default_prompt_template: str = "<context>\n{context}\n</context>\n\n{prompt}\n\n<summary>Summary of the batch</summary>\n<scene>Summary of the scene</scene>\n"
 default_line_template: str = "#{number}\nOriginal>\n{text}\nTranslation>\n"
-default_line_template_with_timings: str = (
-    "#{number}{annotation}\nOriginal>\n{text}\nTranslation>\n"
-)
+default_line_template_with_timings: str = "#{number}{annotation}\nOriginal>\n{text}\nTranslation>\n"
 default_tag_template: str = "<{tag}>{content}</{tag}>"
 default_context_tags: list[str] = [
     "description",
@@ -122,8 +120,7 @@ class TranslationPrompt:
         )
 
         source_lines: list[str | None] = [
-            _get_line_prompt(line, line_template, self._get_line_annotation(line))
-            for line in lines
+            _get_line_prompt(line, line_template, self._get_line_annotation(line)) for line in lines
         ]
 
         real_lines = [line for line in source_lines if line is not None]
@@ -137,9 +134,7 @@ class TranslationPrompt:
             prompt = f"{self.user_prompt}\n\n{prompt}\n"
 
         tag_lines = (
-            _generate_tag_lines(context, self.context_tags, self.tag_template)
-            if context
-            else ""
+            _generate_tag_lines(context, self.context_tags, self.tag_template) if context else ""
         )
 
         if tag_lines:
@@ -160,9 +155,7 @@ class TranslationPrompt:
 
         user_role = "user"
         assistant_role = "assistant"
-        system_role = (
-            self.system_role if self.supports_system_messages_for_retry else user_role
-        )
+        system_role = self.system_role if self.supports_system_messages_for_retry else user_role
 
         for message in self.messages:
             messages.append(message)
@@ -180,16 +173,12 @@ class TranslationPrompt:
             retry_prompt = f"There were some problems with the translation:\n{error_message}\n\nPlease correct them."
         else:
             # Maybe less is more?
-            retry_prompt = (
-                "There were some problems with the translation. Please try again."
-            )
+            retry_prompt = "There were some problems with the translation. Please try again."
 
         if self.supports_system_messages:
             messages.append({"role": system_role, "content": retry_instructions})
         else:
-            retry_prompt = (
-                f"{self._wrap_system_message(retry_instructions)}\n{retry_prompt}"
-            )
+            retry_prompt = f"{self._wrap_system_message(retry_instructions)}\n{retry_prompt}"
 
         messages.append({"role": user_role, "content": retry_prompt})
 
@@ -218,9 +207,7 @@ class TranslationPrompt:
         return "\n".join([separator, "SYSTEM", separator, message.strip(), separator])
 
     def _generate_content(self) -> None:
-        self.content = (
-            self.messages if self.conversation else self._generate_completion()
-        )
+        self.content = self.messages if self.conversation else self._generate_completion()
 
     def _generate_completion(self) -> str:
         """Convert a series of messages to a script for the AI to complete"""
@@ -228,16 +215,10 @@ class TranslationPrompt:
             raise TranslationError(_("No content provided for translation"))
 
         if self.supports_system_messages:
-            return "\n\n".join(
-                [f"#{m.get('role')} ###\n{m.get('content')}" for m in self.messages]
-            )
+            return "\n\n".join([f"#{m.get('role')} ###\n{m.get('content')}" for m in self.messages])
         else:
             return "\n\n".join(
-                [
-                    str(m.get("content"))
-                    for m in self.messages
-                    if m.get("content") is not None
-                ]
+                [str(m.get("content")) for m in self.messages if m.get("content") is not None]
             )
 
 
@@ -269,9 +250,7 @@ def _generate_tag(tag: str, content: str | list[str], tag_template: str) -> str:
     return tag_template.format(tag=tag, content=content).strip()
 
 
-def _generate_tag_lines(
-    context: dict[str, Any], tags: list[str], tag_template: str
-) -> str | None:
+def _generate_tag_lines(context: dict[str, Any], tags: list[str], tag_template: str) -> str | None:
     """
     Create a user message for specifying a set of tags
 
@@ -279,11 +258,7 @@ def _generate_tag_lines(
     :param tags: list of tags to extract from the context.
     :param tag_template: template to use for each tag
     """
-    tag_lines = [
-        _generate_tag(tag, context[tag], tag_template)
-        for tag in tags
-        if context.get(tag)
-    ]
+    tag_lines = [_generate_tag(tag, context[tag], tag_template) for tag in tags if context.get(tag)]
 
     if not tag_lines:
         return None

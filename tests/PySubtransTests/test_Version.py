@@ -14,9 +14,7 @@ class TestVersion(LoggedTestCase):
 
     def test_version_matches_package_metadata(self):
         expected = importlib.metadata.version("ikonsub")
-        self.assertLoggedEqual(
-            "PySubtrans.__version__", expected, PySubtrans.__version__
-        )
+        self.assertLoggedEqual("PySubtrans.__version__", expected, PySubtrans.__version__)
         self.assertLoggedEqual(
             "PySubtrans.version.__version__",
             expected,
@@ -38,9 +36,7 @@ class TestVersion(LoggedTestCase):
 
     def test_settings_version_stays_pinned(self):
         self.assertLoggedEqual("SETTINGS_VERSION", "v1.5.6", SETTINGS_VERSION)
-        self.assertLoggedEqual(
-            "default settings version", "v1.5.6", default_settings["version"]
-        )
+        self.assertLoggedEqual("default settings version", "v1.5.6", default_settings["version"])
 
 
 if __name__ == "__main__":

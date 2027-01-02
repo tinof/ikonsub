@@ -88,17 +88,11 @@ class BatchProcessorRunTests(LoggedTestCase):
 
         with (
             patch.dict(os.environ, BASE_ENV, clear=True),
-            patch.object(
-                batch_translate, "init_translation_provider", return_value=provider
-            ),
-            patch.object(
-                batch_translate, "init_translator", side_effect=fake_init_translator
-            ),
+            patch.object(batch_translate, "init_translation_provider", return_value=provider),
+            patch.object(batch_translate, "init_translator", side_effect=fake_init_translator),
         ):
             processor = batch_translate.BatchProcessor(config)
-            processor.progress_display = batch_translate.ProgressDisplay(
-                stream=MagicMock()
-            )
+            processor.progress_display = batch_translate.ProgressDisplay(stream=MagicMock())
             return processor.run()
 
     def test_translates_skips_and_counts_failures(self):
@@ -166,9 +160,7 @@ class BatchProcessorRunTests(LoggedTestCase):
 
     def test_save_failure_aborts_the_batch(self):
         with (
-            patch.object(
-                Subtitles, "SaveTranslation", side_effect=OSError("disk full")
-            ),
+            patch.object(Subtitles, "SaveTranslation", side_effect=OSError("disk full")),
             self.assertRaisesRegex(SubtitleError, "Failed to save translation"),
         ):
             self._run()

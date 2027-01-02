@@ -154,25 +154,13 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
         if not large_context_mode:
             normalised = _normalise_model_name(model)
             if normalised and GEMINI_FLASH_MODEL_SUFFIX in normalised:
-                scene_threshold = float(
-                    os.getenv("SCENE_THRESHOLD") or FLASH_SCENE_THRESHOLD
-                )
-                min_batch_size = int(
-                    os.getenv("MIN_BATCH_SIZE") or FLASH_MIN_BATCH_SIZE
-                )
-                max_batch_size = int(
-                    os.getenv("MAX_BATCH_SIZE") or FLASH_MAX_BATCH_SIZE
-                )
+                scene_threshold = float(os.getenv("SCENE_THRESHOLD") or FLASH_SCENE_THRESHOLD)
+                min_batch_size = int(os.getenv("MIN_BATCH_SIZE") or FLASH_MIN_BATCH_SIZE)
+                max_batch_size = int(os.getenv("MAX_BATCH_SIZE") or FLASH_MAX_BATCH_SIZE)
             else:
-                scene_threshold = float(
-                    os.getenv("SCENE_THRESHOLD") or GEMINI_SCENE_THRESHOLD
-                )
-                min_batch_size = int(
-                    os.getenv("MIN_BATCH_SIZE") or GEMINI_MIN_BATCH_SIZE
-                )
-                max_batch_size = int(
-                    os.getenv("MAX_BATCH_SIZE") or GEMINI_MAX_BATCH_SIZE
-                )
+                scene_threshold = float(os.getenv("SCENE_THRESHOLD") or GEMINI_SCENE_THRESHOLD)
+                min_batch_size = int(os.getenv("MIN_BATCH_SIZE") or GEMINI_MIN_BATCH_SIZE)
+                max_batch_size = int(os.getenv("MAX_BATCH_SIZE") or GEMINI_MAX_BATCH_SIZE)
         else:
             # If large context mode is on, let SubtitleBatcher handle defaults (or use env overrides)
             if not os.getenv("SCENE_THRESHOLD"):
@@ -203,9 +191,7 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
         max_batch_size = int(os.getenv("MAX_BATCH_SIZE") or 100)
         max_context_summaries = int(os.getenv("MAX_CONTEXT_SUMMARIES") or 6)
         try:
-            base_rate = os.getenv("OPENAI_RATE_LIMIT") or MODE_TO_RATE_LIMIT.get(
-                mode, ""
-            )
+            base_rate = os.getenv("OPENAI_RATE_LIMIT") or MODE_TO_RATE_LIMIT.get(mode, "")
             rate_limit = float(base_rate) if base_rate else None
         except ValueError:
             rate_limit = None
@@ -216,12 +202,8 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
                 scene_threshold = float(
                     os.getenv("SCENE_THRESHOLD") or CLAUDE_PARALLEL_SCENE_THRESHOLD
                 )
-                min_batch_size = int(
-                    os.getenv("MIN_BATCH_SIZE") or CLAUDE_PARALLEL_MIN_BATCH_SIZE
-                )
-                max_batch_size = int(
-                    os.getenv("MAX_BATCH_SIZE") or CLAUDE_PARALLEL_MAX_BATCH_SIZE
-                )
+                min_batch_size = int(os.getenv("MIN_BATCH_SIZE") or CLAUDE_PARALLEL_MIN_BATCH_SIZE)
+                max_batch_size = int(os.getenv("MAX_BATCH_SIZE") or CLAUDE_PARALLEL_MAX_BATCH_SIZE)
         rate_value = (
             mode == TranslationMode.CLAUDE and os.getenv("CLAUDE_RATE_LIMIT")
         ) or MODE_TO_RATE_LIMIT.get(mode)
@@ -284,9 +266,7 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
     if thinking_level:
         settings["thinking_level"] = thinking_level
     # The title fills the prompt's "[ for movie]"; the description becomes <description>
-    settings.update(
-        {k: v for k, v in (("movie_name", title), ("description", description)) if v}
-    )
+    settings.update({k: v for k, v in (("movie_name", title), ("description", description)) if v})
 
     # Resolve instruction file (same logic as exsubs via MKVConfig)
     if config.instruction_file:
@@ -324,9 +304,7 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
         inst_file = root_dir / "instructions" / "instructions (proofread).txt"
         if inst_file.exists():
             settings["instruction_file"] = str(inst_file)
-            console.print(
-                f"  [green]Proofreading mode enabled[/green] (using {inst_file.name})"
-            )
+            console.print(f"  [green]Proofreading mode enabled[/green] (using {inst_file.name})")
         else:
             logger.warning(f"Proofread instructions not found at {inst_file}")
 
@@ -378,11 +356,7 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
 
     translator = init_translator(options)
     resume.Attach(translator)
-    metrics = (
-        TranslationMetrics()
-        if (show_metrics and mode == TranslationMode.GEMINI)
-        else None
-    )
+    metrics = TranslationMetrics() if (show_metrics and mode == TranslationMode.GEMINI) else None
     progress = TranslationProgress() if show_progress else None
     start = time.perf_counter()
     planned_output = Path(
@@ -404,10 +378,7 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
         # A file this run did not write (an earlier, finished translation) stays where it is.
         saved_path = project.subtitles.outputpath if project.subtitles else None
         partial_path = Path(saved_path) if saved_path else desired_path
-        if (
-            partial_path != planned_output
-            or _output_signature(partial_path) != output_before
-        ):
+        if partial_path != planned_output or _output_signature(partial_path) != output_before:
             _set_aside_partial_output(partial_path)
         resume.Save(project.subtitles)
         raise
@@ -416,14 +387,10 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
             progress.detach(translator, final=True)
         if metrics:
             metrics.detach(translator)
-            metrics.render(
-                time.perf_counter() - start, total_lines, total_batches, rate_limit
-            )
+            metrics.render(time.perf_counter() - start, total_lines, total_batches, rate_limit)
     resume.Clear()
     # Normalise the file name, then run fix-finnish-subs once
-    normalised = _normalise_translated_output(
-        sub_file, desired_path, target_language, lang_code
-    )
+    normalised = _normalise_translated_output(sub_file, desired_path, target_language, lang_code)
     if not normalised.exists():
         logger.error(f"Translation produced no output file: {normalised}")
         return False
@@ -464,9 +431,7 @@ def process_directory(
     pending: list[Path] = []
     for sub in source_subs:
         if _is_already_translated(sub, lang_code):
-            console.print(
-                f"[yellow]⏭ Skipping[/yellow] {sub.name} — translation exists"
-            )
+            console.print(f"[yellow]⏭ Skipping[/yellow] {sub.name} — translation exists")
         else:
             pending.append(sub)
 
@@ -508,9 +473,7 @@ def process_directory(
             console.print(f"[green]✓ Completed[/green] {sub.name}\n")
         else:
             stats["failed"] += 1
-            console.print(
-                f"[red]✗ Failed[/red] {sub.name}: fix-finnish-subs did not finish\n"
-            )
+            console.print(f"[red]✗ Failed[/red] {sub.name}: fix-finnish-subs did not finish\n")
 
     # Summary
     console.print("\n[bold cyan]Summary[/bold cyan]")
@@ -536,14 +499,10 @@ def main() -> int:
     )
     # provider choice similar to exsubs
     mode_group = parser.add_mutually_exclusive_group()
-    mode_group.add_argument(
-        "--gemini", action="store_true", help="Use Gemini model (default)"
-    )
+    mode_group.add_argument("--gemini", action="store_true", help="Use Gemini model (default)")
     mode_group.add_argument("--gpt", action="store_true", help="Use ChatGPT model")
     mode_group.add_argument("--claude", action="store_true", help="Use Claude model")
-    parser.add_argument(
-        "-l", "--language", help="Target language (default from config)"
-    )
+    parser.add_argument("-l", "--language", help="Target language (default from config)")
     parser.add_argument(
         "--proofread",
         action="store_true",

@@ -53,20 +53,12 @@ class Subtitles:
     @property
     def any_translated(self) -> bool:
         with self.lock:
-            return (
-                any(scene.any_translated for scene in self.scenes)
-                if self.scenes
-                else False
-            )
+            return any(scene.any_translated for scene in self.scenes) if self.scenes else False
 
     @property
     def all_translated(self) -> bool:
         with self.lock:
-            return (
-                all(scene.all_translated for scene in self.scenes)
-                if self.scenes
-                else False
-            )
+            return all(scene.all_translated for scene in self.scenes) if self.scenes else False
 
     @property
     def linecount(self) -> int:
@@ -87,9 +79,7 @@ class Subtitles:
         with self.lock:
             self._scenes = scenes
             self.originals, self.translated, dummy = UnbatchScenes(scenes)
-            self.start_line_number = (
-                self.originals[0].number if self.originals else 1
-            ) or 1
+            self.start_line_number = (self.originals[0].number if self.originals else 1) or 1
 
     def GetScene(self, scene_number: int) -> SubtitleScene:
         """
@@ -151,10 +141,7 @@ class Subtitles:
             raise SubtitleError("Subtitles have not been batched yet")
 
         for scene in self.scenes:
-            if (
-                scene.first_line_number is not None
-                and scene.first_line_number > line_number
-            ):
+            if scene.first_line_number is not None and scene.first_line_number > line_number:
                 break
 
             if scene.last_line_number is None or scene.last_line_number >= line_number:
@@ -165,10 +152,7 @@ class Subtitles:
                     ):
                         break
 
-                    if (
-                        batch.last_line_number is None
-                        or batch.last_line_number >= line_number
-                    ):
+                    if batch.last_line_number is None or batch.last_line_number >= line_number:
                         return batch
 
     def GetBatchesContainingLines(self, line_numbers: list[int]) -> list[SubtitleBatch]:
@@ -189,32 +173,21 @@ class Subtitles:
 
         for scene in self.scenes:
             next_line_number = sorted_line_numbers[next_line_index]
-            if (
-                scene.last_line_number is None
-                or scene.last_line_number < next_line_number
-            ):
+            if scene.last_line_number is None or scene.last_line_number < next_line_number:
                 continue
 
-            if (
-                scene.first_line_number is not None
-                and scene.first_line_number > next_line_number
-            ):
+            if scene.first_line_number is not None and scene.first_line_number > next_line_number:
                 raise SubtitleError(f"Line {next_line_number} not found in any scene")
 
             for batch in scene.batches:
-                if (
-                    batch.last_line_number is None
-                    or batch.last_line_number < next_line_number
-                ):
+                if batch.last_line_number is None or batch.last_line_number < next_line_number:
                     continue
 
                 if (
                     batch.first_line_number is not None
                     and batch.first_line_number > next_line_number
                 ):
-                    raise SubtitleError(
-                        f"Line {next_line_number} not found in any batch"
-                    )
+                    raise SubtitleError(f"Line {next_line_number} not found in any batch")
 
                 out_batches.append(batch)
 
@@ -260,9 +233,7 @@ class Subtitles:
             self.metadata = data.metadata
             self.file_format = data.detected_format
             if self.outputpath is None:
-                self.outputpath = GetOutputPath(
-                    self.sourcepath, "translated", self.file_format
-                )
+                self.outputpath = GetOutputPath(self.sourcepath, "translated", self.file_format)
 
     def LoadSubtitlesFromString(
         self, subtitles_string: str, file_handler: SubtitleFileHandler
@@ -302,9 +273,7 @@ class Subtitles:
                 with open(path, "w", encoding=default_encoding) as f:
                     f.write(subtitle_file)
             else:
-                logging.warning(
-                    _("No original subtitles to save to {}").format(str(path))
-                )
+                logging.warning(_("No original subtitles to save to {}").format(str(path)))
 
     def SaveTranslation(self, outputpath: str | None = None) -> None:
         """
@@ -313,14 +282,10 @@ class Subtitles:
         outputpath = outputpath or self.outputpath
         if not outputpath and self.sourcepath and os.path.exists(self.sourcepath):
             outputpath = GetOutputPath(self.sourcepath, "translated", self.file_format)
-            logging.warning(
-                _("No output path specified, saving to {}").format(str(outputpath))
-            )
+            logging.warning(_("No output path specified, saving to {}").format(str(outputpath)))
 
         if not outputpath:
-            raise SubtitleError(
-                _("I don't know where to save the translated subtitles")
-            )
+            raise SubtitleError(_("I don't know where to save the translated subtitles"))
 
         outputpath = os.path.normpath(outputpath)
 
@@ -349,16 +314,12 @@ class Subtitles:
                 start_line_number=self.start_line_number,
             )
 
-            data.metadata["Title"] = self.settings.get_str(
-                "movie_name", data.metadata.get("Title")
-            )
+            data.metadata["Title"] = self.settings.get_str("movie_name", data.metadata.get("Title"))
             if self.settings.get_str("target_language"):
                 data.metadata["Language"] = self.settings.get_str("target_language")
 
             # Apply RTL markers if requested (handler will decide format-specific implementation)
-            data.metadata["add_rtl_markers"] = self.settings.get(
-                "add_right_to_left_markers", False
-            )
+            data.metadata["add_rtl_markers"] = self.settings.get("add_right_to_left_markers", False)
 
             subtitle_file = file_handler.compose(data)
             with open(outputpath, "w", encoding=default_encoding) as f:

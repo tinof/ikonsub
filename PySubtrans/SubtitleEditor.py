@@ -22,9 +22,7 @@ class SubtitleEditor:
     Use as a context manager to ensure proper locking.
     """
 
-    def __init__(
-        self, subtitles: Subtitles, on_exit: Callable[[bool], None] | None = None
-    ) -> None:
+    def __init__(self, subtitles: Subtitles, on_exit: Callable[[bool], None] | None = None) -> None:
         self.subtitles = subtitles
         self._lock_acquired = False
         self._on_exit: Callable[[bool], None] | None = on_exit
@@ -49,9 +47,7 @@ class SubtitleEditor:
         Preprocess subtitles
         """
         if self.subtitles.originals:
-            self.subtitles.originals = preprocessor.PreprocessSubtitles(
-                self.subtitles.originals
-            )
+            self.subtitles.originals = preprocessor.PreprocessSubtitles(self.subtitles.originals)
 
     def AutoBatch(self, batcher: SubtitleBatcher) -> None:
         """
@@ -71,9 +67,7 @@ class SubtitleEditor:
 
         return scene.UpdateContext(update)
 
-    def UpdateBatch(
-        self, scene_number: int, batch_number: int, update: dict[str, Any]
-    ) -> bool:
+    def UpdateBatch(self, scene_number: int, batch_number: int, update: dict[str, Any]) -> bool:
         batch: SubtitleBatch = self.subtitles.GetBatch(scene_number, batch_number)
         if not batch:
             raise ValueError(f"Batch ({scene_number},{batch_number}) does not exist")
@@ -123,9 +117,7 @@ class SubtitleEditor:
 
             # Clearing the translation also removes the batch's translated line
             if update["translation"] is None and batch.HasTranslatedLine(line_number):
-                batch.translated = [
-                    item for item in batch.translated if item.number != line_number
-                ]
+                batch.translated = [item for item in batch.translated if item.number != line_number]
                 updated = True
 
         # If any updates were made and the line has a translation,
@@ -171,18 +163,14 @@ class SubtitleEditor:
             raise ValueError("No scene numbers supplied to MergeScenes")
 
         scene_numbers = sorted(scene_numbers)
-        if scene_numbers != list(
-            range(scene_numbers[0], scene_numbers[0] + len(scene_numbers))
-        ):
+        if scene_numbers != list(range(scene_numbers[0], scene_numbers[0] + len(scene_numbers))):
             raise ValueError("Scene numbers to be merged are not sequential")
 
         scenes: list[SubtitleScene] = [
             scene for scene in self.subtitles.scenes if scene.number in scene_numbers
         ]
         if len(scenes) != len(scene_numbers):
-            raise ValueError(
-                f"Could not find scenes {','.join([str(i) for i in scene_numbers])}"
-            )
+            raise ValueError(f"Could not find scenes {','.join([str(i) for i in scene_numbers])}")
 
         # Merge all scenes into the first
         merged_scene = scenes[0]
@@ -192,8 +180,7 @@ class SubtitleEditor:
         start_index = self.subtitles.scenes.index(scenes[0])
         end_index = self.subtitles.scenes.index(scenes[-1])
         self.subtitles.scenes = (
-            self.subtitles.scenes[: start_index + 1]
-            + self.subtitles.scenes[end_index + 1 :]
+            self.subtitles.scenes[: start_index + 1] + self.subtitles.scenes[end_index + 1 :]
         )
 
         self.RenumberScenes()
@@ -233,9 +220,7 @@ class SubtitleEditor:
         batch: SubtitleBatch | None = scene.GetBatch(batch_number) if scene else None
 
         if not batch:
-            raise ValueError(
-                f"Scene {scene_number} batch {batch_number} does not exist"
-            )
+            raise ValueError(f"Scene {scene_number} batch {batch_number} does not exist")
 
         batch_index: int = scene.batches.index(batch)
 
@@ -268,23 +253,17 @@ class SubtitleEditor:
 
             for batch in scene.batches:
                 batch.originals = [
-                    line
-                    for line in batch.originals
-                    if line.number and line.start is not None
+                    line for line in batch.originals if line.number and line.start is not None
                 ]
                 if batch.translated:
                     batch.translated = [
-                        line
-                        for line in batch.translated
-                        if line.number and line.start is not None
+                        line for line in batch.translated if line.number and line.start is not None
                     ]
 
                 original_line_numbers = [line.number for line in batch.originals]
                 translated = batch.translated or []
                 unmatched_translated = [
-                    line
-                    for line in translated
-                    if line.number not in original_line_numbers
+                    line for line in translated if line.number not in original_line_numbers
                 ]
                 if unmatched_translated:
                     logging.warning(
@@ -296,9 +275,7 @@ class SubtitleEditor:
                         line for line in translated if line not in unmatched_translated
                     ]
 
-        self.subtitles.scenes = [
-            scene for scene in self.subtitles.scenes if scene.batches
-        ]
+        self.subtitles.scenes = [scene for scene in self.subtitles.scenes if scene.batches]
         self.RenumberScenes()
 
     def RenumberScenes(self) -> None:

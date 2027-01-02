@@ -17,15 +17,15 @@ class SubtitleBatch:
         self.summary: str | None = dct.get("summary")
         self.context: dict[str, str | list | dict] = dct.get("context", {})
         self.errors: list[str | SubtitleError] = dct.get("errors", [])
-        self._originals: list[SubtitleLine] = dct.get("originals", []) or dct.get(
-            "subtitles", []
-        )
+        self._originals: list[SubtitleLine] = dct.get("originals", []) or dct.get("subtitles", [])
         self._translated: list[SubtitleLine] = dct.get("translated", [])
         self.translation: Translation | None = dct.get("translation")
         self.prompt: TranslationPrompt | None = dct.get("prompt")
 
     def __str__(self) -> str:
-        return f"SubtitleBatch: {str(self.number)} in scene {str(self.scene)} with {self.size} lines"
+        return (
+            f"SubtitleBatch: {str(self.number)} in scene {str(self.scene)} with {self.size} lines"
+        )
 
     def __repr__(self) -> str:
         return str(self)
@@ -94,9 +94,7 @@ class SubtitleBatch:
     def duration(self) -> timedelta:
         """Get the time delta between the start and end of the batch"""
         return (
-            self.end - self.start
-            if self.start is not None and self.end
-            else timedelta(seconds=0)
+            self.end - self.start if self.start is not None and self.end else timedelta(seconds=0)
         )
 
     @property
@@ -112,9 +110,7 @@ class SubtitleBatch:
     @property
     def error_messages(self) -> list[str]:
         """Get the list of error messages associated with the batch"""
-        return [
-            str(error) for error in self.errors if isinstance(error, (str, Exception))
-        ]
+        return [str(error) for error in self.errors if isinstance(error, (str, Exception))]
 
     @originals.setter
     def originals(self, value: list[SubtitleLine] | list[str]):
@@ -153,15 +149,11 @@ class SubtitleBatch:
 
     def GetOriginalLine(self, line_number: int) -> SubtitleLine | None:
         """Get an original line from the batch by its number"""
-        return next(
-            (line for line in self._originals if line.number == line_number), None
-        )
+        return next((line for line in self._originals if line.number == line_number), None)
 
     def GetTranslatedLine(self, line_number: int) -> SubtitleLine | None:
         """Get a translated line from the batch by its number"""
-        return next(
-            (line for line in self._translated if line.number == line_number), None
-        )
+        return next((line for line in self._translated if line.number == line_number), None)
 
     def AddContext(self, key: str, value: str | list[str] | dict[str, Any]):
         self.context[key] = value
@@ -189,9 +181,7 @@ class SubtitleBatch:
 
         return updated
 
-    def PerformInputSubstitutions(
-        self, substitutions: Substitutions
-    ) -> dict[str, str] | None:
+    def PerformInputSubstitutions(self, substitutions: Substitutions) -> dict[str, str] | None:
         """
         Perform any word/phrase substitutions on source text
         """
@@ -231,9 +221,7 @@ class SubtitleBatch:
 
             return replacements
 
-    def MergeLines(
-        self, line_numbers: list[int]
-    ) -> tuple[SubtitleLine, SubtitleLine | None]:
+    def MergeLines(self, line_numbers: list[int]) -> tuple[SubtitleLine, SubtitleLine | None]:
         """
         Merge multiple lines into a single line with the same start/end times
         """
@@ -246,13 +234,9 @@ class SubtitleBatch:
         last_index = self.originals.index(lines[-1])
 
         merged = MergeSubtitles(lines)
-        self._originals = (
-            self.originals[:first_index] + [merged] + self.originals[last_index + 1 :]
-        )
+        self._originals = self.originals[:first_index] + [merged] + self.originals[last_index + 1 :]
 
-        translated_lines = [
-            line for line in self.translated if line.number in line_numbers
-        ]
+        translated_lines = [line for line in self.translated if line.number in line_numbers]
 
         if translated_lines and len(translated_lines) > 1:
             first_translated_index = self.translated.index(translated_lines[0])
@@ -268,28 +252,18 @@ class SubtitleBatch:
 
         return merged, None
 
-    def DeleteLines(
-        self, line_numbers: list[int]
-    ) -> tuple[list[SubtitleLine], list[SubtitleLine]]:
+    def DeleteLines(self, line_numbers: list[int]) -> tuple[list[SubtitleLine], list[SubtitleLine]]:
         """
         Delete lines from the batch
         """
         originals = [line for line in self.originals if line.number not in line_numbers]
-        translated = [
-            line for line in self.translated if line.number not in line_numbers
-        ]
+        translated = [line for line in self.translated if line.number not in line_numbers]
 
-        if len(originals) == len(self.originals) and len(translated) == len(
-            self.translated
-        ):
+        if len(originals) == len(self.originals) and len(translated) == len(self.translated):
             return [], []
 
-        deleted_originals = [
-            line for line in self.originals if line.number in line_numbers
-        ]
-        deleted_translated = [
-            line for line in self.translated if line.number in line_numbers
-        ]
+        deleted_originals = [line for line in self.originals if line.number in line_numbers]
+        deleted_translated = [line for line in self.translated if line.number in line_numbers]
 
         self._originals = originals
         self._translated = translated

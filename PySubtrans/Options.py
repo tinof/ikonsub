@@ -151,9 +151,7 @@ class Options(SettingsType):
 
         if settings:
             # Remove None values from options and merge with defaults
-            filtered_settings = {
-                k: deepcopy(v) for k, v in settings.items() if v is not None
-            }
+            filtered_settings = {k: deepcopy(v) for k, v in settings.items() if v is not None}
             self.update(filtered_settings)
 
         # Apply any explicit parameters
@@ -203,9 +201,7 @@ class Options(SettingsType):
 
     @property
     def target_language(self) -> str:
-        return self.get_str("target_language") or str(
-            default_settings["target_language"]
-        )
+        return self.get_str("target_language") or str(default_settings["target_language"])
 
     @property
     def use_project_file(self) -> bool:
@@ -272,9 +268,7 @@ class Options(SettingsType):
                 return False
 
             save_dict = {
-                key: value
-                for key, value in settings.items()
-                if value != default_settings.get(key)
+                key: value for key, value in settings.items() if value != default_settings.get(key)
             }
 
             if save_dict:
@@ -319,25 +313,17 @@ class Options(SettingsType):
                 os.rename(old_settings_path, settings_path)
                 logging.info("Settings file migrated to new location")
 
-                old_custom_instructions_path = os.path.join(
-                    old_config_dir, "instructions"
-                )
+                old_custom_instructions_path = os.path.join(old_config_dir, "instructions")
                 if os.path.exists(old_custom_instructions_path):
-                    new_custom_instructions_path = os.path.join(
-                        config_dir, "instructions"
-                    )
+                    new_custom_instructions_path = os.path.join(config_dir, "instructions")
                     if not os.path.exists(new_custom_instructions_path):
-                        os.rename(
-                            old_custom_instructions_path, new_custom_instructions_path
-                        )
+                        os.rename(old_custom_instructions_path, new_custom_instructions_path)
                         logging.info("Custom instructions migrated to new location")
 
             return True
 
         except Exception as e:
-            logging.debug(
-                f"Error migrating settings from {old_config_dir} to {config_dir}: {e}"
-            )
+            logging.debug(f"Error migrating settings from {old_config_dir} to {config_dir}: {e}")
             logging.error(
                 _(
                     "Error migrating settings from {} to {}. You can copy the files manually and restart the application."
@@ -355,9 +341,7 @@ class Options(SettingsType):
         prompt = prompt.replace(
             "[ to language]", f" to {target_language}" if target_language else ""
         )
-        prompt = prompt.replace(
-            "[ for movie]", f" for {movie_name}" if movie_name else ""
-        )
+        prompt = prompt.replace("[ for movie]", f" for {movie_name}" if movie_name else "")
 
         for k, v in self.items():
             if v:
@@ -416,9 +400,7 @@ class Options(SettingsType):
             del self["gpt_model"]
 
         if not self.provider_settings:
-            self["provider_settings"] = (
-                {"OpenAI": {}} if self.get_str("api_key") else {}
-            )
+            self["provider_settings"] = {"OpenAI": {}} if self.get_str("api_key") else {}
             self.MoveSettingsToProvider(
                 "OpenAI",
                 [

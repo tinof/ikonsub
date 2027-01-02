@@ -15,9 +15,7 @@ from PySubtrans.SettingsType import SettingsType
 from PySubtrans.SubtitleError import TranslationResponseError
 
 
-def _usage(
-    prompt: int, output: int, thoughts: int | None = None, cached: int | None = None
-):
+def _usage(prompt: int, output: int, thoughts: int | None = None, cached: int | None = None):
     return SimpleNamespace(
         prompt_token_count=prompt,
         candidates_token_count=output,
@@ -50,9 +48,7 @@ class GeminiUsageLedgerTests(LoggedTestCase):
             },
             rows[("gemini-4-argon", "global")],
         )
-        self.assertLoggedEqual(
-            "us requests", 1, rows[("gemini-4-argon", "us")]["requests"]
-        )
+        self.assertLoggedEqual("us requests", 1, rows[("gemini-4-argon", "us")]["requests"])
 
     def test_a_rejected_response_is_still_counted(self) -> None:
         USAGE_LEDGER.reset()
@@ -65,9 +61,7 @@ class GeminiUsageLedgerTests(LoggedTestCase):
                 }
             )
         )
-        gcr = SimpleNamespace(
-            prompt_feedback=None, candidates=[], usage_metadata=_usage(9, 0, 4)
-        )
+        gcr = SimpleNamespace(prompt_feedback=None, candidates=[], usage_metadata=_usage(9, 0, 4))
 
         with self.assertRaises(TranslationResponseError):
             client._process_gemini_response(
@@ -89,9 +83,7 @@ class GeminiUsageLedgerTests(LoggedTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "usage.json"
             ledger.persist_to(path)
-            self.assertLoggedEqual(
-                "empty at start", [], json.loads(path.read_text())["gemini"]
-            )
+            self.assertLoggedEqual("empty at start", [], json.loads(path.read_text())["gemini"])
 
             ledger.record("gemini-4-argon", "global", _usage(10, 2, 1))
             rows = json.loads(path.read_text())["gemini"]

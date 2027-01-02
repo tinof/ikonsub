@@ -76,17 +76,17 @@ class SrtFileHandler(SubtitleFileHandler):
             num_invalid = len([line for line in data.lines if line.start is None])
             if num_invalid:
                 logging.warning(
-                    _(
-                        "{} lines were invalid and were not written to the output file"
-                    ).format(num_invalid)
+                    _("{} lines were invalid and were not written to the output file").format(
+                        num_invalid
+                    )
                 )
 
             num_empty = len([line for line in data.lines if not line.text])
             if num_empty:
                 logging.warning(
-                    _(
-                        "{} lines were empty and were not written to the output file"
-                    ).format(num_empty)
+                    _("{} lines were empty and were not written to the output file").format(
+                        num_empty
+                    )
                 )
 
         # Add RTL markers if required
@@ -136,10 +136,6 @@ class SrtFileHandler(SubtitleFileHandler):
         except UnicodeDecodeError:
             raise  # Re-raise UnicodeDecodeError for fallback handling
         except srt.SRTParseError as e:
-            raise SubtitleParseError(
-                _("Failed to parse SRT: {}").format(str(e)), e
-            ) from e
+            raise SubtitleParseError(_("Failed to parse SRT: {}").format(str(e)), e) from e
         except Exception as e:
-            raise SubtitleParseError(
-                _("Unexpected error parsing SRT: {}").format(str(e)), e
-            ) from e
+            raise SubtitleParseError(_("Unexpected error parsing SRT: {}").format(str(e)), e) from e

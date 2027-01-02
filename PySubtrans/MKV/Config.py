@@ -153,9 +153,7 @@ class MKVConfig:
         # This allows running from source without installing to ~/.config
         lang_code = self.get_language_code(self.target_language)
         repo_root = Path(__file__).parent.parent.parent
-        local_instruction_path = (
-            repo_root / "instructions" / f"instructions_{lang_code}.txt"
-        )
+        local_instruction_path = repo_root / "instructions" / f"instructions_{lang_code}.txt"
 
         if local_instruction_path.exists():
             self.instruction_file = local_instruction_path

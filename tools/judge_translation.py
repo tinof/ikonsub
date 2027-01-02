@@ -58,9 +58,7 @@ SCORE_MIN = 1
 SCORE_MAX = 5
 
 NOTE_LABEL_PATTERN = regex.compile(r"^\s*([12])\s*:")
-JSON_FENCE_PATTERN = regex.compile(
-    r"```(?:json)?\s*(\[[\s\S]*?\])\s*```", regex.IGNORECASE
-)
+JSON_FENCE_PATTERN = regex.compile(r"```(?:json)?\s*(\[[\s\S]*?\])\s*```", regex.IGNORECASE)
 
 RUBRIC_TEMPLATE = """You are an impartial subtitle quality judge comparing two {language} translations of English subtitle cues.
 Each item gives an id, previous_line_en (context only), line_en (the source cue), versions "1" and "2", and seconds_on_screen with each version's own time on screen (where " / " marks a line break).
@@ -106,9 +104,7 @@ def format_cue_text(cue: Cue) -> str:
 
 def overlap_ms(first: Cue, second: Cue) -> int:
     """Return overlapping duration in milliseconds between two cues."""
-    return max(
-        0, min(first.end_ms, second.end_ms) - max(first.start_ms, second.start_ms)
-    )
+    return max(0, min(first.end_ms, second.end_ms) - max(first.start_ms, second.start_ms))
 
 
 def _best_overlap_cue(source_cue: Cue, candidates: Sequence[Cue]) -> Cue | None:
@@ -194,15 +190,10 @@ def blind_items(sampled: Sequence[AlignedCue], seed: int) -> list[BlindedItem]:
 
 def _version_seconds(item: BlindedItem) -> dict[str, float]:
     """Each label's time on screen, the source cue's when a version has none."""
-    return {
-        label: item.seconds.get(label, item.seconds_on_screen)
-        for label in VERSION_LABELS
-    }
+    return {label: item.seconds.get(label, item.seconds_on_screen) for label in VERSION_LABELS}
 
 
-def build_batch_user_message(
-    batch: Sequence[BlindedItem], show: str | None = None
-) -> str:
+def build_batch_user_message(batch: Sequence[BlindedItem], show: str | None = None) -> str:
     """Serialize one batch of blinded items into the user message JSON payload."""
     payload = [
         {
@@ -228,13 +219,10 @@ def _wrap_system_message(message: str) -> str:
 def _format_completion(messages: list[dict[str, str]], use_role_headers: bool) -> str:
     if use_role_headers:
         return "\n\n".join(
-            f"#{message.get('role')} ###\n{message.get('content')}"
-            for message in messages
+            f"#{message.get('role')} ###\n{message.get('content')}" for message in messages
         )
     return "\n\n".join(
-        str(message.get("content"))
-        for message in messages
-        if message.get("content") is not None
+        str(message.get("content")) for message in messages if message.get("content") is not None
     )
 
 
@@ -247,9 +235,7 @@ def build_judge_prompt(
     prompt.supports_system_messages = (
         client.supports_conversation and client.supports_system_messages
     )
-    prompt.supports_system_messages_for_retry = (
-        client.supports_system_messages_for_retry
-    )
+    prompt.supports_system_messages_for_retry = client.supports_system_messages_for_retry
     prompt.system_role = client.system_role
     prompt.batch_prompt = user_message
 
@@ -305,9 +291,7 @@ def extract_json_array(text: str) -> list[Any] | None:
 
 def _is_valid_score(value: Any) -> TypeGuard[int]:
     return (
-        isinstance(value, int)
-        and not isinstance(value, bool)
-        and SCORE_MIN <= value <= SCORE_MAX
+        isinstance(value, int) and not isinstance(value, bool) and SCORE_MIN <= value <= SCORE_MAX
     )
 
 
@@ -318,11 +302,7 @@ def _validate_entry(
         return None
 
     entry_id = entry.get("id")
-    if (
-        not isinstance(entry_id, str)
-        or entry_id not in expected_ids
-        or entry_id in seen_ids
-    ):
+    if not isinstance(entry_id, str) or entry_id not in expected_ids or entry_id in seen_ids:
         return None
 
     scores = entry.get("scores")
@@ -347,9 +327,7 @@ def _validate_entry(
         return None
 
     raw_errors = entry.get("errors", [])
-    if not isinstance(raw_errors, list) or not all(
-        isinstance(note, str) for note in raw_errors
-    ):
+    if not isinstance(raw_errors, list) or not all(isinstance(note, str) for note in raw_errors):
         return None
 
     return {
@@ -360,9 +338,7 @@ def _validate_entry(
     }
 
 
-def validate_batch_reply(
-    text: str | None, expected_ids: set[str]
-) -> dict[str, dict[str, Any]]:
+def validate_batch_reply(text: str | None, expected_ids: set[str]) -> dict[str, dict[str, Any]]:
     """Parse and validate judge scores for one batch reply."""
     if not text:
         return {}
@@ -476,11 +452,7 @@ def create_judge_client(
 ) -> tuple[TranslationClient, str | None]:
     """Initialize a provider client configured with the judge rubric."""
     selected_model = model
-    if (
-        provider_name == "Gemini"
-        and not selected_model
-        and not os.getenv("GEMINI_MODEL")
-    ):
+    if provider_name == "Gemini" and not selected_model and not os.getenv("GEMINI_MODEL"):
         selected_model = GEMINI_DEFAULT_MODEL
 
     option_kwargs: dict[str, Any] = {"provider": provider_name}
@@ -647,17 +619,11 @@ def main(argv: list[str] | None = None) -> int:
             return 1
 
     unblinded = unblind_scores(blinded, raw_scores)
-    summary = summarize_results(
-        len(aligned), identical_skipped, blinded, unblinded, unscored_ids
-    )
-    print(
-        format_report(args.source, args.a, args.b, args.provider, model_name, summary)
-    )
+    summary = summarize_results(len(aligned), identical_skipped, blinded, unblinded, unscored_ids)
+    print(format_report(args.source, args.a, args.b, args.provider, model_name, summary))
 
     if args.json_out is not None:
-        _write_json_output(
-            args.json_out, args, model_name, blinded, raw_scores, summary
-        )
+        _write_json_output(args.json_out, args, model_name, blinded, raw_scores, summary)
 
     return 0
 

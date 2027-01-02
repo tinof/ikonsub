@@ -55,9 +55,7 @@ class SubtitleProjectTests(SubtitleTestCase):
 
         # Test basic initialization
         self.assertLoggedIsNotNone("project.subtitles exists", project.subtitles)
-        self.assertLoggedIsInstance(
-            "project.subtitles type", project.subtitles, Subtitles
-        )
+        self.assertLoggedIsInstance("project.subtitles type", project.subtitles, Subtitles)
 
         # Test that default project settings are applied
         default_settings = SubtitleProject.DEFAULT_PROJECT_SETTINGS
@@ -66,9 +64,7 @@ class SubtitleProjectTests(SubtitleTestCase):
                 continue
             actual_value = project.subtitles.settings.get(key)
             expected_value = default_settings[key]
-            self.assertLoggedEqual(
-                f"default setting '{key}'", expected_value, actual_value
-            )
+            self.assertLoggedEqual(f"default setting '{key}'", expected_value, actual_value)
 
         # Test project-specific properties
         self.assertLoggedIsNone("project.projectfile", project.projectfile)
@@ -81,9 +77,7 @@ class SubtitleProjectTests(SubtitleTestCase):
 
         project = SubtitleProject(persistent=True)
 
-        self.assertLoggedTrue(
-            "persistent project.use_project_file", project.use_project_file
-        )
+        self.assertLoggedTrue("persistent project.use_project_file", project.use_project_file)
 
     def test_update_project_settings_normal(self):
         """Test UpdateProjectSettings with normal settings"""
@@ -326,9 +320,7 @@ class SubtitleProjectTests(SubtitleTestCase):
         # Verify project file path is set
         expected_project_file = self.test_srt_file.replace(".srt", ".subtrans")
         actual_project_file = project.projectfile
-        self.assertLoggedEqual(
-            "project file path", expected_project_file, actual_project_file
-        )
+        self.assertLoggedEqual("project file path", expected_project_file, actual_project_file)
 
     def test_save_and_reload_project_preserves_settings(self):
         """Test saving and reloading project preserves custom settings"""
@@ -382,15 +374,11 @@ class SubtitleProjectTests(SubtitleTestCase):
         # Verify subtitles data was preserved
         original_line_count = project.subtitles.linecount
         new_line_count = new_project.subtitles.linecount
-        self.assertLoggedEqual(
-            "preserved line count", original_line_count, new_line_count
-        )
+        self.assertLoggedEqual("preserved line count", original_line_count, new_line_count)
 
         original_scene_count = project.subtitles.scenecount
         new_scene_count = new_project.subtitles.scenecount
-        self.assertLoggedEqual(
-            "preserved scene count", original_scene_count, new_scene_count
-        )
+        self.assertLoggedEqual("preserved scene count", original_scene_count, new_scene_count)
 
     def test_initialise_project_existing_subtrans(self):
         """Test InitialiseProject with existing subtrans file"""
@@ -424,9 +412,7 @@ class SubtitleProjectTests(SubtitleTestCase):
         target_language = new_project.subtitles.settings.get("target_language")
         movie_name = new_project.subtitles.settings.get("movie_name")
         self.assertLoggedEqual("preserved target_language", "German", target_language)
-        self.assertLoggedEqual(
-            "preserved movie_name", "Existing Project Movie", movie_name
-        )
+        self.assertLoggedEqual("preserved movie_name", "Existing Project Movie", movie_name)
 
         # Should have scenes from batching
         scene_count = new_project.subtitles.scenecount
@@ -469,9 +455,7 @@ Modified subtitle line 2
         # Should preserve project settings
         target_language = new_project.subtitles.settings.get("target_language")
         movie_name = new_project.subtitles.settings.get("movie_name")
-        self.assertLoggedEqual(
-            "preserved target_language", "Portuguese", target_language
-        )
+        self.assertLoggedEqual("preserved target_language", "Portuguese", target_language)
         self.assertLoggedEqual("preserved movie_name", "Reload Test Movie", movie_name)
 
         # Should have reloaded subtitle content
@@ -607,13 +591,9 @@ Modified subtitle line 2
         )
         project.UpdateProjectSettings(settings)
 
-        self.assertLoggedEqual(
-            "updated target_language", "Russian", project.target_language
-        )
+        self.assertLoggedEqual("updated target_language", "Russian", project.target_language)
         self.assertLoggedEqual("updated task_type", "translation", project.task_type)
-        self.assertLoggedEqual(
-            "updated movie_name", "Property Test Movie", project.movie_name
-        )
+        self.assertLoggedEqual("updated movie_name", "Property Test Movie", project.movie_name)
 
     def test_get_editor_marks_project_dirty(self):
         """GetEditor should mark the project as needing to be written after edits"""

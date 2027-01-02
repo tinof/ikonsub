@@ -9,9 +9,7 @@ from PySubtrans.SettingsType import SettingsType
 if not importlib.util.find_spec("openai"):
     from PySubtrans.Helpers.Localization import _
 
-    logging.debug(
-        _("OpenAI SDK is not installed. OpenAI provider will not be available")
-    )
+    logging.debug(_("OpenAI SDK is not installed. OpenAI provider will not be available"))
 else:
     try:
         import openai
@@ -33,12 +31,8 @@ else:
                     self.name,
                     SettingsType(
                         {
-                            "api_key": settings.get_str(
-                                "api_key", os.getenv("OPENAI_API_KEY")
-                            ),
-                            "api_base": settings.get_str(
-                                "api_base", os.getenv("OPENAI_API_BASE")
-                            ),
+                            "api_key": settings.get_str("api_key", os.getenv("OPENAI_API_KEY")),
+                            "api_base": settings.get_str("api_base", os.getenv("OPENAI_API_BASE")),
                             "model": settings.get_str(
                                 "model", os.getenv("OPENAI_MODEL", OPENAI_DEFAULT_MODEL)
                             ),
@@ -101,27 +95,24 @@ else:
 
             @property
             def is_reasoning_model(self) -> bool:
-                return (
-                    self.selected_model is not None
-                    and self.model_is_reasoning_model(self.selected_model)
+                return self.selected_model is not None and self.model_is_reasoning_model(
+                    self.selected_model
                 )
 
             def model_is_instruct_model(self, model_name: str) -> bool:
                 return model_name.find("instruct") >= 0
 
             def model_is_reasoning_model(self, model_name: str) -> bool:
-                return not any(
-                    model_name.startswith(model) for model in self.non_reasoning_models
-                )
+                return not any(model_name.startswith(model) for model in self.non_reasoning_models)
 
             def GetTranslationClient(self, settings: SettingsType) -> TranslationClient:
                 client_settings = SettingsType(self.settings.copy())
                 client_settings.update(settings)
                 if self.is_instruct_model:
                     raise ProviderError(
-                        _(
-                            "Instruct models are no longer supported (model: {model})"
-                        ).format(model=self.selected_model),
+                        _("Instruct models are no longer supported (model: {model})").format(
+                            model=self.selected_model
+                        ),
                         provider=self,
                     )
                 elif self.is_reasoning_model:
@@ -138,9 +129,7 @@ else:
                         logging.debug("No OpenAI API key provided")
                         return []
 
-                    client = openai.OpenAI(
-                        api_key=self.api_key, base_url=self.api_base or None
-                    )
+                    client = openai.OpenAI(api_key=self.api_key, base_url=self.api_base or None)
                     response = client.models.list()
 
                     if not response or not response.data:
@@ -149,20 +138,14 @@ else:
                     model_list = [
                         model.id
                         for model in response.data
-                        if any(
-                            model.id.startswith(prefix)
-                            for prefix in self.valid_model_types
-                        )
+                        if any(model.id.startswith(prefix) for prefix in self.valid_model_types)
                     ]
 
                     model_list = [
                         model
                         for model in model_list
                         if not any(
-                            [
-                                model.find(exclude) >= 0
-                                for exclude in self.excluded_model_types
-                            ]
+                            [model.find(exclude) >= 0 for exclude in self.excluded_model_types]
                         )
                     ]
 
@@ -174,9 +157,7 @@ else:
 
                 except Exception as e:
                     logging.error(
-                        _("Unable to retrieve available AI models: {error}").format(
-                            error=str(e)
-                        )
+                        _("Unable to retrieve available AI models: {error}").format(error=str(e))
                     )
                     return []
 
@@ -193,6 +174,4 @@ else:
     except ImportError:
         from PySubtrans.Helpers.Localization import _
 
-        logging.info(
-            _("Failed to initialise OpenAI SDK. OpenAI provider will not be available")
-        )
+        logging.info(_("Failed to initialise OpenAI SDK. OpenAI provider will not be available"))

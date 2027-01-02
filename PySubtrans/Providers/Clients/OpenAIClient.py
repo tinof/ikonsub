@@ -77,9 +77,7 @@ class OpenAIClient(TranslationClient):
 
         if translation and translation.quota_reached:
             raise TranslationImpossibleError(
-                _(
-                    "Account quota reached, please upgrade your plan or wait until it renews"
-                )
+                _("Account quota reached, please upgrade your plan or wait until it renews")
             )
 
         # A translation that hit the token limit is returned, not raised:
@@ -120,9 +118,9 @@ class OpenAIClient(TranslationClient):
 
         if not self.aborted:
             raise TranslationImpossibleError(
-                _(
-                    "Failed to communicate with provider after {max_retries} retries"
-                ).format(max_retries=self.max_retries)
+                _("Failed to communicate with provider after {max_retries} retries").format(
+                    max_retries=self.max_retries
+                )
             )
         return None
 
@@ -137,9 +135,7 @@ class OpenAIClient(TranslationClient):
 
         return self._send_messages(request, temperature)
 
-    def _handle_send_error(
-        self, error: Exception, retry: int, backoff_time: float
-    ) -> None:
+    def _handle_send_error(self, error: Exception, retry: int, backoff_time: float) -> None:
         """
         Classify an error from a send attempt and wait, re-raise, or fail
         """
@@ -165,9 +161,7 @@ class OpenAIClient(TranslationClient):
             return
 
         if raise_on_exhaust and not self.aborted:
-            raise TranslationError(
-                str(error) or type(error).__name__, error=error
-            ) from error
+            raise TranslationError(str(error) or type(error).__name__, error=error) from error
 
     def _handle_rate_limit_error(self, error: openai.RateLimitError) -> None:
         """
@@ -219,18 +213,18 @@ class OpenAIClient(TranslationClient):
 
         if isinstance(error, openai.APIStatusError):
             return (
-                _(
-                    "API status error: {error}, retrying in {backoff_time} seconds..."
-                ).format(error=str(error), backoff_time=backoff_time),
+                _("API status error: {error}, retrying in {backoff_time} seconds...").format(
+                    error=str(error), backoff_time=backoff_time
+                ),
                 False,
                 False,
             )
 
         if isinstance(error, JSONDecodeError):
             return (
-                _(
-                    "Invalid response received, retrying in {backoff_time} seconds..."
-                ).format(backoff_time=backoff_time),
+                _("Invalid response received, retrying in {backoff_time} seconds...").format(
+                    backoff_time=backoff_time
+                ),
                 True,
                 False,
             )
@@ -239,9 +233,7 @@ class OpenAIClient(TranslationClient):
             # The SDK reports a dropped stream as APIConnectionError; a raw
             # transport error can still escape outside its wrappers
             return (
-                _(
-                    "Connection error: {error}, retrying in {backoff_time} seconds..."
-                ).format(
+                _("Connection error: {error}, retrying in {backoff_time} seconds...").format(
                     error=str(error) or type(error).__name__, backoff_time=backoff_time
                 ),
                 True,
@@ -251,18 +243,16 @@ class OpenAIClient(TranslationClient):
         if isinstance(error, TranslationError):
             # Error that is potentially recoverable
             return (
-                _(
-                    "Translation error: {error}, retrying in {backoff_time} seconds..."
-                ).format(error=str(error), backoff_time=backoff_time),
+                _("Translation error: {error}, retrying in {backoff_time} seconds...").format(
+                    error=str(error), backoff_time=backoff_time
+                ),
                 False,
                 False,
             )
 
         return None
 
-    def _wait_before_retry(
-        self, message: str, backoff_time: float, *, emit_event: bool
-    ) -> None:
+    def _wait_before_retry(self, message: str, backoff_time: float, *, emit_event: bool) -> None:
         """
         Log or emit the retry warning and sleep before the next attempt
         """
@@ -281,13 +271,9 @@ class OpenAIClient(TranslationClient):
 
         elif self.settings.get_bool("use_httpx"):
             if self.api_base is None:
-                raise TranslationImpossibleError(
-                    _("API base must be set when using httpx")
-                )
+                raise TranslationImpossibleError(_("API base must be set when using httpx"))
 
-            http_client = openai.DefaultHttpxClient(
-                base_url=self.api_base, follow_redirects=True
-            )
+            http_client = openai.DefaultHttpxClient(base_url=self.api_base, follow_redirects=True)
 
         self.client = openai.OpenAI(
             api_key=openai.api_key,

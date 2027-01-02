@@ -80,22 +80,16 @@ class Instructions:
     def InitialiseInstructions(self, settings: dict[str, str | None]) -> None:
         self.prompt = settings.get("prompt") or default_user_prompt
         self.instructions = settings.get("instructions") or default_instructions
-        self.retry_instructions = (
-            settings.get("retry_instructions") or default_retry_instructions
-        )
+        self.retry_instructions = settings.get("retry_instructions") or default_retry_instructions
         self.instruction_file = settings.get("instruction_file")
         self.target_language = None
         self.task_type = settings.get("task_type") or DEFAULT_TASK_TYPE
 
         # Add any additional instructions from the command line
-        if settings.get("instruction_args") and isinstance(
-            settings["instruction_args"], list
-        ):
+        if settings.get("instruction_args") and isinstance(settings["instruction_args"], list):
             additional_instructions = linesep.join(settings["instruction_args"])
             if additional_instructions:
-                self.instructions = linesep.join(
-                    [self.instructions, additional_instructions]
-                )
+                self.instructions = linesep.join([self.instructions, additional_instructions])
 
         tags = {
             "[ for movie]": f" for {settings.get('movie_name')}"

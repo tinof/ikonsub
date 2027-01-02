@@ -69,10 +69,7 @@ class ChineseDinnerTests(SubtitleTestCase):
             self.assertEqual(project.movie_name, chinese_dinner_data.get("movie_name"))
 
             log_info("Movie name: " + (project.movie_name or "** No movie name**"))
-            log_info(
-                "Target language: "
-                + (project.target_language or "** No target language**")
-            )
+            log_info("Target language: " + (project.target_language or "** No target language**"))
 
         with self.subTest("Test project settings"):
             log_test_name("Test project settings")
@@ -86,16 +83,11 @@ class ChineseDinnerTests(SubtitleTestCase):
                 project_settings.get("description"),
                 chinese_dinner_data.get("description"),
             )
-            self.assertEqual(
-                project_settings.get("names"), chinese_dinner_data.get("names")
-            )
-            self.assertEqual(
-                project_settings.get("target_language"), self.options.target_language
-            )
+            self.assertEqual(project_settings.get("names"), chinese_dinner_data.get("names"))
+            self.assertEqual(project_settings.get("target_language"), self.options.target_language)
 
             log_info(
-                "Description: "
-                + (project_settings.get_str("description") or "** No description**")
+                "Description: " + (project_settings.get_str("description") or "** No description**")
             )
             log_info("Names: " + ", ".join(project_settings.get_list("names")))
 
@@ -138,9 +130,7 @@ class ChineseDinnerTests(SubtitleTestCase):
         line.translation = "Why are you going to kill me?"
 
         self.assertLoggedEqual("After update", "どうして俺を殺すのか.", line.text)
-        self.assertLoggedEqual(
-            "Translated", "Why are you going to kill me?", line.translation
-        )
+        self.assertLoggedEqual("Translated", "Why are you going to kill me?", line.translation)
 
     def test_SubtitleEditor_UpdateLine(self):
         """
@@ -174,9 +164,7 @@ class ChineseDinnerTests(SubtitleTestCase):
                     editor.UpdateLine(999, {"text": "Should fail"})
 
             error_message = str(context.exception)
-            self.assertLoggedIn(
-                "Error mentions line not found", "not found", error_message.lower()
-            )
+            self.assertLoggedIn("Error mentions line not found", "not found", error_message.lower())
 
         with self.subTest("Invalid timing"):
             log_test_name("UpdateLine error: invalid timing")
@@ -186,9 +174,7 @@ class ChineseDinnerTests(SubtitleTestCase):
                     editor.UpdateLine(1, {"start": "invalid time format"})
 
             error_message = str(context.exception)
-            self.assertLoggedIn(
-                "Error mentions invalid time", "invalid", error_message.lower()
-            )
+            self.assertLoggedIn("Error mentions invalid time", "invalid", error_message.lower())
 
     def _check_initial_scenes(self, subtitles: Subtitles) -> None:
         """Verify initial scene count, lengths and first lines after auto-batching."""
@@ -203,12 +189,9 @@ class ChineseDinnerTests(SubtitleTestCase):
 
         log_info("Line count: " + str(subtitles.linecount))
         log_info("Scene count: " + str(subtitles.scenecount))
+        log_info("Scene batches" + ", ".join([str(scene.size) for scene in subtitles.scenes]))
         log_info(
-            "Scene batches" + ", ".join([str(scene.size) for scene in subtitles.scenes])
-        )
-        log_info(
-            "Scene line counts: "
-            + ", ".join([str(scene.linecount) for scene in subtitles.scenes])
+            "Scene line counts: " + ", ".join([str(scene.linecount) for scene in subtitles.scenes])
         )
 
         self.assertEqual(subtitles.scenecount, scene_count)
@@ -219,9 +202,7 @@ class ChineseDinnerTests(SubtitleTestCase):
             self.assertIsNotNone(scene)
             assert scene is not None
 
-            self.assertLoggedEqual(
-                f"Scene {scene.number} lines", scene_lengths[i], scene.linecount
-            )
+            self.assertLoggedEqual(f"Scene {scene.number} lines", scene_lengths[i], scene.linecount)
 
             if not scene.originals or len(scene.originals) == 0:
                 self.fail(f"Scene {scene_number} has no batches")
@@ -264,9 +245,7 @@ class ChineseDinnerTests(SubtitleTestCase):
                 scene_4_context = GetBatchContext(subtitles, 4, 1, 10)
                 self.assertIsNotNone(scene_4_context)
 
-                self.assertEqual(
-                    scene_4_context.get("scene"), "Scene 4: Summary of scene 4"
-                )
+                self.assertEqual(scene_4_context.get("scene"), "Scene 4: Summary of scene 4")
                 self.assertEqual(scene_4_context.get("batch"), "Batch 1")
                 self.assertEqual(
                     scene_4_context.get("movie_name"),
@@ -281,9 +260,7 @@ class ChineseDinnerTests(SubtitleTestCase):
                 if isinstance(names_from_scene4, list):
                     self.assertSequenceEqual(names_from_scene4, names_from_data)
                 else:
-                    self.fail(
-                        f"Expected names to be list, got {type(names_from_scene4)}"
-                    )
+                    self.fail(f"Expected names to be list, got {type(names_from_scene4)}")
                 history_from_scene4 = scene_4_context.get("history", [])
                 if isinstance(history_from_scene4, list):
                     self.assertSequenceEqual(
@@ -295,9 +272,7 @@ class ChineseDinnerTests(SubtitleTestCase):
                         ],
                     )
                 else:
-                    self.fail(
-                        f"Expected history to be list, got {type(history_from_scene4)}"
-                    )
+                    self.fail(f"Expected history to be list, got {type(history_from_scene4)}")
                     return
 
     def _check_merge_scenes(self, subtitles: Subtitles) -> SubtitleScene:
@@ -316,12 +291,8 @@ class ChineseDinnerTests(SubtitleTestCase):
             assert merged_scene is not None
             self.assertLoggedEqual("Batch count", 2, merged_scene.size)
             self.assertLoggedEqual("Line count", 9, merged_scene.linecount)
-            self.assertLoggedEqual(
-                "First line number", 56, merged_scene.first_line_number
-            )
-            self.assertLoggedEqual(
-                "Last line number", 64, merged_scene.last_line_number
-            )
+            self.assertLoggedEqual("First line number", 56, merged_scene.first_line_number)
+            self.assertLoggedEqual("Last line number", 64, merged_scene.last_line_number)
 
             self._check_merged_scene_first_batch(subtitles, merged_scene)
             self._check_merged_scene_second_batch(subtitles)
@@ -335,9 +306,7 @@ class ChineseDinnerTests(SubtitleTestCase):
         first_batch: SubtitleBatch | None = merged_scene.GetBatch(1)
         self.assertIsNotNone(first_batch, "First batch should exist after merge")
         assert first_batch is not None  # Type narrowing for PyLance
-        self.assertLoggedEqual(
-            "Batch 1", (3, 1), (first_batch.scene, first_batch.number)
-        )
+        self.assertLoggedEqual("Batch 1", (3, 1), (first_batch.scene, first_batch.number))
         self.assertLoggedEqual("First line number", 56, first_batch.first_line_number)
         self.assertLoggedEqual("Last line number", 61, first_batch.last_line_number)
 
@@ -422,9 +391,7 @@ class ChineseDinnerTests(SubtitleTestCase):
 
         second_batch.summary = "Summary of batch 2"
 
-    def _check_merge_batches(
-        self, subtitles: Subtitles, merged_scene: SubtitleScene
-    ) -> None:
+    def _check_merge_batches(self, subtitles: Subtitles, merged_scene: SubtitleScene) -> None:
         """Merge batches 1 and 2 in scene 3 and verify summary and context."""
         with self.subTest("Merge batches"):
             log_test_name("Merge scene 3 batches 1 & 2")
@@ -446,9 +413,7 @@ class ChineseDinnerTests(SubtitleTestCase):
             self.assertEqual(merged_batch.first_line_number, 56)
             self.assertEqual(merged_batch.last_line_number, 64)
 
-            self.assertEqual(
-                merged_batch.summary, "Summary of batch 1\nSummary of batch 2"
-            )
+            self.assertEqual(merged_batch.summary, "Summary of batch 1\nSummary of batch 2")
 
             merged_batch_context = GetBatchContext(subtitles, 3, 1, 10)
             self.assertIsNotNone(merged_batch_context)
@@ -485,9 +450,7 @@ class ChineseDinnerTests(SubtitleTestCase):
                     ],
                 )
             else:
-                self.fail(
-                    f"Expected history to be list, got {type(history_from_context)}"
-                )
+                self.fail(f"Expected history to be list, got {type(history_from_context)}")
 
     def _check_auto_split_scene_1_batch_1(self, subtitles: Subtitles) -> None:
         """Auto-split batch 1 of scene 1 and verify the resulting batches."""
@@ -511,9 +474,7 @@ class ChineseDinnerTests(SubtitleTestCase):
 
             for i in range(2):
                 batch = scene_1.GetBatch(i + 1)
-                self.assertIsNotNone(
-                    batch, f"Batch {i + 1} should exist after auto-split"
-                )
+                self.assertIsNotNone(batch, f"Batch {i + 1} should exist after auto-split")
                 assert batch is not None  # Type narrowing for PyLance
 
                 self.assertLoggedEqual(
@@ -595,14 +556,10 @@ class ChineseDinnerTests(SubtitleTestCase):
             self.assertLoggedEqual(
                 "Line translation updated", new_translation, updated_line.translation
             )
-            self.assertLoggedEqual(
-                "Line metadata updated", new_metadata, updated_line.metadata
-            )
+            self.assertLoggedEqual("Line metadata updated", new_metadata, updated_line.metadata)
 
             # Verify timing was preserved
-            self.assertLoggedEqual(
-                "Start time preserved", original_start, updated_line.start
-            )
+            self.assertLoggedEqual("Start time preserved", original_start, updated_line.start)
             self.assertLoggedEqual("End time preserved", original_end, updated_line.end)
 
             # Verify translated line was created in batch
@@ -640,9 +597,7 @@ class ChineseDinnerTests(SubtitleTestCase):
             new_end = timedelta(seconds=33, milliseconds=750)
 
             with SubtitleEditor(subtitles) as editor:
-                result = editor.UpdateLine(
-                    test_line_number, {"start": new_start, "end": new_end}
-                )
+                result = editor.UpdateLine(test_line_number, {"start": new_start, "end": new_end})
 
                 self.assertLoggedTrue("Timing update returned True", result)
 
@@ -669,9 +624,7 @@ class ChineseDinnerTests(SubtitleTestCase):
             updated_translation = "Why would you kill me?"
 
             with SubtitleEditor(subtitles) as editor:
-                result = editor.UpdateLine(
-                    test_line_number, {"translation": updated_translation}
-                )
+                result = editor.UpdateLine(test_line_number, {"translation": updated_translation})
 
                 self.assertLoggedTrue("Translation update returned True", result)
 

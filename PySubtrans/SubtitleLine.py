@@ -57,9 +57,7 @@ class SubtitleLine:
             self.content = line.text
             self._duration = line._duration
             self.original = original if original is not None else line.original
-            self.translation = (
-                translation if translation is not None else line.translation
-            )
+            self.translation = translation if translation is not None else line.translation
             self.metadata = line.metadata.copy()
 
         elif isinstance(line, dict):
@@ -78,9 +76,7 @@ class SubtitleLine:
             self.metadata = deepcopy(line.get("metadata", {}))
 
             # Override with provided translation/original if specified
-            self.translation = (
-                translation if translation is not None else line.get("translation")
-            )
+            self.translation = translation if translation is not None else line.get("translation")
             self.original = original if original is not None else line.get("original")
 
         elif line is not None:
@@ -232,9 +228,7 @@ class SubtitleLine:
         Parse subtitle line from basic SRT format string.
         """
         if not line_str.strip():
-            raise SubtitleError(
-                _("Invalid subtitle line format: {}").format("empty line")
-            )
+            raise SubtitleError(_("Invalid subtitle line format: {}").format("empty line"))
 
         # Pattern matches: {index}\n{start} --> {end}\n{content (multiline)}
         match = SRT_PATTERN.match(line_str)

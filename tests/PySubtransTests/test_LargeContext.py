@@ -52,9 +52,7 @@ class LargeContextTests(SubtitleTestCase):
             log_info(f"Large context scenes: {len(large_subtitles.scenes)}")
 
             # We expect fewer scenes/batches with large context mode
-            self.assertLessEqual(
-                len(large_subtitles.scenes), len(standard_subtitles.scenes)
-            )
+            self.assertLessEqual(len(large_subtitles.scenes), len(standard_subtitles.scenes))
 
             # Check context generation for the first batch
             if large_subtitles.scenes:
@@ -63,9 +61,7 @@ class LargeContextTests(SubtitleTestCase):
                     batch = scene.batches[0]
 
                     # Get context for the current batch
-                    context = GetBatchContext(
-                        large_subtitles, scene.number, batch.number
-                    )
+                    context = GetBatchContext(large_subtitles, scene.number, batch.number)
 
                     self.assertIsInstance(context, dict)
                     # History should be empty for the first batch

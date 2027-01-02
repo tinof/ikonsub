@@ -143,8 +143,7 @@ def _is_all_assignment(node: ast.stmt) -> bool:
     """Return True when node assigns solely to ``__all__``."""
     if isinstance(node, ast.Assign):
         return bool(node.targets) and all(
-            isinstance(target, ast.Name) and target.id == "__all__"
-            for target in node.targets
+            isinstance(target, ast.Name) and target.id == "__all__" for target in node.targets
         )
     if isinstance(node, (ast.AnnAssign, ast.AugAssign)):
         return isinstance(node.target, ast.Name) and node.target.id == "__all__"
@@ -330,9 +329,7 @@ def _run_check(base_ref: str) -> CompareResult:
             head_records.extend(extract_statements(new_source, path, "HEAD"))
 
     added_paths = frozenset(path for status, path in changed_files if status == "A")
-    return compare_statements(
-        len(changed_files), base_records, head_records, added_paths
-    )
+    return compare_statements(len(changed_files), base_records, head_records, added_paths)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -370,10 +367,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         rec = mismatch.record
         print(f"{mismatch.side} {rec.path}:{rec.lineno} {rec.name}")
 
-    print(
-        f"check_pure_move: FAIL ({result.files_checked} files, "
-        f"{removed} removed, {added} added)"
-    )
+    print(f"check_pure_move: FAIL ({result.files_checked} files, {removed} removed, {added} added)")
     return 1
 
 

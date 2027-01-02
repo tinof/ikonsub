@@ -24,9 +24,7 @@ def _status_error(
     error_class: type[anthropic.APIStatusError], status: int, error_type: str
 ) -> anthropic.APIStatusError:
     body = {"type": "error", "error": {"type": error_type, "message": error_type}}
-    return error_class(
-        error_type, response=httpx2.Response(status, request=REQUEST), body=body
-    )
+    return error_class(error_type, response=httpx2.Response(status, request=REQUEST), body=body)
 
 
 def _message(text: str = "translated", stop_reason: str = "end_turn") -> MagicMock:
@@ -53,10 +51,7 @@ def _stream(message: MagicMock, chunks: list[str] | None = None) -> MagicMock:
 
 def _streams(side_effect: list) -> list:
     """Wrap messages in stream contexts; errors are raised by the stream() call"""
-    return [
-        item if isinstance(item, BaseException) else _stream(item)
-        for item in side_effect
-    ]
+    return [item if isinstance(item, BaseException) else _stream(item) for item in side_effect]
 
 
 class AnthropicClientRetryTests(LoggedTestCase):
@@ -203,9 +198,7 @@ class AnthropicClientRetryTests(LoggedTestCase):
             with self.subTest(model=model):
                 client = self._make_client(model=model)
                 self.assertLoggedTrue("refusal fallback", client.uses_fallbacks)
-                self.assertLoggedIn(
-                    "thinking", "adaptive thinking", client._describe_config()
-                )
+                self.assertLoggedIn("thinking", "adaptive thinking", client._describe_config())
 
     def test_request_errors_fail_fast(self) -> None:
         """A bad request is not retried and ends the run."""
@@ -246,18 +239,14 @@ class AnthropicClientRetryTests(LoggedTestCase):
     def test_missing_credentials_end_the_run(self) -> None:
         """The SDK's TypeError for missing credentials is fatal, not a batch error."""
         client = self._make_client()
-        error = TypeError(
-            "Could not resolve authentication method. Expected one of api_key"
-        )
+        error = TypeError("Could not resolve authentication method. Expected one of api_key")
         with self.assertRaises(TranslationImpossibleError):
             self._send(client, [error])
 
     def test_sdk_retry_rules_are_kept(self) -> None:
         """408, 409 and x-should-retry: true are retried, like the SDK would."""
         client = self._make_client()
-        should_retry = httpx2.Response(
-            400, request=REQUEST, headers={"x-should-retry": "true"}
-        )
+        should_retry = httpx2.Response(400, request=REQUEST, headers={"x-should-retry": "true"})
         body = {"type": "error", "error": {"type": "invalid_request_error"}}
         sdk = self._send(
             client,
@@ -305,12 +294,8 @@ class AnthropicClientRetryTests(LoggedTestCase):
     def test_client_is_created_once(self) -> None:
         """The SDK client is built on first use and reused for later batches."""
         client = self._make_client()
-        with patch(
-            "PySubtrans.Providers.Clients.AnthropicClient.anthropic.Anthropic"
-        ) as factory:
-            factory.return_value.messages.stream.side_effect = _streams(
-                [_message(), _message()]
-            )
+        with patch("PySubtrans.Providers.Clients.AnthropicClient.anthropic.Anthropic") as factory:
+            factory.return_value.messages.stream.side_effect = _streams([_message(), _message()])
             client._request_translation(self._make_request())
             client._request_translation(self._make_request())
         self.assertLoggedEqual("clients created", 1, factory.call_count)
@@ -326,9 +311,7 @@ class AnthropicClientRetryTests(LoggedTestCase):
     def test_default_max_tokens(self) -> None:
         """Client and provider share one max_tokens default."""
         client = self._make_client()
-        self.assertLoggedEqual(
-            "client max_tokens", DEFAULT_MAX_TOKENS, client.max_tokens
-        )
+        self.assertLoggedEqual("client max_tokens", DEFAULT_MAX_TOKENS, client.max_tokens)
         with patch.dict("os.environ", {}, clear=False) as environ:
             environ.pop("CLAUDE_MAX_TOKENS", None)
             provider = Provider_Claude(SettingsType({"api_key": "sk-ant-test"}))
@@ -337,9 +320,7 @@ class AnthropicClientRetryTests(LoggedTestCase):
             DEFAULT_MAX_TOKENS,
             provider.settings.get_int("max_tokens"),
         )
-        self.assertLoggedEqual(
-            "provider property", DEFAULT_MAX_TOKENS, provider.max_tokens
-        )
+        self.assertLoggedEqual("provider property", DEFAULT_MAX_TOKENS, provider.max_tokens)
 
 
 class ClaudeModelLookupTests(LoggedTestCase):

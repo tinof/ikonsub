@@ -143,9 +143,7 @@ class SubtitleBuilder:
 
         return self.AddLine(line)
 
-    def AddLines(
-        self, lines: Sequence[SubtitleLine] | Sequence[LineData]
-    ) -> SubtitleBuilder:
+    def AddLines(self, lines: Sequence[SubtitleLine] | Sequence[LineData]) -> SubtitleBuilder:
         """
         Add multiple subtitle lines to the current scene.
 
@@ -205,9 +203,7 @@ class SubtitleBuilder:
                 raise ValueError("Subtitle lines must have a number before batching")
             line_numbers.append(line.number)
 
-        duplicates = [
-            str(number) for number, count in Counter(line_numbers).items() if count > 1
-        ]
+        duplicates = [str(number) for number, count in Counter(line_numbers).items() if count > 1]
         if duplicates:
             duplicate_list = ", ".join(sorted(duplicates, key=int))
             raise ValueError(

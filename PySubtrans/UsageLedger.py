@@ -171,9 +171,7 @@ class ClaudeUsageLedger:
         ]
         hops: list[tuple[str, Any]] = []
         for index, entry in enumerate(entries):
-            fallback_model = (
-                served_model if index == len(entries) - 1 else requested_model
-            )
+            fallback_model = served_model if index == len(entries) - 1 else requested_model
             hops.append(
                 (
                     getattr(entry, "model", None) or fallback_model or requested_model,
@@ -213,16 +211,14 @@ class ClaudeUsageLedger:
                 if hop_refused and self._unbilled_refusal(hop, category):
                     continue
                 row["input_tokens"] += int(getattr(hop, "input_tokens", 0) or 0)
-                row["cache_read_tokens"] += int(
-                    getattr(hop, "cache_read_input_tokens", 0) or 0
-                )
+                row["cache_read_tokens"] += int(getattr(hop, "cache_read_input_tokens", 0) or 0)
                 row["cache_write_tokens"] += int(
                     getattr(hop, "cache_creation_input_tokens", 0) or 0
                 )
                 row["output_tokens"] += int(getattr(hop, "output_tokens", 0) or 0)
-            self._rows.setdefault(
-                served, {"requests": 0, **{f: 0 for f in self._FIELDS}}
-            )["requests"] += 1
+            self._rows.setdefault(served, {"requests": 0, **{f: 0 for f in self._FIELDS}})[
+                "requests"
+            ] += 1
         self._file.write()
 
     @staticmethod

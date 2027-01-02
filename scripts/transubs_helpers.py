@@ -46,9 +46,7 @@ def _is_translated_file(sub_file: Path, lang_code: str) -> bool:
 def _parallel_batches(mode: TranslationMode) -> bool:
     """PARALLEL_BATCHES, else on for Gemini on Vertex and for Claude. Workers share the
     RPM pacing of an API key; a Gemini API key stays sequential until F4.2 measures it."""
-    default = mode == TranslationMode.CLAUDE or (
-        mode == TranslationMode.GEMINI and _using_vertex()
-    )
+    default = mode == TranslationMode.CLAUDE or (mode == TranslationMode.GEMINI and _using_vertex())
     return env_bool("PARALLEL_BATCHES", default)
 
 
@@ -65,8 +63,6 @@ def _add_context_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def _check_context_arguments(
-    parser: argparse.ArgumentParser, args: argparse.Namespace
-) -> None:
+def _check_context_arguments(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
     if args.file is None and (args.title or args.description):
         parser.error("--title and --description need a subtitle file")

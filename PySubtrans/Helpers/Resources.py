@@ -2,9 +2,7 @@ import os
 
 import appdirs
 
-old_config_dir: str = appdirs.user_config_dir(
-    "GPTSubtrans", "MachineWrapped", roaming=True
-)
+old_config_dir: str = appdirs.user_config_dir("GPTSubtrans", "MachineWrapped", roaming=True)
 config_dir: str = appdirs.user_config_dir("LLMSubtrans", "MachineWrapped", roaming=True)
 
 

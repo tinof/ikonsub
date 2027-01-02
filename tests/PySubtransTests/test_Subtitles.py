@@ -37,9 +37,7 @@ class TestSubtitles(LoggedTestCase):
     merge_subtitles_cases = [
         (
             [example_line_1, example_line_2],
-            SubtitleLine(
-                "1\n00:00:01,000 --> 00:00:03,500\nThis is line 1\nThis is line 2"
-            ),
+            SubtitleLine("1\n00:00:01,000 --> 00:00:03,500\nThis is line 1\nThis is line 2"),
         ),
         (
             [example_line_1, example_line_2, example_line_3],
@@ -186,13 +184,9 @@ class TestSubtitles(LoggedTestCase):
                 if not line or not line.text:
                     self.fail("Could not parse subtitle line")
 
-                break_point = FindSplitPoint(
-                    line, split_patterns, min_duration, min_split_chars
-                )
+                break_point = FindSplitPoint(line, split_patterns, min_duration, min_split_chars)
                 result = line.text[:break_point].strip()
-                self.assertLoggedEqual(
-                    "split point text", first_part, result, input_value=line
-                )
+                self.assertLoggedEqual("split point text", first_part, result, input_value=line)
 
     proportional_duration_cases = [
         (example_line_1, 6, timedelta(seconds=0.5), timedelta(seconds=0.5)),
@@ -221,9 +215,7 @@ class TestSubtitles(LoggedTestCase):
             expected_duration,
         ) in self.proportional_duration_cases:
             with self.subTest(line=line, characters=characters):
-                result = GetProportionalDuration(
-                    line, characters, min_duration=min_duration
-                )
+                result = GetProportionalDuration(line, characters, min_duration=min_duration)
                 self.assertLoggedEqual(
                     "proportional duration",
                     expected_duration,
@@ -243,9 +235,7 @@ class SubtitleProcessorTests(LoggedTestCase):
     example_line_8 = "8\n00:00:55,000 --> 00:01:00,000\nBreak this! But not at the exclamation mark because it would be too unbalanced."
     example_line_9 = "9\n00:01:00,000 --> 00:01:05,000\nUmm, this subtitle has some, err, filler words that should be removed."
     example_line_10 = "227\n00:22:53,260 --> 00:23:01,472\n不过，满清对浙江很注意，派过去的都是他们的能源，你处处有性命之忧,"
-    example_line_11 = (
-        "345\n00:49:03,294 --> 00:49:06,005\nNo escape\u2014I have one condition"
-    )
+    example_line_11 = "345\n00:49:03,294 --> 00:49:06,005\nNo escape\u2014I have one condition"
 
     preprocess_cases = [
         (
@@ -426,9 +416,7 @@ class SubtitleProcessorTests(LoggedTestCase):
                 self.assertSequenceEqual(result_lines, expected)
 
     def _log_expected_vs_actual(self, result: list[str], expected_result: list[str]):
-        log_info(
-            ",\n".join(self._format_lines(expected_result)), prefix="===".ljust(10)
-        )
+        log_info(",\n".join(self._format_lines(expected_result)), prefix="===".ljust(10))
         log_info(",\n".join(self._format_lines(result)), prefix="-->".ljust(10))
 
     def _format_lines(self, expected_result):

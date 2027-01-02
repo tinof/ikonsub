@@ -42,11 +42,7 @@ def _make_request(updates: list[str] | None = None) -> TranslationRequest:
     prompt = TranslationPrompt("Translate this", True)
     prompt.content = [{"role": "user", "content": "1. Hello"}]
     prompt.system_prompt = "Translate."
-    callback = (
-        (lambda update: updates.append(update.text or ""))
-        if updates is not None
-        else None
-    )
+    callback = (lambda update: updates.append(update.text or "")) if updates is not None else None
     return TranslationRequest(prompt, callback)
 
 
@@ -82,9 +78,7 @@ def _response(text: str) -> responses_types.Response:
                 type="message",
                 role="assistant",
                 status="completed",
-                content=[
-                    ResponseOutputText.model_construct(type="output_text", text=text)
-                ],
+                content=[ResponseOutputText.model_construct(type="output_text", text=text)],
             )
         ],
         usage=None,
@@ -92,9 +86,7 @@ def _response(text: str) -> responses_types.Response:
 
 
 def _delta(text: str) -> ResponseTextDeltaEvent:
-    return ResponseTextDeltaEvent.model_construct(
-        delta=text, type="response.output_text.delta"
-    )
+    return ResponseTextDeltaEvent.model_construct(delta=text, type="response.output_text.delta")
 
 
 def _completed(text: str) -> ResponseCompletedEvent:

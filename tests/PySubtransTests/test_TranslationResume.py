@@ -47,9 +47,7 @@ def _source_srt(
         text = f"Line number {number} is spoken here."
         if number == edit:
             text = f"Line number {number} was edited."
-        blocks.append(
-            f"{number}\n{_timestamp(start)} --> {_timestamp(start + 2)}\n{text}\n"
-        )
+        blocks.append(f"{number}\n{_timestamp(start)} --> {_timestamp(start + 2)}\n{text}\n")
     return "\n".join(blocks)
 
 
@@ -231,9 +229,7 @@ class ResumeTestBase(LoggedTestCase):
         sub_file = self.WriteSource("Show.S01E01.srt", **source)
         with (
             self._patches(transubs, recorder, env),
-            patch.object(
-                transubs, "_fix_finnish_subtitles", return_value=True
-            ) as fixer,
+            patch.object(transubs, "_fix_finnish_subtitles", return_value=True) as fixer,
         ):
             try:
                 transubs.translate_srt_file(
@@ -305,15 +301,9 @@ class TestResumeGate(ResumeTestBase):
             run(resumed, **kwargs)
             exsubs.logging.warning("end of resumed run")
         missing = fail_on - 1
-        self.assertLoggedEqual(
-            "resumed requests", clean.requests[missing:], resumed.requests
-        )
-        self.assertLoggedEqual(
-            "resumed prompts", clean.prompts[missing:], resumed.prompts
-        )
-        self.assertLoggedEqual(
-            "resumed output", clean_output, out_file.read_text(encoding="utf-8")
-        )
+        self.assertLoggedEqual("resumed requests", clean.requests[missing:], resumed.requests)
+        self.assertLoggedEqual("resumed prompts", clean.prompts[missing:], resumed.prompts)
+        self.assertLoggedEqual("resumed output", clean_output, out_file.read_text(encoding="utf-8"))
         self.assertLoggedFalse("partial removed", partial.exists())
         self.assertLoggedFalse("state removed", state.exists())
         self.assertLoggedFalse(
@@ -323,9 +313,7 @@ class TestResumeGate(ResumeTestBase):
 
     def test_exsubs_resumes_missing_batches(self):
         prompts = self._check_gate(self.RunExsubs)
-        self.assertLoggedIn(
-            "restored summary in prompt", "batch 2: from line 4", prompts[0]
-        )
+        self.assertLoggedIn("restored summary in prompt", "batch 2: from line 4", prompts[0])
 
     def test_exsubs_large_context_resumes_missing_batches(self):
         self._check_gate(self.RunExsubs, env={"LARGE_CONTEXT_MODE": "true"})
@@ -339,9 +327,7 @@ class TestResumeGate(ResumeTestBase):
     def test_transubs_resumes_across_scenes(self):
         self.env["SCENE_THRESHOLD"] = "10"
         prompts = self._check_gate(self.RunTransubs, fail_on=4, gap_after=6)
-        self.assertLoggedIn(
-            "restored scene summary", "scene 1: up to line 6", prompts[0]
-        )
+        self.assertLoggedIn("restored scene summary", "scene 1: up to line 6", prompts[0])
 
     def test_transubs_resumes_missing_batches(self):
         self._check_gate(self.RunTransubs)
@@ -368,9 +354,7 @@ class TestResumeDiscarded(ResumeTestBase):
     def test_changed_model_translates_everything(self):
         recorder, logs, _out = self._fail_then_run(env={"GEMINI_MODEL": "gemini-other"})
         self.assertLoggedEqual("all batches sent", BATCHES, recorder.requests)
-        self.assertLoggedTrue(
-            "warning names model", any("changed: model" in line for line in logs)
-        )
+        self.assertLoggedTrue("warning names model", any("changed: model" in line for line in logs))
 
     def test_edited_untranslated_cue_translates_everything(self):
         recorder, logs, _out = self._fail_then_run(edit=11)
@@ -481,25 +465,19 @@ class TestTranslationResumeUnits(LoggedTestCase):
     def _subtitles(self) -> Subtitles:
         subtitles = Subtitles()
         lines = [
-            SubtitleLine.Construct(
-                n, f"00:00:{n:02d},000", f"00:00:{n:02d},500", f"Hi {n}"
-            )
+            SubtitleLine.Construct(n, f"00:00:{n:02d},000", f"00:00:{n:02d},500", f"Hi {n}")
             for n in range(1, 5)
         ]
         scene = SubtitleScene({"number": 1})
         for number, chunk in ((1, lines[:2]), (2, lines[2:])):
-            scene.AddBatch(
-                SubtitleBatch({"scene": 1, "number": number, "originals": chunk})
-            )
+            scene.AddBatch(SubtitleBatch({"scene": 1, "number": number, "originals": chunk}))
         subtitles.scenes = [scene]
         return subtitles
 
     def _translate(self, batch: SubtitleBatch) -> None:
         for line in batch.originals:
             line.translation = f"Moi {line.number}"
-        batch.translated = [
-            line.translated for line in batch.originals if line.translated
-        ]
+        batch.translated = [line.translated for line in batch.originals if line.translated]
 
     def test_batch_without_event_is_not_saved(self):
         subtitles = self._subtitles()
@@ -514,9 +492,7 @@ class TestTranslationResumeUnits(LoggedTestCase):
         fresh = self._subtitles()
         self.assertLoggedEqual("restored batches", 1, state.Restore(fresh))
         restored, missing = fresh.scenes[0].batches
-        self.assertLoggedEqual(
-            "restored text", "Moi 1", restored.originals[0].translation
-        )
+        self.assertLoggedEqual("restored text", "Moi 1", restored.originals[0].translation)
         self.assertLoggedFalse("unfinished batch untouched", missing.any_translated)
         self.assertLoggedEqual(
             "unfinished originals",

@@ -65,9 +65,7 @@ class TestExsubsMain(LoggedTestCase):
     def test_diagnose_runs_after_dotenv_and_stops(self):
         code = self._run_main(["--diagnose"])
         self.assertLoggedEqual("exit code", 0, code)
-        self.assertLoggedEqual(
-            "calls", ["load_dotenv", "run_diagnostics"], self._call_names()
-        )
+        self.assertLoggedEqual("calls", ["load_dotenv", "run_diagnostics"], self._call_names())
         self.assertLoggedIs(
             "diagnostics console",
             exsubs.console,
@@ -78,12 +76,8 @@ class TestExsubsMain(LoggedTestCase):
         self.calls.setup_vertex.return_value = 3
         code = self._run_main(["--setup-vertex", "-y"])
         self.assertLoggedEqual("exit code", 3, code)
-        self.assertLoggedEqual(
-            "calls", ["load_dotenv", "setup_vertex"], self._call_names()
-        )
-        self.assertLoggedEqual(
-            "yes flag", {"yes": True}, self.calls.setup_vertex.call_args.kwargs
-        )
+        self.assertLoggedEqual("calls", ["load_dotenv", "setup_vertex"], self._call_names())
+        self.assertLoggedEqual("yes flag", {"yes": True}, self.calls.setup_vertex.call_args.kwargs)
 
     def test_diagnose_wins_over_setup_vertex(self):
         code = self._run_main(["--diagnose", "--setup-vertex"])
@@ -130,18 +124,12 @@ class TestExsubsMain(LoggedTestCase):
             (os.path.join(self.home, ".cache", "exsubs.lock"),),
             self.calls.FileLock.call_args.args,
         )
-        self.assertLoggedTrue(
-            "lock dir created", os.path.isdir(os.path.join(self.home, ".cache"))
-        )
-        self.assertLoggedEqual(
-            "lock timeout", {"timeout": 5}, self.lock.acquire.call_args.kwargs
-        )
+        self.assertLoggedTrue("lock dir created", os.path.isdir(os.path.join(self.home, ".cache")))
+        self.assertLoggedEqual("lock timeout", {"timeout": 5}, self.lock.acquire.call_args.kwargs)
         args = self.calls.process_video_file.call_args.args
         self.assertLoggedEqual("path", Path("x.mkv"), args[0])
         self.assertLoggedEqual("target language", "German", args[1].target_language)
-        self.assertLoggedEqual(
-            "positional", (TranslationMode.CHATGPT, True, True, True), args[2:]
-        )
+        self.assertLoggedEqual("positional", (TranslationMode.CHATGPT, True, True, True), args[2:])
         self.assertLoggedEqual(
             "keywords",
             {
@@ -171,9 +159,7 @@ class TestExsubsMain(LoggedTestCase):
         self.assertLoggedEqual("exit code", 0, code)
         args = self.calls.process_directory.call_args.args
         self.assertLoggedEqual("target language", "Finnish", args[0].target_language)
-        self.assertLoggedEqual(
-            "positional", (TranslationMode.CHATGPT, False, False), args[1:]
-        )
+        self.assertLoggedEqual("positional", (TranslationMode.CHATGPT, False, False), args[1:])
         self.assertLoggedEqual(
             "keywords",
             {
@@ -207,9 +193,7 @@ class TestExsubsMain(LoggedTestCase):
         self.lock.is_locked = False
         code = self._run_main(["x.mkv"])
         self.assertLoggedEqual("exit code", 1, code)
-        self.assertLoggedEqual(
-            "not processed", 0, self.calls.process_video_file.call_count
-        )
+        self.assertLoggedEqual("not processed", 0, self.calls.process_video_file.call_count)
         self.assertLoggedEqual("not released", 0, self.lock.release.call_count)
 
     def test_unexpected_processing_error_returns_one_and_releases(self):
@@ -222,13 +206,9 @@ class TestExsubsMain(LoggedTestCase):
         self.lock.acquire.side_effect = OSError("read-only")
         code = self._run_main(["x.mkv"])
         self.assertLoggedEqual("exit code", 1, code)
-        self.assertLoggedEqual(
-            "not processed", 0, self.calls.process_video_file.call_count
-        )
+        self.assertLoggedEqual("not processed", 0, self.calls.process_video_file.call_count)
 
     def test_directory_mode_error_returns_one(self):
-        self.calls.process_directory.side_effect = exsubs.IncompleteTranslationError(
-            "x"
-        )
+        self.calls.process_directory.side_effect = exsubs.IncompleteTranslationError("x")
         code = self._run_main([])
         self.assertLoggedEqual("exit code", 1, code)

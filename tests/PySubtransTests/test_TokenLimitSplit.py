@@ -14,9 +14,7 @@ from PySubtrans.TranslationClient import TranslationClient
 
 def _response(numbers: list[int], finish_reason: str = "end_turn") -> Translation:
     """A well-formed translation of the given line numbers"""
-    text = "".join(
-        f"#{n}\nOriginal>\nLine {n}\nTranslation>\nRivi {n}\n\n" for n in numbers
-    )
+    text = "".join(f"#{n}\nOriginal>\nLine {n}\nTranslation>\nRivi {n}\n\n" for n in numbers)
     return Translation({"text": text, "finish_reason": finish_reason})
 
 
@@ -32,9 +30,7 @@ class TokenLimitSplitTests(SubtitleTestCase):
         return subtitles.scenes[0].batches[0]
 
     def _translator(self, *responses: Translation) -> SubtitleTranslator:
-        translator = SubtitleTranslator(
-            self.options, translation_provider=DummyProvider({})
-        )
+        translator = SubtitleTranslator(self.options, translation_provider=DummyProvider({}))
         client = MagicMock()
         client.RequestTranslation.side_effect = list(responses)
         client.GetParser.side_effect = translator.client.GetParser
@@ -85,9 +81,7 @@ class TokenLimitSplitTests(SubtitleTestCase):
         )
         translator.TranslateBatch(batch, None, {})
         assert isinstance(translator.client, MagicMock)
-        self.assertLoggedEqual(
-            "requests", 3, translator.client.RequestTranslation.call_count
-        )
+        self.assertLoggedEqual("requests", 3, translator.client.RequestTranslation.call_count)
         self.assertLoggedTrue("all translated", batch.all_translated)
         self.assertLoggedEqual(
             "texts",
@@ -121,9 +115,7 @@ class TokenLimitSplitTests(SubtitleTestCase):
     def test_retranslation_token_limit_raises(self) -> None:
         """A retranslation that hits the limit is an error, not a partial result."""
         batch = self._batch(2)
-        translator = self._translator(
-            _response([1, 2]), _response([1], finish_reason="length")
-        )
+        translator = self._translator(_response([1, 2]), _response([1], finish_reason="length"))
         translator.TranslateBatch(batch, None, {})
         translator.instructions.retry_instructions = "Fix it."
         batch.errors = [TranslationError("bad")]

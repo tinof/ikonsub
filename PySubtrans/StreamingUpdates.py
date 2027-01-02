@@ -25,9 +25,7 @@ class StreamingUpdatesMixin(TranslatorBase):
 
             try:
                 # Process the partial translation (without validation)
-                self._process_partial_translation(
-                    batch, partial_translation, line_numbers
-                )
+                self._process_partial_translation(batch, partial_translation, line_numbers)
 
                 # Emit batch_updated event with the updated batch
                 self.events.batch_updated.send(self, batch=batch)
@@ -58,9 +56,7 @@ class StreamingUpdatesMixin(TranslatorBase):
             translated, _ = parser.MatchTranslations(batch.originals)
 
             if line_numbers:
-                translated = [
-                    line for line in translated if line.number in line_numbers
-                ]
+                translated = [line for line in translated if line.number in line_numbers]
 
             # Merge with existing translations. Only a sequential run streams, and it
             # merges on the translating thread, so this needs no SubtitleEditor lock.

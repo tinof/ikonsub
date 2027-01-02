@@ -98,9 +98,7 @@ def skip_if_debugger_attached(test_method):
     return wrapper
 
 
-def create_logfile(
-    results_dir: str, log_name: str, log_level=logging.DEBUG
-) -> logging.FileHandler:
+def create_logfile(results_dir: str, log_name: str, log_level=logging.DEBUG) -> logging.FileHandler:
     """
     Creates a log file with the specified name in the specified directory and adds it to the root logger.
     """

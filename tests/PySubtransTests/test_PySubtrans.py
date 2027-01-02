@@ -115,9 +115,7 @@ class PySubtransConvenienceTests(LoggedTestCase):
         )
 
         preprocess_setting = subtitles.settings.get("preprocess_subtitles")
-        self.assertLoggedIsNone(
-            "preprocess flag stored on subtitles", preprocess_setting
-        )
+        self.assertLoggedIsNone("preprocess flag stored on subtitles", preprocess_setting)
 
         scene_threshold = subtitles.settings.get("scene_threshold")
         self.assertLoggedIsNone("scene threshold stored on subtitles", scene_threshold)
@@ -150,13 +148,9 @@ class PySubtransConvenienceTests(LoggedTestCase):
 
         provider = init_translation_provider("Dummy Provider", options)
 
-        self.assertLoggedEqual(
-            "options provider after init", "Dummy Provider", options.provider
-        )
+        self.assertLoggedEqual("options provider after init", "Dummy Provider", options.provider)
 
-        self.assertLoggedEqual(
-            "provider instance name", "Dummy Provider", provider.name
-        )
+        self.assertLoggedEqual("provider instance name", "Dummy Provider", provider.name)
 
         self.assertLoggedIn(
             "provider settings created", "Dummy Provider", options.provider_settings
@@ -195,14 +189,10 @@ class PySubtransConvenienceTests(LoggedTestCase):
             )
 
             preprocess_setting = project.subtitles.settings.get("preprocess_subtitles")
-            self.assertLoggedIsNone(
-                "project subtitles preprocess flag", preprocess_setting
-            )
+            self.assertLoggedIsNone("project subtitles preprocess flag", preprocess_setting)
 
             scene_threshold = project.subtitles.settings.get("scene_threshold")
-            self.assertLoggedIsNone(
-                "project subtitles scene threshold", scene_threshold
-            )
+            self.assertLoggedIsNone("project subtitles scene threshold", scene_threshold)
 
         finally:
             if os.path.exists(subtitle_path):
@@ -222,9 +212,7 @@ class PySubtransConvenienceTests(LoggedTestCase):
         )
 
         # Build subtitles from JSON using SubtitleBuilder
-        builder = SubtitleBuilder(
-            max_batch_size=5
-        )  # Small batch size to test multiple batches
+        builder = SubtitleBuilder(max_batch_size=5)  # Small batch size to test multiple batches
 
         total_lines = 0
         for scene_data in json_data["scenes"]:
@@ -252,9 +240,7 @@ class PySubtransConvenienceTests(LoggedTestCase):
             )
         )
 
-        self.assertLoggedEqual(
-            "built subtitles line count", total_lines, subtitles.linecount
-        )
+        self.assertLoggedEqual("built subtitles line count", total_lines, subtitles.linecount)
 
         self.assertLoggedEqual(
             "built subtitles scene count",
@@ -324,13 +310,9 @@ class PySubtransConvenienceTests(LoggedTestCase):
         translator.TranslateSubtitles(subtitles)
 
         # Verify events were fired
-        self.assertLoggedEqual(
-            "batch events fired", actual_batch_count, len(batch_events)
-        )
+        self.assertLoggedEqual("batch events fired", actual_batch_count, len(batch_events))
 
-        self.assertLoggedEqual(
-            "scene events fired", len(json_data["scenes"]), len(scene_events)
-        )
+        self.assertLoggedEqual("scene events fired", len(json_data["scenes"]), len(scene_events))
 
         # Verify event data accuracy
         for event in batch_events:
@@ -342,9 +324,7 @@ class PySubtransConvenienceTests(LoggedTestCase):
 
         for i, event in enumerate(scene_events):
             expected_scene_num = i + 1
-            self.assertLoggedEqual(
-                f"scene event {i} number", expected_scene_num, event["scene"]
-            )
+            self.assertLoggedEqual(f"scene event {i} number", expected_scene_num, event["scene"])
 
             self.assertLoggedGreater(
                 f"scene event {i} linecount",
@@ -372,13 +352,9 @@ class PySubtransConvenienceTests(LoggedTestCase):
         with tempfile.NamedTemporaryFile(
             "w", suffix=".txt", delete=False, encoding="utf-8"
         ) as handle:
-            handle.write(
-                "### prompt\nTranslate these subtitles from instruction file\n\n"
-            )
+            handle.write("### prompt\nTranslate these subtitles from instruction file\n\n")
             handle.write("### instructions\nDefault instructions from file\n\n")
-            handle.write(
-                "### retry_instructions\nDefault retry instructions from file\n"
-            )
+            handle.write("### retry_instructions\nDefault retry instructions from file\n")
             instruction_file_path = handle.name
 
         try:
@@ -392,9 +368,7 @@ class PySubtransConvenienceTests(LoggedTestCase):
                 instruction_file=instruction_file_path,
             )
 
-            self.assertLoggedEqual(
-                "explicit prompt used", explicit_prompt, options.get("prompt")
-            )
+            self.assertLoggedEqual("explicit prompt used", explicit_prompt, options.get("prompt"))
 
             # Test without explicit prompt - should use instruction file
             options_no_prompt = init_options(

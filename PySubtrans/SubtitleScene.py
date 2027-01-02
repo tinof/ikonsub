@@ -40,18 +40,14 @@ class SubtitleScene:
     def originals(self) -> list[SubtitleLine] | None:
         """Get all original lines in the scene"""
         return (
-            [line for batch in self.batches for line in batch.originals]
-            if self.batches
-            else None
+            [line for batch in self.batches for line in batch.originals] if self.batches else None
         )
 
     @property
     def translated(self) -> list[SubtitleLine] | None:
         """Get all translated lines in the scene"""
         return (
-            [line for batch in self.batches for line in batch.translated]
-            if self.batches
-            else None
+            [line for batch in self.batches for line in batch.translated] if self.batches else None
         )
 
     @property
@@ -85,9 +81,7 @@ class SubtitleScene:
 
     @batches.setter
     def batches(self, value: list[SubtitleBatch]):
-        if not isinstance(value, list) or not all(
-            isinstance(v, SubtitleBatch) for v in value
-        ):
+        if not isinstance(value, list) or not all(isinstance(v, SubtitleBatch) for v in value):
             raise ValueError("Batches must be a list of SubtitleBatch")
 
         self._batches = value
@@ -151,23 +145,17 @@ class SubtitleScene:
         Merge several batches in the scene together
         """
         batch_numbers = sorted(batch_numbers)
-        if batch_numbers != list(
-            range(batch_numbers[0], batch_numbers[0] + len(batch_numbers))
-        ):
+        if batch_numbers != list(range(batch_numbers[0], batch_numbers[0] + len(batch_numbers))):
             raise ValueError("Batch numbers to be merged are not sequential")
 
         batches = [batch for batch in self.batches if batch.number in batch_numbers]
         if len(batches) != len(batch_numbers):
-            raise ValueError(
-                f"Could not find batches {str(batch_numbers)} in scene {self.number}"
-            )
+            raise ValueError(f"Could not find batches {str(batch_numbers)} in scene {self.number}")
 
         merged_batch = SubtitleBatch()
         merged_batch.number = batches[0].number
         merged_batch.scene = self.number
-        merged_batch.summary = "\n".join(
-            batch.summary for batch in batches if batch.summary
-        )
+        merged_batch.summary = "\n".join(batch.summary for batch in batches if batch.summary)
 
         merged_batch.originals = []
         for batch in batches:
@@ -182,16 +170,12 @@ class SubtitleScene:
         end_index = self._batches.index(batches[-1])
 
         self._batches = (
-            self._batches[:start_index]
-            + [merged_batch]
-            + self._batches[end_index + 1 :]
+            self._batches[:start_index] + [merged_batch] + self._batches[end_index + 1 :]
         )
 
         self._renumber_batches()
 
-    def SplitBatch(
-        self, batch_number: int, line_number: int, translated_number: int | None = None
-    ):
+    def SplitBatch(self, batch_number: int, line_number: int, translated_number: int | None = None):
         batch = self.GetBatch(batch_number)
         if not batch:
             raise ValueError("Invalid batch number")
@@ -221,11 +205,7 @@ class SubtitleScene:
         if batch.translated:
             split_translated = translated_number or line_number
             translated_index = next(
-                (
-                    i
-                    for i, line in enumerate(batch.translated)
-                    if line.number == split_translated
-                ),
+                (i for i, line in enumerate(batch.translated) if line.number == split_translated),
                 -1,
             )
             if translated_index >= 0:
@@ -246,9 +226,7 @@ class SubtitleScene:
 
         batch_index = self._batches.index(batch)
         self._batches = (
-            self._batches[: batch_index + 1]
-            + [new_batch]
-            + self._batches[batch_index + 1 :]
+            self._batches[: batch_index + 1] + [new_batch] + self._batches[batch_index + 1 :]
         )
 
         self._renumber_batches()

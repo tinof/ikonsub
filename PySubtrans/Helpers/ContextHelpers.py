@@ -16,9 +16,7 @@ PREVIOUS_LINES_NOTE = (
     "Earlier lines with the translation already delivered. Context only: stay consistent "
     "with their names, terms and register. Do not translate them again."
 )
-UPCOMING_LINES_NOTE = (
-    "The lines that follow this batch. Context only: do not translate them."
-)
+UPCOMING_LINES_NOTE = "The lines that follow this batch. Context only: do not translate them."
 
 # The source and translation pairs behind "previous_lines", kept so a split batch can add
 # its first half's pairs for the second half. Not a prompt tag: it is never rendered.
@@ -44,9 +42,7 @@ def GetBatchContext(
 
         batch = subtitles.GetBatch(scene_number, batch_number)
         if not batch:
-            raise SubtitleError(
-                f"Failed to find batch {batch_number} in scene {scene_number}"
-            )
+            raise SubtitleError(f"Failed to find batch {batch_number} in scene {scene_number}")
 
         context: dict[str, Any] = {
             "scene_number": scene.number,
@@ -69,9 +65,7 @@ def GetBatchContext(
             context["names"] = ParseNames(subtitles.settings.get("names", []))
 
         if subtitles.settings.get_bool("large_context_mode", False):
-            max_history_tokens = subtitles.settings.get_int(
-                "max_context_history_tokens", 10000
-            )
+            max_history_tokens = subtitles.settings.get_int("max_context_history_tokens", 10000)
             history_lines = GetDetailedHistory(
                 subtitles,
                 scene_number,
@@ -148,8 +142,7 @@ def FormatPreviousLines(pairs: list[tuple[str, str]], max_lines: int) -> str | N
     if max_lines <= 0 or not pairs:
         return None
     blocks = [
-        f"Source: {source}\nTranslated: {translated}"
-        for source, translated in pairs[-max_lines:]
+        f"Source: {source}\nTranslated: {translated}" for source, translated in pairs[-max_lines:]
     ]
     return "\n" + PREVIOUS_LINES_NOTE + "\n" + "\n\n".join(blocks) + "\n"
 
@@ -217,11 +210,7 @@ def GetHistory(
     history_lines: list[str] = []
     last_summary: str = ""
 
-    scenes = [
-        scene
-        for scene in subtitles.scenes
-        if scene.number and scene.number < scene_number
-    ]
+    scenes = [scene for scene in subtitles.scenes if scene.number and scene.number < scene_number]
     for scene in [scene for scene in scenes if scene.summary]:
         if scene.summary != last_summary:
             history_lines.append(f"scene {scene.number}: {scene.summary}")
@@ -234,9 +223,7 @@ def GetHistory(
     ]
     for batch in [batch for batch in batches if batch.summary]:
         if batch.summary != last_summary:
-            history_lines.append(
-                f"scene {batch.scene} batch {batch.number}: {batch.summary}"
-            )
+            history_lines.append(f"scene {batch.scene} batch {batch.number}: {batch.summary}")
             last_summary = batch.summary or ""
 
     if max_lines:
@@ -307,9 +294,7 @@ def GetSourceBasedContext(
 
         batch = subtitles.GetBatch(scene_number, batch_number)
         if not batch:
-            raise SubtitleError(
-                f"Failed to find batch {batch_number} in scene {scene_number}"
-            )
+            raise SubtitleError(f"Failed to find batch {batch_number} in scene {scene_number}")
 
         context: dict[str, Any] = {
             "scene_number": scene.number,
@@ -328,9 +313,7 @@ def GetSourceBasedContext(
             context["names"] = ParseNames(subtitles.settings.get("names", []))
 
         # Use source text history instead of translated history
-        history_lines = _GetSourceHistory(
-            subtitles, scene_number, batch_number, max_tokens
-        )
+        history_lines = _GetSourceHistory(subtitles, scene_number, batch_number, max_tokens)
         if history_lines:
             context["history"] = history_lines
 
@@ -378,9 +361,7 @@ def _GetSourceHistory(
             current_tokens += tokens
 
         if batch_lines:
-            batch_lines.insert(
-                0, f"--- Scene {batch.scene} Batch {batch.number} (source) ---"
-            )
+            batch_lines.insert(0, f"--- Scene {batch.scene} Batch {batch.number} (source) ---")
             collected_lines = batch_lines + collected_lines
 
         if current_tokens >= max_tokens:
@@ -402,8 +383,6 @@ def PrecomputeAllBatchContexts(
     for scene in subtitles.scenes:
         for batch in scene.batches:
             key = (scene.number, batch.number)
-            contexts[key] = GetSourceBasedContext(
-                subtitles, scene.number, batch.number, max_tokens
-            )
+            contexts[key] = GetSourceBasedContext(subtitles, scene.number, batch.number, max_tokens)
 
     return contexts

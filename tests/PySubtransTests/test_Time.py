@@ -130,9 +130,7 @@ class TestTimeHelpers(LoggedTestCase):
     def test_TimeDeltaToText(self):
         for value, expected, include_milliseconds in self.timedelta_to_text_cases:
             with self.subTest(value=value):
-                result = TimedeltaToText(
-                    value, include_milliseconds=include_milliseconds
-                )
+                result = TimedeltaToText(value, include_milliseconds=include_milliseconds)
                 self.assertLoggedEqual(
                     f"TimedeltaToText({value}, include_milliseconds={include_milliseconds})",
                     expected,

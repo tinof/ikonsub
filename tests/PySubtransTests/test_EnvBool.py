@@ -59,9 +59,7 @@ class TestScriptsUseVertex(LoggedTestCase):
             patch.object(transubs, "load_dotenv"),
         ):
             return {
-                "exsubs": CaptureExsubsSettings(TranslationMode.GEMINI, env)[
-                    "use_vertex"
-                ],
+                "exsubs": CaptureExsubsSettings(TranslationMode.GEMINI, env)["use_vertex"],
                 "transubs": CaptureTransubsSettings("gemini", env)["use_vertex"],
             }
 
@@ -103,9 +101,7 @@ class TestGeminiProviderUseVertex(LoggedTestCase):
     def test_true_spellings(self):
         for value in TRUE_SPELLINGS:
             with self.subTest(value=value):
-                self.assertLoggedTrue(
-                    f"provider use_vertex for {value!r}", self._use_vertex(value)
-                )
+                self.assertLoggedTrue(f"provider use_vertex for {value!r}", self._use_vertex(value))
 
     def test_false_spellings(self):
         for value in FALSE_SPELLINGS:

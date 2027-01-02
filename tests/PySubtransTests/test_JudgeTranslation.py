@@ -82,9 +82,7 @@ def _all_dims(value: int) -> dict[str, int]:
     return {dim: value for dim in judge_translation.DIMENSIONS}
 
 
-def _prefer_prefix_responder(
-    prefix: str, captured: list[TranslationPrompt] | None = None
-):
+def _prefer_prefix_responder(prefix: str, captured: list[TranslationPrompt] | None = None):
     """Build a RequestTranslation mock that prefers whichever label starts with prefix."""
 
     def respond(prompt: TranslationPrompt) -> Translation:
@@ -93,13 +91,9 @@ def _prefer_prefix_responder(
         entries: list[dict[str, Any]] = []
         for item in _extract_items_from_prompt(prompt):
             if item["versions"]["1"].startswith(prefix):
-                entries.append(
-                    _score_entry(item["id"], _all_dims(5), _all_dims(2), "1")
-                )
+                entries.append(_score_entry(item["id"], _all_dims(5), _all_dims(2), "1"))
             else:
-                entries.append(
-                    _score_entry(item["id"], _all_dims(2), _all_dims(5), "2")
-                )
+                entries.append(_score_entry(item["id"], _all_dims(2), _all_dims(5), "2"))
         return Translation({"text": json.dumps(entries)})
 
     return respond
@@ -149,12 +143,8 @@ class TestJudgeAlignmentAndSampling(LoggedTestCase):
         )
 
         self.assertLoggedEqual("aligned count", 3, len(aligned))
-        self.assertLoggedEqual(
-            "merged cue 1 A", "Merged cue / in A.", aligned[0].text_a
-        )
-        self.assertLoggedEqual(
-            "merged cue 2 A", "Merged cue / in A.", aligned[1].text_a
-        )
+        self.assertLoggedEqual("merged cue 1 A", "Merged cue / in A.", aligned[0].text_a)
+        self.assertLoggedEqual("merged cue 2 A", "Merged cue / in A.", aligned[1].text_a)
         self.assertLoggedEqual("previous line 1 empty", "", aligned[0].previous_line_en)
         self.assertLoggedEqual(
             "previous line 2 set",
@@ -253,9 +243,7 @@ class TestJudgeBlindingScoringAndPrompt(LoggedTestCase):
         self.addCleanup(self._dir.cleanup)
         self.root = Path(self._dir.name)
 
-    def _twenty_differing_blinded(
-        self, seed: int = 7
-    ) -> list[judge_translation.BlindedItem]:
+    def _twenty_differing_blinded(self, seed: int = 7) -> list[judge_translation.BlindedItem]:
         cues = [(i * 2000, i * 2000 + 1800, f"English line {i}") for i in range(1, 21)]
         source_path = _write_srt(self.root / "my_source_ep.srt", cues)
         a_path = _write_srt(
@@ -278,14 +266,10 @@ class TestJudgeBlindingScoringAndPrompt(LoggedTestCase):
         blinded = self._twenty_differing_blinded(seed=7)
         captured: list[TranslationPrompt] = []
         client = _make_mock_client()
-        client.RequestTranslation.side_effect = _prefer_prefix_responder(
-            "Alfa ", captured
-        )
+        client.RequestTranslation.side_effect = _prefer_prefix_responder("Alfa ", captured)
         rubric = judge_translation.build_rubric("Finnish")
 
-        judge_translation.score_items(
-            client, blinded, rubric, batch_size=10, show="Drama S01E01"
-        )
+        judge_translation.score_items(client, blinded, rubric, batch_size=10, show="Drama S01E01")
 
         self.assertLoggedEqual("batches sent", 2, len(captured))
         for prompt in captured:
@@ -381,22 +365,14 @@ class TestJudgeBlindingScoringAndPrompt(LoggedTestCase):
         )
 
         self.assertLoggedEqual("request calls", 3, client.RequestTranslation.call_count)
-        self.assertLoggedEqual(
-            "scored ids", [blinded[2].id, blinded[3].id], list(raw_scores)
-        )
-        self.assertLoggedEqual(
-            "unscored ids", [blinded[0].id, blinded[1].id], unscored_ids
-        )
+        self.assertLoggedEqual("scored ids", [blinded[2].id, blinded[3].id], list(raw_scores))
+        self.assertLoggedEqual("unscored ids", [blinded[0].id, blinded[1].id], unscored_ids)
 
     def test_partial_reply_recovers_missing_item_on_retry(self) -> None:
         blinded = self._twenty_differing_blinded(seed=5)[:2]
         client = _make_mock_client()
-        first = json.dumps(
-            [_score_entry(blinded[0].id, _all_dims(5), _all_dims(4), "1")]
-        )
-        second = json.dumps(
-            [_score_entry(blinded[1].id, _all_dims(3), _all_dims(3), "tie")]
-        )
+        first = json.dumps([_score_entry(blinded[0].id, _all_dims(5), _all_dims(4), "1")])
+        second = json.dumps([_score_entry(blinded[1].id, _all_dims(3), _all_dims(3), "tie")])
         client.RequestTranslation.side_effect = [
             Translation({"text": first}),
             Translation({"text": second}),
@@ -408,9 +384,7 @@ class TestJudgeBlindingScoringAndPrompt(LoggedTestCase):
 
         self.assertLoggedEqual("request calls", 2, client.RequestTranslation.call_count)
         self.assertLoggedEqual("none unscored", [], unscored_ids)
-        self.assertLoggedEqual(
-            "both scored", [blinded[0].id, blinded[1].id], list(raw_scores)
-        )
+        self.assertLoggedEqual("both scored", [blinded[0].id, blinded[1].id], list(raw_scores))
 
     def test_build_judge_prompt_matches_client_flags(self) -> None:
         gemini_client = _make_mock_client(
@@ -418,9 +392,7 @@ class TestJudgeBlindingScoringAndPrompt(LoggedTestCase):
             supports_system_prompt=True,
             supports_system_messages=False,
         )
-        gemini_prompt = judge_translation.build_judge_prompt(
-            gemini_client, "RUBRIC", "ITEMS"
-        )
+        gemini_prompt = judge_translation.build_judge_prompt(gemini_client, "RUBRIC", "ITEMS")
         self.assertLoggedEqual("gemini system", "RUBRIC", gemini_prompt.system_prompt)
         self.assertLoggedIsInstance("gemini content str", gemini_prompt.content, str)
         self.assertLoggedEqual("gemini content", "ITEMS", gemini_prompt.content)
@@ -430,9 +402,7 @@ class TestJudgeBlindingScoringAndPrompt(LoggedTestCase):
             supports_system_prompt=True,
             supports_system_messages=False,
         )
-        claude_prompt = judge_translation.build_judge_prompt(
-            claude_client, "RUBRIC", "ITEMS"
-        )
+        claude_prompt = judge_translation.build_judge_prompt(claude_client, "RUBRIC", "ITEMS")
         self.assertLoggedEqual("claude system", "RUBRIC", claude_prompt.system_prompt)
         self.assertLoggedEqual(
             "claude content list",
@@ -446,9 +416,7 @@ class TestJudgeBlindingScoringAndPrompt(LoggedTestCase):
             supports_system_messages=True,
             system_role="system",
         )
-        chat_prompt = judge_translation.build_judge_prompt(
-            chat_client, "RUBRIC", "ITEMS"
-        )
+        chat_prompt = judge_translation.build_judge_prompt(chat_client, "RUBRIC", "ITEMS")
         self.assertLoggedIsNone("chat system_prompt", chat_prompt.system_prompt)
         self.assertLoggedEqual(
             "chat content messages",
@@ -540,9 +508,7 @@ class TestJudgeCLI(LoggedTestCase):
         provider.selected_model = "gemini-test"
         provider.GetTranslationClient.return_value = client
 
-        with patch.object(
-            judge_translation, "init_translation_provider", return_value=provider
-        ):
+        with patch.object(judge_translation, "init_translation_provider", return_value=provider):
             code, stdout, stderr = self._run_main(
                 [
                     str(source_path),
@@ -630,9 +596,7 @@ class TestJudgeReviewFixes(LoggedTestCase):
 
         client = _make_mock_client()
         client.RequestTranslation.side_effect = respond
-        raw, unscored = judge_translation.score_items(
-            client, blinded, "RUBRIC", batch_size=2
-        )
+        raw, unscored = judge_translation.score_items(client, blinded, "RUBRIC", batch_size=2)
         self.assertLoggedEqual("scored items", 2, len(raw))
         self.assertLoggedEqual("unscored items", 2, len(unscored))
 
@@ -649,9 +613,7 @@ class TestJudgeReviewFixes(LoggedTestCase):
 
         client = _make_mock_client()
         client.RequestTranslation.side_effect = respond
-        raw, unscored = judge_translation.score_items(
-            client, blinded, "RUBRIC", batch_size=2
-        )
+        raw, unscored = judge_translation.score_items(client, blinded, "RUBRIC", batch_size=2)
         self.assertLoggedEqual("scored items", 2, len(raw))
         self.assertLoggedEqual("unscored items", 2, len(unscored))
 

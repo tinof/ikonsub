@@ -83,9 +83,7 @@ def GetOutputPath(
     # Determine extension
     if not format_extension:
         if current_extension == ".subtrans":
-            raise ValueError(
-                "Extension must be provided to deduce output path from project file"
-            )
+            raise ValueError("Extension must be provided to deduce output path from project file")
         format_extension = current_extension
 
     if not format_extension.startswith("."):
@@ -121,9 +119,7 @@ def FormatErrorMessages(errors: list[SubtitleError | str]) -> str:
     """
     return ", ".join(
         [
-            error.message or str(error)
-            if isinstance(error, SubtitleError)
-            else str(error)
+            error.message or str(error) if isinstance(error, SubtitleError) else str(error)
             for error in errors
         ]
     )

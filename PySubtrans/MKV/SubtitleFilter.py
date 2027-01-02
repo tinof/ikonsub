@@ -185,9 +185,7 @@ def remove_caps_sound_lines(sub_file: Path) -> int:
     otherwise mixed case, so an all-caps source keeps its text. Returns the lines removed.
     """
     content = sub_file.read_text(encoding="utf-8")
-    blocks = [
-        block for block in CUE_SEPARATOR_PATTERN.split(content.strip()) if block.strip()
-    ]
+    blocks = [block for block in CUE_SEPARATOR_PATTERN.split(content.strip()) if block.strip()]
 
     cues: list[tuple[list[str], list[str]]] = []
     for block in blocks:
@@ -227,9 +225,7 @@ def remove_markup_only_cues(sub_file: Path) -> int:
     empty subtitle on screen. Returns the number of cues removed.
     """
     content = sub_file.read_text(encoding="utf-8")
-    blocks = [
-        block for block in CUE_SEPARATOR_PATTERN.split(content.strip()) if block.strip()
-    ]
+    blocks = [block for block in CUE_SEPARATOR_PATTERN.split(content.strip()) if block.strip()]
 
     kept: list[list[str]] = []
     removed = 0

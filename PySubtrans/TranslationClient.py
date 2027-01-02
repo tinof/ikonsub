@@ -108,17 +108,11 @@ class TranslationClient:
         prompt.supports_system_messages = (
             self.supports_conversation and self.supports_system_messages
         )
-        prompt.supports_system_messages_for_retry = (
-            self.supports_system_messages_for_retry
-        )
+        prompt.supports_system_messages_for_retry = self.supports_system_messages_for_retry
         prompt.system_role = self.system_role
         prompt.prompt_template = self.prompt_template
-        prompt.include_line_timings = self.settings.get_bool(
-            "include_line_timings", False
-        )
-        prompt.max_single_line_length = (
-            self.settings.get_int("max_single_line_length") or 42
-        )
+        prompt.include_line_timings = self.settings.get_bool("include_line_timings", False)
+        prompt.max_single_line_length = self.settings.get_int("max_single_line_length") or 42
         prompt.target_cps = self.settings.get_float("target_cps") or 15.0
         prompt.GenerateMessages(instructions, lines, context)
         return prompt
@@ -225,7 +219,5 @@ class TranslationClient:
 
         sleep_time = start_time - now
         if sleep_time > 0.0:
-            logging.debug(
-                f"Sleeping for {sleep_time:.2f} seconds to respect rate limit"
-            )
+            logging.debug(f"Sleeping for {sleep_time:.2f} seconds to respect rate limit")
             self._abort_event.wait(sleep_time)

@@ -71,11 +71,7 @@ def summarize_results(
     }
 
     meaning_diffs = sorted(
-        (
-            item
-            for item in unblinded
-            if item.scores_a["meaning"] != item.scores_b["meaning"]
-        ),
+        (item for item in unblinded if item.scores_a["meaning"] != item.scores_b["meaning"]),
         key=lambda item: (
             -abs(item.scores_a["meaning"] - item.scores_b["meaning"]),
             item.start_ms,

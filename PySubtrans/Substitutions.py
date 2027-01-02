@@ -44,9 +44,7 @@ class Substitutions:
 
     @substitutions.setter
     def substitutions(self, substitutions: dict | list | str):
-        self._substitutions = (
-            Substitutions.Parse(substitutions) if substitutions else {}
-        )
+        self._substitutions = Substitutions.Parse(substitutions) if substitutions else {}
         self._patterns = None
 
     @property
@@ -68,9 +66,7 @@ class Substitutions:
 
         return result
 
-    def PerformSubstitutionsOnAll(
-        self, input: list[str]
-    ) -> tuple[list[str], dict[str, str]]:
+    def PerformSubstitutionsOnAll(self, input: list[str]) -> tuple[list[str], dict[str, str]]:
         """
         Try to substitute all (before,after) pairs in a list of strings.
 

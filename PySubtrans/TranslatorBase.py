@@ -101,9 +101,9 @@ class TranslatorBase(ABC):
             if sanitised:
                 if len(sanitised) < len(candidate):
                     self._emit_info(
-                        _(
-                            "Summary was truncated from {original} to {truncated} characters"
-                        ).format(original=len(candidate), truncated=len(sanitised))
+                        _("Summary was truncated from {original} to {truncated} characters").format(
+                            original=len(candidate), truncated=len(sanitised)
+                        )
                     )
                 return sanitised
 

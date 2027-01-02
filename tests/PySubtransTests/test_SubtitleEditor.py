@@ -37,9 +37,7 @@ class SubtitleEditorTests(SubtitleTestCase):
         self.test_srt_file = os.path.join(self.temp_dir, "test.srt")
 
         self.line_structure = [[4, 3], [3, 3], [4]]
-        self.test_lines = (
-            BuildSubtitlesFromLineCounts(self.line_structure).originals or []
-        )
+        self.test_lines = BuildSubtitlesFromLineCounts(self.line_structure).originals or []
 
         # Write test SRT content
         with open(self.test_srt_file, "w", encoding="utf-8") as f:
@@ -47,9 +45,7 @@ class SubtitleEditorTests(SubtitleTestCase):
             f.write(original_content)
 
         # Create subtitles object with test data
-        self.subtitles = Subtitles(
-            settings=SettingsType({"target_language": "English"})
-        )
+        self.subtitles = Subtitles(settings=SettingsType({"target_language": "English"}))
         self.subtitles.originals = self.test_lines.copy()
 
     def tearDown(self):
@@ -82,9 +78,7 @@ class SubtitleEditorTests(SubtitleTestCase):
         """Test that exit callback is invoked with success flag when no exception occurs"""
 
         callback_results: list[bool] = []
-        editor = SubtitleEditor(
-            self.subtitles, lambda success: callback_results.append(success)
-        )
+        editor = SubtitleEditor(self.subtitles, lambda success: callback_results.append(success))
 
         with editor:
             pass
@@ -98,9 +92,7 @@ class SubtitleEditorTests(SubtitleTestCase):
         callback_results: list[bool] = []
 
         with self.assertRaises(ValueError):
-            with SubtitleEditor(
-                self.subtitles, lambda success: callback_results.append(success)
-            ):
+            with SubtitleEditor(self.subtitles, lambda success: callback_results.append(success)):
                 raise ValueError("Test exception for callback")
 
         self.assertLoggedEqual("callback invoked on failure", 1, len(callback_results))
@@ -119,9 +111,7 @@ class SubtitleEditorTests(SubtitleTestCase):
             with editor:
                 pass
 
-        self.assertLoggedFalse(
-            "lock released after callback failure", editor._lock_acquired
-        )
+        self.assertLoggedFalse("lock released after callback failure", editor._lock_acquired)
 
     def test_autobatch_functionality(self):
         """Test AutoBatch divides subtitles into scenes and batches"""
@@ -150,9 +140,7 @@ class SubtitleEditorTests(SubtitleTestCase):
 
             if first_scene:
                 first_scene_batch_count = len(first_scene.batches)
-                self.assertLoggedGreater(
-                    "first scene has batches", first_scene_batch_count, 0
-                )
+                self.assertLoggedGreater("first scene has batches", first_scene_batch_count, 0)
 
     def test_add_scene(self):
         """Test AddScene adds a new scene to the subtitles"""
@@ -167,9 +155,7 @@ class SubtitleEditorTests(SubtitleTestCase):
             editor.AddScene(new_scene)
 
             new_count = len(self.subtitles.scenes)
-            self.assertLoggedEqual(
-                "scene count increased", initial_count + 1, new_count
-            )
+            self.assertLoggedEqual("scene count increased", initial_count + 1, new_count)
 
             # Verify the scene was added
             added_scene = self.subtitles.scenes[-1]
@@ -202,15 +188,11 @@ class SubtitleEditorTests(SubtitleTestCase):
                     batch.AddTranslatedLine(translated_line)
 
                     # Verify translation was added
-                    self.assertLoggedTrue(
-                        "batch has translations", batch.any_translated
-                    )
+                    self.assertLoggedTrue("batch has translations", batch.any_translated)
 
                     # Verify we can retrieve the translation
                     retrieved_translation = batch.GetTranslatedLine(line_number)
-                    self.assertLoggedIsNotNone(
-                        "translation retrieved", retrieved_translation
-                    )
+                    self.assertLoggedIsNotNone("translation retrieved", retrieved_translation)
 
                     if retrieved_translation:
                         self.assertLoggedEqual(
@@ -292,9 +274,7 @@ class SubtitleEditorTests(SubtitleTestCase):
                 # Verify numbering is messed up
                 first_scene_number = self.subtitles.scenes[0].number
                 second_scene_number = self.subtitles.scenes[1].number
-                self.assertLoggedEqual(
-                    "first scene number before renumber", 5, first_scene_number
-                )
+                self.assertLoggedEqual("first scene number before renumber", 5, first_scene_number)
                 self.assertLoggedEqual(
                     "second scene number before renumber", 10, second_scene_number
                 )
@@ -326,9 +306,7 @@ class SubtitleEditorTests(SubtitleTestCase):
 
             # Should now have translations
             any_translated_after = self.subtitles.any_translated
-            self.assertLoggedTrue(
-                "has translations after duplication", any_translated_after
-            )
+            self.assertLoggedTrue("has translations after duplication", any_translated_after)
 
             # Verify translations match originals
             for scene in self.subtitles.scenes:
@@ -340,9 +318,7 @@ class SubtitleEditorTests(SubtitleTestCase):
                             len(batch.translated),
                         )
 
-                        for orig, trans in zip(
-                            batch.originals, batch.translated, strict=True
-                        ):
+                        for orig, trans in zip(batch.originals, batch.translated, strict=True):
                             self.assertLoggedEqual(
                                 f"line {orig.number} number matches",
                                 orig.number,
@@ -507,9 +483,7 @@ class SubtitleEditorTests(SubtitleTestCase):
             editor.AutoBatch(batcher)
 
             initial_scene_count = self.subtitles.scenecount
-            self.assertLoggedGreaterEqual(
-                "initial scene count >= 3", initial_scene_count, 3
-            )
+            self.assertLoggedGreaterEqual("initial scene count >= 3", initial_scene_count, 3)
 
             # Merge first two scenes
             merged_scene = editor.MergeScenes([1, 2])
@@ -602,9 +576,7 @@ class SubtitleEditorTests(SubtitleTestCase):
 
             if scene_to_split:
                 initial_batch_count = len(scene_to_split.batches)
-                self.assertLoggedGreaterEqual(
-                    "scene has multiple batches", initial_batch_count, 2
-                )
+                self.assertLoggedGreaterEqual("scene has multiple batches", initial_batch_count, 2)
 
                 # Split at batch 2
                 editor.SplitScene(scene_to_split.number, 2)
@@ -617,9 +589,7 @@ class SubtitleEditorTests(SubtitleTestCase):
 
                 # All scenes should be numbered sequentially
                 for i, scene in enumerate(self.subtitles.scenes, 1):
-                    self.assertLoggedEqual(
-                        f"scene {i} numbered correctly", i, scene.number
-                    )
+                    self.assertLoggedEqual(f"scene {i} numbered correctly", i, scene.number)
 
     def test_merge_lines_in_batch(self):
         """Test MergeLinesInBatch combines lines within a batch"""
@@ -645,9 +615,7 @@ class SubtitleEditorTests(SubtitleTestCase):
 
             if target_batch:
                 initial_line_count = len(target_batch.originals)
-                self.assertLoggedGreaterEqual(
-                    "batch has multiple lines", initial_line_count, 2
-                )
+                self.assertLoggedGreaterEqual("batch has multiple lines", initial_line_count, 2)
 
                 # Get first two line numbers
                 line_numbers = [
@@ -656,18 +624,14 @@ class SubtitleEditorTests(SubtitleTestCase):
                 ]
 
                 # Merge the lines
-                merged_original, _ = editor.MergeLinesInBatch(
-                    scene_num, batch_num, line_numbers
-                )
+                merged_original, _ = editor.MergeLinesInBatch(scene_num, batch_num, line_numbers)
 
                 # Should return merged lines
                 self.assertLoggedIsNotNone("merged original returned", merged_original)
 
                 # Batch should have fewer lines now
                 final_line_count = len(target_batch.originals)
-                self.assertLoggedLess(
-                    "line count decreased", final_line_count, initial_line_count
-                )
+                self.assertLoggedLess("line count decreased", final_line_count, initial_line_count)
 
     def test_context_manager_with_real_subtitles(self):
         """Test SubtitleEditor context manager with real subtitle data"""
@@ -743,9 +707,7 @@ class SubtitleEditorTests(SubtitleTestCase):
             new_translation = "New translation text"
 
             # Update with translation
-            result = editor.UpdateLine(
-                test_line_number, {"translation": new_translation}
-            )
+            result = editor.UpdateLine(test_line_number, {"translation": new_translation})
 
             self.assertLoggedTrue("update line returned True", result)
 
@@ -792,9 +754,7 @@ class SubtitleEditorTests(SubtitleTestCase):
 
             # Update existing translation
             new_translation = "Updated translation text"
-            result = editor.UpdateLine(
-                test_line_number, {"translation": new_translation}
-            )
+            result = editor.UpdateLine(test_line_number, {"translation": new_translation})
 
             self.assertLoggedTrue("update existing translation returned True", result)
 
@@ -819,12 +779,8 @@ class SubtitleEditorTests(SubtitleTestCase):
             result = editor.UpdateLine(2, {"translation": None})
 
             self.assertLoggedTrue("update line returned True", result)
-            self.assertLoggedIsNone(
-                "translated line removed", batch.GetTranslatedLine(2)
-            )
-            self.assertLoggedIsNotNone(
-                "other translated line kept", batch.GetTranslatedLine(1)
-            )
+            self.assertLoggedIsNone("translated line removed", batch.GetTranslatedLine(2))
+            self.assertLoggedIsNotNone("other translated line kept", batch.GetTranslatedLine(1))
             self.assertLoggedIsNotNone("original line kept", batch.GetOriginalLine(2))
 
             repeated = editor.UpdateLine(2, {"translation": None})
@@ -845,14 +801,10 @@ class SubtitleEditorTests(SubtitleTestCase):
             )
 
             editor.UpdateLine(2, {"text": "New text"})
-            self.assertLoggedIsNotNone(
-                "translated line kept", batch.GetTranslatedLine(2)
-            )
+            self.assertLoggedIsNotNone("translated line kept", batch.GetTranslatedLine(2))
 
             editor.UpdateLine(2, {"translation": None})
-            self.assertLoggedIsNone(
-                "unlinked translated line removed", batch.GetTranslatedLine(2)
-            )
+            self.assertLoggedIsNone("unlinked translated line removed", batch.GetTranslatedLine(2))
 
     def test_update_line_timing(self):
         """Test UpdateLine updates start and end times"""
@@ -875,9 +827,7 @@ class SubtitleEditorTests(SubtitleTestCase):
             new_end = timedelta(seconds=15)
 
             # Update timing
-            result = editor.UpdateLine(
-                test_line_number, {"start": new_start, "end": new_end}
-            )
+            result = editor.UpdateLine(test_line_number, {"start": new_start, "end": new_end})
 
             self.assertLoggedTrue("update timing returned True", result)
 
@@ -929,9 +879,7 @@ class SubtitleEditorTests(SubtitleTestCase):
             self.assertLoggedEqual(
                 "translated start synced", new_start, updated_translated_line.start
             )
-            self.assertLoggedEqual(
-                "translated end synced", new_end, updated_translated_line.end
-            )
+            self.assertLoggedEqual("translated end synced", new_end, updated_translated_line.end)
             self.assertEqual(updated_translated_line.start, new_start)
             self.assertEqual(updated_translated_line.end, new_end)
 
@@ -962,9 +910,7 @@ class SubtitleEditorTests(SubtitleTestCase):
             # Verify metadata was updated
             updated_line = batch.GetOriginalLine(test_line_number)
             assert updated_line is not None
-            self.assertLoggedEqual(
-                "metadata updated", new_metadata, updated_line.metadata
-            )
+            self.assertLoggedEqual("metadata updated", new_metadata, updated_line.metadata)
             self.assertEqual(updated_line.metadata, new_metadata)
 
     def test_update_line_multiple_fields(self):
@@ -1004,14 +950,10 @@ class SubtitleEditorTests(SubtitleTestCase):
             updated_line = batch.GetOriginalLine(test_line_number)
             assert updated_line is not None
             self.assertLoggedEqual("text updated", new_text, updated_line.text)
-            self.assertLoggedEqual(
-                "translation updated", new_translation, updated_line.translation
-            )
+            self.assertLoggedEqual("translation updated", new_translation, updated_line.translation)
             self.assertLoggedEqual("start updated", new_start, updated_line.start)
             self.assertLoggedEqual("end updated", new_end, updated_line.end)
-            self.assertLoggedEqual(
-                "metadata updated", new_metadata, updated_line.metadata
-            )
+            self.assertLoggedEqual("metadata updated", new_metadata, updated_line.metadata)
 
             self.assertEqual(updated_line.text, new_text)
             self.assertEqual(updated_line.translation, new_translation)

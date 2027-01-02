@@ -25,9 +25,7 @@ def _api_error(code: int) -> genai_errors.APIError:
     return genai_errors.APIError(code, {"error": {"message": f"error {code}"}})
 
 
-def _chunk(
-    text: str, finish_reason: FinishReason | None = None
-) -> GenerateContentResponse:
+def _chunk(text: str, finish_reason: FinishReason | None = None) -> GenerateContentResponse:
     content = Content(role="model", parts=[Part.from_text(text=text)])
     return GenerateContentResponse(
         candidates=[Candidate(content=content, finish_reason=finish_reason)]
@@ -82,9 +80,7 @@ class GeminiClientRetryTests(LoggedTestCase):
             return result
 
         with (
-            patch.object(
-                GeminiClient, "_get_gemini_response", side_effect=fake_response
-            ),
+            patch.object(GeminiClient, "_get_gemini_response", side_effect=fake_response),
             patch("PySubtrans.Providers.Clients.GeminiClient.time.sleep") as mock_sleep,
         ):
             result = client._send_messages(self._make_request())
@@ -127,9 +123,7 @@ class GeminiClientRetryTests(LoggedTestCase):
         """_get_client creates the underlying genai client once and caches it."""
         client = self._make_client(api_key="test-key")
 
-        with patch.object(
-            GeminiClient, "_create_client", return_value=object()
-        ) as mock_create:
+        with patch.object(GeminiClient, "_create_client", return_value=object()) as mock_create:
             first = client._get_client()
             second = client._get_client()
 
@@ -153,9 +147,7 @@ class GeminiClientRetryTests(LoggedTestCase):
             return {"text": "translated"}
 
         with (
-            patch.object(
-                GeminiClient, "_get_gemini_response", side_effect=fake_response
-            ),
+            patch.object(GeminiClient, "_get_gemini_response", side_effect=fake_response),
             patch("PySubtrans.Providers.Clients.GeminiClient.time.sleep"),
         ):
             result = client._send_messages(self._make_request())
@@ -175,9 +167,7 @@ class GeminiClientRetryTests(LoggedTestCase):
 
     def test_fallback_defaults_to_configured_model_and_location(self) -> None:
         """A fallback names only what changes; duplicates of earlier targets are dropped."""
-        client = self._make_client(
-            vertex_location="global", fallbacks="@us,gemini-4-argon,@global"
-        )
+        client = self._make_client(vertex_location="global", fallbacks="@us,gemini-4-argon,@global")
 
         self.assertLoggedSequenceEqual(
             "targets",
@@ -211,9 +201,7 @@ class GeminiClientRetryTests(LoggedTestCase):
 
         genai_client = client._create_client()
 
-        self.assertLoggedEqual(
-            "timeout_ms", 120000, genai_client._api_client._http_options.timeout
-        )
+        self.assertLoggedEqual("timeout_ms", 120000, genai_client._api_client._http_options.timeout)
 
     def test_no_target_is_sent_a_temperature(self) -> None:
         """Neither the setting nor a retry's temperature reaches Gemini, on any target."""
@@ -333,12 +321,8 @@ class GeminiParallelStreamTests(LoggedTestCase):
         translation = self._request(sdk)
 
         assert translation is not None
-        self.assertLoggedEqual(
-            "stream calls", 1, sdk.models.generate_content_stream.call_count
-        )
-        self.assertLoggedEqual(
-            "blocking calls", 0, sdk.models.generate_content.call_count
-        )
+        self.assertLoggedEqual("stream calls", 1, sdk.models.generate_content_stream.call_count)
+        self.assertLoggedEqual("blocking calls", 0, sdk.models.generate_content.call_count)
         self.assertLoggedEqual("text", "#1\nHei maailma", translation.text)
 
     def test_parallel_stream_without_finish_reason_is_retried(self) -> None:
@@ -351,23 +335,15 @@ class GeminiParallelStreamTests(LoggedTestCase):
         translation = self._request(sdk)
 
         assert translation is not None
-        self.assertLoggedEqual(
-            "stream calls", 2, sdk.models.generate_content_stream.call_count
-        )
+        self.assertLoggedEqual("stream calls", 2, sdk.models.generate_content_stream.call_count)
         self.assertLoggedEqual("text", "#1\nHei maailma", translation.text)
 
     def test_streaming_off_sends_one_blocking_request(self) -> None:
         """With stream_responses off, a parallel batch uses generate_content."""
         sdk = MagicMock()
-        sdk.models.generate_content.return_value = _chunk(
-            "#1\nHei maailma", FinishReason.STOP
-        )
+        sdk.models.generate_content.return_value = _chunk("#1\nHei maailma", FinishReason.STOP)
         translation = self._request(sdk, stream_responses=False)
 
         assert translation is not None
-        self.assertLoggedEqual(
-            "blocking calls", 1, sdk.models.generate_content.call_count
-        )
-        self.assertLoggedEqual(
-            "stream calls", 0, sdk.models.generate_content_stream.call_count
-        )
+        self.assertLoggedEqual("blocking calls", 1, sdk.models.generate_content.call_count)
+        self.assertLoggedEqual("stream calls", 0, sdk.models.generate_content_stream.call_count)

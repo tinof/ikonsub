@@ -134,9 +134,7 @@ class ClaudeUsageLedgerTests(LoggedTestCase):
         usage = _usage(900, 400, iterations=[_hop("message", None, 1000, 20), rescue])
         usage.speed = "fast"
         ledger.record("claude-opus-5-5", "claude-opus-5", usage)
-        sticky = _usage(
-            10, 5, iterations=[_hop("fallback_message", "claude-opus-5", 10, 5)]
-        )
+        sticky = _usage(10, 5, iterations=[_hop("fallback_message", "claude-opus-5", 10, 5)])
         sticky.speed = "fast"
         ledger.record("claude-opus-5-5", "claude-opus-5", sticky)
         rows = {(r["model"], r.get("speed")): r for r in ledger.snapshot()}
@@ -162,15 +160,9 @@ class ClaudeUsageLedgerTests(LoggedTestCase):
         self.assertLoggedEqual(
             "declined hop input", 1000, rows["claude-sonnet-5-5"]["input_tokens"]
         )
-        self.assertLoggedEqual(
-            "declined hop requests", 0, rows["claude-sonnet-5-5"]["requests"]
-        )
-        self.assertLoggedEqual(
-            "served output", 400, rows["claude-opus-4-8"]["output_tokens"]
-        )
-        self.assertLoggedEqual(
-            "served requests", 1, rows["claude-opus-4-8"]["requests"]
-        )
+        self.assertLoggedEqual("declined hop requests", 0, rows["claude-sonnet-5-5"]["requests"])
+        self.assertLoggedEqual("served output", 400, rows["claude-opus-4-8"]["output_tokens"])
+        self.assertLoggedEqual("served requests", 1, rows["claude-opus-4-8"]["requests"])
 
     def test_unbilled_pre_output_refusal_has_no_tokens(self) -> None:
         """A refusal before any output is free unless its category is billed."""
@@ -232,12 +224,8 @@ class ClaudeUsageLedgerTests(LoggedTestCase):
             declined_categories=["cyber"],
         )
         rows = {row["model"]: row for row in ledger.snapshot()}
-        self.assertLoggedEqual(
-            "declined hop input", 0, rows["claude-sonnet-5-5"]["input_tokens"]
-        )
-        self.assertLoggedEqual(
-            "served input", 900, rows["claude-opus-4-8"]["input_tokens"]
-        )
+        self.assertLoggedEqual("declined hop input", 0, rows["claude-sonnet-5-5"]["input_tokens"])
+        self.assertLoggedEqual("served input", 900, rows["claude-opus-4-8"]["input_tokens"])
 
     def test_single_hop_without_model_is_the_serving_model(self) -> None:
         """A sticky fallback turn reports one hop; it belongs to the serving model."""

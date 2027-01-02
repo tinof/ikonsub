@@ -194,8 +194,7 @@ def redact_sensitive_values(settings: SettingsType) -> SettingsType:
         if isinstance(value, SettingsType):
             redacted[key] = redact_sensitive_values(value)
         elif any(
-            s in key.lower()
-            for s in ("key", "token", "password", "secret", "auth", "credential")
+            s in key.lower() for s in ("key", "token", "password", "secret", "auth", "credential")
         ):
             redacted[key] = "***"
         else:

@@ -71,9 +71,7 @@ class TestSubtitleFormatRegistry(LoggedTestCase):
 
     def test_CreateHandlerWithFilename(self):
         handler = SubtitleFormatRegistry.create_handler(filename="test.srt")
-        self.assertLoggedIsInstance(
-            "test.srt handler instance", handler, SrtFileHandler
-        )
+        self.assertLoggedIsInstance("test.srt handler instance", handler, SrtFileHandler)
 
     @skip_if_debugger_attached
     def test_CreateHandlerWithNoExtensionOrFilename(self):
@@ -126,9 +124,7 @@ class TestSubtitleFormatRegistry(LoggedTestCase):
 
         try:
             data = SubtitleFormatRegistry.detect_format_and_load_file(temp_path)
-            self.assertLoggedIn(
-                "metadata has detected_format", "detected_format", data.metadata
-            )
+            self.assertLoggedIn("metadata has detected_format", "detected_format", data.metadata)
             self.assertIsInstance(data, SubtitleData)
         finally:
             os.unlink(temp_path)
@@ -360,9 +356,7 @@ Dialogue: Marked=0,0:00:03.00,0:00:04.00,Default,,0,0,0,,Another line
 
     @skip_if_debugger_attached
     def test_FormatDetectionWithMalformedFile(self):
-        malformed_content = (
-            "This is not a valid subtitle file\nJust random text\nWith no format\n"
-        )
+        malformed_content = "This is not a valid subtitle file\nJust random text\nWith no format\n"
 
         with tempfile.NamedTemporaryFile(
             mode="w", suffix=".txt", delete=False, encoding="utf-8"
@@ -373,9 +367,7 @@ Dialogue: Marked=0,0:00:03.00,0:00:04.00,Default,,0,0,0,,Another line
         try:
             with self.assertRaises(SubtitleParseError) as e:
                 SubtitleFormatRegistry.detect_format_and_load_file(temp_path)
-            log_input_expected_error(
-                "malformed file content", SubtitleParseError, e.exception
-            )
+            log_input_expected_error("malformed file content", SubtitleParseError, e.exception)
             # Verify the error message is user-friendly
             error_msg = str(e.exception)
             self.assertLoggedTrue(
@@ -397,9 +389,7 @@ Dialogue: Marked=0,0:00:03.00,0:00:04.00,Default,,0,0,0,,Another line
         try:
             with self.assertRaises(SubtitleParseError) as e:
                 SubtitleFormatRegistry.detect_format_and_load_file(temp_path)
-            log_input_expected_error(
-                "empty file content", SubtitleParseError, e.exception
-            )
+            log_input_expected_error("empty file content", SubtitleParseError, e.exception)
         finally:
             os.unlink(temp_path)
 
@@ -413,9 +403,7 @@ Dialogue: Marked=0,0:00:03.00,0:00:04.00,Default,,0,0,0,,Another line
         try:
             with self.assertRaises(SubtitleParseError) as e:
                 SubtitleFormatRegistry.detect_format_and_load_file(temp_path)
-            log_input_expected_error(
-                "binary file content", SubtitleParseError, e.exception
-            )
+            log_input_expected_error("binary file content", SubtitleParseError, e.exception)
         finally:
             os.unlink(temp_path)
 
@@ -460,9 +448,7 @@ Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Test subtitle
         filename = "nonexistent_file.txt"
         with self.assertRaises(SubtitleParseError) as e:
             SubtitleFormatRegistry.detect_format_and_load_file(filename)
-        log_input_expected_error(
-            f"filename={filename}", SubtitleParseError, e.exception
-        )
+        log_input_expected_error(f"filename={filename}", SubtitleParseError, e.exception)
 
     @skip_if_debugger_attached
     def test_FormatDetectionWithNonUtf8SrtFile(self):
@@ -513,16 +499,12 @@ Dialogue: 0,0:00:03.00,0:00:04.00,Default,,0,0,0,,Hôtel très cher
         try:
             data = SubtitleFormatRegistry.detect_format_and_load_file(temp_path)
             detected_format = data.metadata.get("detected_format")
-            self.assertLoggedEqual(
-                "detected .ass format (non-utf)", ".ass", detected_format
-            )
+            self.assertLoggedEqual("detected .ass format (non-utf)", ".ass", detected_format)
             lines_count = len(data.lines)
             self.assertLoggedGreater("ass lines count (non-utf)", lines_count, 0)
             # Verify content was loaded correctly
             first_line_text = data.lines[0].text if data.lines else ""
-            self.assertLoggedEqual(
-                "first line text (ass)", "Café à Paris", first_line_text
-            )
+            self.assertLoggedEqual("first line text (ass)", "Café à Paris", first_line_text)
         finally:
             os.unlink(temp_path)
 

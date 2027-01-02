@@ -188,9 +188,7 @@ class TestCheckPureMove(LoggedTestCase):
         self.assertLoggedIn("files summary", "2 files", result.stdout)
         self.assertLoggedIn("base count", "5 base statements", result.stdout)
         self.assertLoggedIn("head count", "6 HEAD statements", result.stdout)
-        self.assertLoggedIn(
-            "extra logger copy", "1 extra assignment copy allowed", result.stdout
-        )
+        self.assertLoggedIn("extra logger copy", "1 extra assignment copy allowed", result.stdout)
 
     def test_edited_moved_function_fails(self) -> None:
         edited_moved = SPLIT_MOVED.replace("total = 0", "total = 1")
@@ -227,9 +225,7 @@ class TestCheckPureMove(LoggedTestCase):
         result = self._run_checker("--step", "E5.2", "--base", "main")
         self.assertLoggedEqual("exit code", 0, result.returncode)
         first_line = result.stdout.splitlines()[0]
-        self.assertLoggedEqual(
-            "header line", "check_pure_move: step E5.2, base main", first_line
-        )
+        self.assertLoggedEqual("header line", "check_pure_move: step E5.2, base main", first_line)
 
     def test_stdin_invocation_matches_path(self) -> None:
         self._commit_pure_move()

@@ -73,9 +73,7 @@ MANUAL_THINKING_MODEL_PATTERN = regex.compile(
 )
 
 # Opus 4.5 is the one budget-thinking model that also accepts effort (low to high)
-EFFORT_BUDGET_MODEL_PATTERN = regex.compile(
-    r"^claude-opus-4-5(?:-\d{8})?$", regex.IGNORECASE
-)
+EFFORT_BUDGET_MODEL_PATTERN = regex.compile(r"^claude-opus-4-5(?:-\d{8})?$", regex.IGNORECASE)
 
 # Models with a reduced set of effort levels: a higher request is lowered to the
 # highest level the model accepts (xhigh arrived with Opus 4.7)
@@ -151,9 +149,7 @@ class AnthropicClient(TranslationClient):
             if pattern.match(self.model or "") and value not in levels:
                 requested = EFFORT_LEVELS.index(value)
                 return next(
-                    level
-                    for level in reversed(levels)
-                    if EFFORT_LEVELS.index(level) <= requested
+                    level for level in reversed(levels) if EFFORT_LEVELS.index(level) <= requested
                 )
 
         return value
@@ -168,9 +164,7 @@ class AnthropicClient(TranslationClient):
         Fast mode, sent only when asked for and only to a model that has it. Any other
         model rejects the parameter, so it is dropped (with a warning at startup).
         """
-        if self.configured_speed == "fast" and CLAUDE_FAST_MODEL_PATTERN.match(
-            self.model or ""
-        ):
+        if self.configured_speed == "fast" and CLAUDE_FAST_MODEL_PATTERN.match(self.model or ""):
             return "fast"
         return omit
 
@@ -208,9 +202,9 @@ class AnthropicClient(TranslationClient):
             return omit
 
         model = self.model or ""
-        if MANUAL_THINKING_MODEL_PATTERN.match(
+        if MANUAL_THINKING_MODEL_PATTERN.match(model) and not EFFORT_BUDGET_MODEL_PATTERN.match(
             model
-        ) and not EFFORT_BUDGET_MODEL_PATTERN.match(model):
+        ):
             return omit
 
         return {"effort": effort}  # type: ignore[typeddict-item]
@@ -230,17 +224,15 @@ class AnthropicClient(TranslationClient):
             )
         elif effort is not None and effort != configured:
             self._emit_warning(
-                _(
-                    "{model} does not support effort {configured}, using {effort}"
-                ).format(model=model, configured=configured, effort=effort)
+                _("{model} does not support effort {configured}, using {effort}").format(
+                    model=model, configured=configured, effort=effort
+                )
             )
 
         speed = self.configured_speed
         if speed not in SPEED_VALUES:
             self._emit_warning(
-                _("Unknown speed '{speed}' ignored, expected standard or fast").format(
-                    speed=speed
-                )
+                _("Unknown speed '{speed}' ignored, expected standard or fast").format(speed=speed)
             )
         elif speed == "fast" and self.speed is omit:
             self._emit_warning(
@@ -322,9 +314,7 @@ class AnthropicClient(TranslationClient):
                 if piece.type == "fallback"
             ],
             refused=refused,
-            refusal_category=getattr(stop_details, "category", None)
-            if refused
-            else None,
+            refusal_category=getattr(stop_details, "category", None) if refused else None,
         )
 
         if api_response.stop_reason == "refusal":
@@ -424,14 +414,10 @@ class AnthropicClient(TranslationClient):
                     return None
 
                 if not self._is_retryable(e):
-                    raise TranslationImpossibleError(
-                        self._get_error_message(e), error=e
-                    ) from e
+                    raise TranslationImpossibleError(self._get_error_message(e), error=e) from e
 
                 last_error = e
-                message = _("Anthropic API error: {error}").format(
-                    error=self._get_error_message(e)
-                )
+                message = _("Anthropic API error: {error}").format(error=self._get_error_message(e))
                 self._wait_before_retry(retry, message, self._get_retry_after(e))
 
             except httpx2.TransportError as e:
@@ -449,29 +435,21 @@ class AnthropicClient(TranslationClient):
             except anthropic.CredentialsError as e:
                 # A profile or identity token that cannot be loaded fails every batch
                 raise TranslationImpossibleError(
-                    _("Unable to load Anthropic credentials: {error}").format(
-                        error=str(e)
-                    ),
+                    _("Unable to load Anthropic credentials: {error}").format(error=str(e)),
                     error=e,
                 ) from e
 
             except TypeError as e:
                 if MISSING_CREDENTIALS_MESSAGE not in str(e):
-                    raise TranslationError(
-                        _("Error communicating with provider"), error=e
-                    ) from e
+                    raise TranslationError(_("Error communicating with provider"), error=e) from e
 
                 raise TranslationImpossibleError(
-                    _(
-                        "Anthropic credentials not found: set CLAUDE_API_KEY or ANTHROPIC_API_KEY"
-                    ),
+                    _("Anthropic credentials not found: set CLAUDE_API_KEY or ANTHROPIC_API_KEY"),
                     error=e,
                 ) from e
 
             except Exception as e:
-                raise TranslationError(
-                    _("Error communicating with provider"), error=e
-                ) from e
+                raise TranslationError(_("Error communicating with provider"), error=e) from e
 
         if self.aborted:
             return None
@@ -482,9 +460,9 @@ class AnthropicClient(TranslationClient):
             else str(last_error)
         )
         raise TranslationImpossibleError(
-            _(
-                "Failed to communicate with provider after {max_retries} retries: {error}"
-            ).format(max_retries=self.max_retries, error=error_text),
+            _("Failed to communicate with provider after {max_retries} retries: {error}").format(
+                max_retries=self.max_retries, error=error_text
+            ),
             error=last_error,
         )
 
@@ -524,9 +502,7 @@ class AnthropicClient(TranslationClient):
             speed=self.speed,
         )
 
-    def _wait_before_retry(
-        self, retry: int, message: str, retry_after: float | None
-    ) -> None:
+    def _wait_before_retry(self, retry: int, message: str, retry_after: float | None) -> None:
         """
         Warn and wait before the next attempt. The wait follows the server's retry-after
         when it sends one, and an abort ends it at once.
@@ -561,9 +537,7 @@ class AnthropicClient(TranslationClient):
             if self.client is None:
                 try:
                     proxy = self.settings.get_str("proxy")
-                    http_client = (
-                        anthropic.DefaultHttpxClient(proxy=proxy) if proxy else None
-                    )
+                    http_client = anthropic.DefaultHttpxClient(proxy=proxy) if proxy else None
                     self.client = anthropic.Anthropic(
                         api_key=self.api_key,
                         http_client=http_client,

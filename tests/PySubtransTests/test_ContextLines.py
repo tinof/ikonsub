@@ -43,9 +43,7 @@ def _subtitles(*scene_sizes: int) -> Subtitles:
 
 
 def _user_text(prompt: TranslationPrompt) -> str:
-    return "\n".join(
-        str(m.get("content")) for m in prompt.messages if m.get("role") == "user"
-    )
+    return "\n".join(str(m.get("content")) for m in prompt.messages if m.get("role") == "user")
 
 
 def _response(numbers: list[int], finish_reason: str = "end_turn") -> Translation:
@@ -84,9 +82,7 @@ class ContextLinesTestBase(SubtitleTestCase):
         translator.instructions.instructions = "Translate."
         return translator
 
-    def _run(
-        self, subtitles: Subtitles, context_lines: int, lookahead_lines: int
-    ) -> list[str]:
+    def _run(self, subtitles: Subtitles, context_lines: int, lookahead_lines: int) -> list[str]:
         translator = self._translator(context_lines, lookahead_lines)
         for scene in subtitles.scenes:
             translator.TranslateScene(subtitles, scene)
@@ -95,12 +91,8 @@ class ContextLinesTestBase(SubtitleTestCase):
 
 class TestContextLinesOff(ContextLinesTestBase):
     def test_default_settings_add_nothing(self) -> None:
-        self.assertLoggedEqual(
-            "context_lines default", 0, Options().get_int("context_lines")
-        )
-        self.assertLoggedEqual(
-            "lookahead_lines default", 0, Options().get_int("lookahead_lines")
-        )
+        self.assertLoggedEqual("context_lines default", 0, Options().get_int("context_lines"))
+        self.assertLoggedEqual("lookahead_lines default", 0, Options().get_int("lookahead_lines"))
         subtitles = _subtitles(9)
         context = GetBatchContext(subtitles, 1, 2, 10)
         self.assertLoggedNotIn("no previous", "previous_lines", context)
@@ -111,9 +103,7 @@ class TestContextLinesOff(ContextLinesTestBase):
         for prompt in prompts:
             context = prompt.split("<context>")[1].split("</context>")[0]
             tags = set(regex.findall(r"^<(\w+)>", context, regex.MULTILINE))
-            self.assertLoggedTrue(
-                "old tags only", tags <= {"scene", "batch", "history"}
-            )
+            self.assertLoggedTrue("old tags only", tags <= {"scene", "batch", "history"})
 
     def test_parallel_contexts_are_unchanged(self) -> None:
         subtitles = _subtitles(6)
@@ -132,9 +122,7 @@ class TestContextLinesOn(ContextLinesTestBase):
         batches = subtitles.scenes[0].batches
         self.assertLoggedTrue("several batches", len(batches) >= 3)
 
-        self.assertLoggedNotIn(
-            "first batch has no previous", "<previous_lines>", prompts[0]
-        )
+        self.assertLoggedNotIn("first batch has no previous", "<previous_lines>", prompts[0])
         for index, batch in enumerate(batches):
             first = batch.originals[0].number
             last = batch.originals[-1].number
@@ -145,19 +133,11 @@ class TestContextLinesOn(ContextLinesTestBase):
                 )
                 self.assertLoggedIn("last 4 pairs in order", expected, prompts[index])
                 if first - 5 >= 1:
-                    self.assertLoggedNotIn(
-                        "capped at 4", f"English {first - 5}\n", prompts[index]
-                    )
+                    self.assertLoggedNotIn("capped at 4", f"English {first - 5}\n", prompts[index])
             if last < 9:
-                upcoming = "\n".join(
-                    f"English {n}" for n in range(last + 1, min(last + 2, 9) + 1)
-                )
-                self.assertLoggedIn(
-                    "next lines", upcoming + "\n</upcoming_lines>", prompts[index]
-                )
-        self.assertLoggedNotIn(
-            "last batch has no upcoming", "<upcoming_lines>", prompts[-1]
-        )
+                upcoming = "\n".join(f"English {n}" for n in range(last + 1, min(last + 2, 9) + 1))
+                self.assertLoggedIn("next lines", upcoming + "\n</upcoming_lines>", prompts[index])
+        self.assertLoggedNotIn("last batch has no upcoming", "<upcoming_lines>", prompts[-1])
 
     def test_previous_lines_cross_scenes_and_upcoming_stops_at_scene_end(self) -> None:
         prompts = self._run(_subtitles(3, 3), 2, 5)
@@ -172,12 +152,8 @@ class TestContextLinesOn(ContextLinesTestBase):
         subtitles = _subtitles(3)
         batch = subtitles.scenes[0].batches[0]
         batch.translated = [
-            SubtitleLine.Construct(
-                1, timedelta(seconds=3), timedelta(seconds=8), "Yhdessä"
-            ),
-            SubtitleLine.Construct(
-                3, timedelta(seconds=9), timedelta(seconds=11), "Kolme"
-            ),
+            SubtitleLine.Construct(1, timedelta(seconds=3), timedelta(seconds=8), "Yhdessä"),
+            SubtitleLine.Construct(3, timedelta(seconds=9), timedelta(seconds=11), "Kolme"),
         ]
         pairs = CollectLinePairs([batch])
         self.assertLoggedEqual(
@@ -192,15 +168,11 @@ class TestContextLinesOn(ContextLinesTestBase):
     def test_format_keeps_the_most_recent_pairs(self) -> None:
         rendered = FormatPreviousLines([("A", "a"), ("B", "b"), ("C", "c")], 2) or ""
         self.assertLoggedNotIn("oldest dropped", "Source: A", rendered)
-        self.assertLoggedIn(
-            "newest kept", "Source: B\nTranslated: b\n\nSource: C", rendered
-        )
+        self.assertLoggedIn("newest kept", "Source: B\nTranslated: b\n\nSource: C", rendered)
 
     def test_parser_reads_nothing_from_the_blocks(self) -> None:
         subtitles = _subtitles(3)
-        previous = FormatPreviousLines(
-            [("English 1", "Suomi 1"), ("English 2", "Suomi 2")], 5
-        )
+        previous = FormatPreviousLines([("English 1", "Suomi 1"), ("English 2", "Suomi 2")], 5)
         upcoming = FormatUpcomingLines(subtitles.scenes[0].batches[0].originals, 5)
         parser = TranslationParser("Translation", self.options)
         for block in (previous, upcoming):
@@ -217,21 +189,13 @@ class TestContextLinesOn(ContextLinesTestBase):
             5,
             responses=[_response([1, 2]), _response([3, 4])],
         )
-        context = GetBatchContext(
-            subtitles, 1, 1, 10, context_lines=5, lookahead_lines=5
-        )
+        context = GetBatchContext(subtitles, 1, 1, 10, context_lines=5, lookahead_lines=5)
         originals = (
             builder_batch.originals[:4]
             if len(builder_batch.originals) >= 4
-            else [
-                line
-                for batch in subtitles.scenes[0].batches
-                for line in batch.originals
-            ][:4]
+            else [line for batch in subtitles.scenes[0].batches for line in batch.originals][:4]
         )
-        translator._translate_split_batch(
-            builder_batch, originals, context, "Translate."
-        )
+        translator._translate_split_batch(builder_batch, originals, context, "Translate.")
         first, second = (_user_text(p) for p in self.prompts)
         upcoming_a = first.split("<upcoming_lines>")[1].split("</upcoming_lines>")[0]
         self.assertLoggedIn("first half sees the second half", "English 3", upcoming_a)
@@ -243,18 +207,14 @@ class TestContextLinesOn(ContextLinesTestBase):
 
     def test_retry_prompt_keeps_the_context(self) -> None:
         subtitles = _subtitles(6)
-        context = GetBatchContext(
-            subtitles, 1, 2, 10, context_lines=5, lookahead_lines=5
-        )
+        context = GetBatchContext(subtitles, 1, 2, 10, context_lines=5, lookahead_lines=5)
         subtitles.scenes[0].batches[0].translated = [
             SubtitleLine.Construct(
                 n, timedelta(seconds=n * 3), timedelta(seconds=n * 3 + 2), f"Suomi {n}"
             )
             for n in (1, 2, 3)
         ]
-        context = GetBatchContext(
-            subtitles, 1, 2, 10, context_lines=5, lookahead_lines=5
-        )
+        context = GetBatchContext(subtitles, 1, 2, 10, context_lines=5, lookahead_lines=5)
         translator = self._translator(5, 5)
         prompt = TranslationClient.BuildTranslationPrompt(
             self.real_client,
@@ -264,12 +224,8 @@ class TestContextLinesOn(ContextLinesTestBase):
             context,
         )
         prompt.GenerateRetryPrompt("#4\nTranslation>\nX", "Retry.", None)
-        self.assertLoggedIn(
-            "previous kept", "<previous_lines>", str(prompt.messages[0]["content"])
-        )
-        self.assertLoggedNotIn(
-            "pairs list not rendered", PREVIOUS_PAIRS_KEY, _user_text(prompt)
-        )
+        self.assertLoggedIn("previous kept", "<previous_lines>", str(prompt.messages[0]["content"]))
+        self.assertLoggedNotIn("pairs list not rendered", PREVIOUS_PAIRS_KEY, _user_text(prompt))
 
 
 class TestContextLinesSettings(SubtitleTestCase):
@@ -277,10 +233,6 @@ class TestContextLinesSettings(SubtitleTestCase):
         options = Options({"context_lines": 20, "lookahead_lines": 5})
         settings = options.GetSettings()
         self.assertLoggedEqual("context_lines kept", 20, settings.get("context_lines"))
-        self.assertLoggedEqual(
-            "lookahead_lines kept", 5, settings.get("lookahead_lines")
-        )
+        self.assertLoggedEqual("lookahead_lines kept", 5, settings.get("lookahead_lines"))
         self.assertLoggedIn("fingerprint context", "context_lines", FINGERPRINT_KEYS)
-        self.assertLoggedIn(
-            "fingerprint lookahead", "lookahead_lines", FINGERPRINT_KEYS
-        )
+        self.assertLoggedIn("fingerprint lookahead", "lookahead_lines", FINGERPRINT_KEYS)

@@ -38,16 +38,8 @@ def GetTimeDelta(
     for pattern in re_timestamps:
         time_match = pattern.match(timestamp)
         if time_match:
-            hours = (
-                int(time_match.group("hours"))
-                if "hours" in time_match.groupdict()
-                else 0
-            )
-            minutes = (
-                int(time_match.group("minutes"))
-                if "minutes" in time_match.groupdict()
-                else 0
-            )
+            hours = int(time_match.group("hours")) if "hours" in time_match.groupdict() else 0
+            minutes = int(time_match.group("minutes")) if "minutes" in time_match.groupdict() else 0
             seconds = int(time_match.group("seconds") or 0)
             milliseconds = int(time_match.group("milliseconds") or 0)
 
@@ -75,9 +67,7 @@ def GetTimeDeltaSafe(
         return timedelta
 
 
-def TimedeltaToText(
-    time: datetime.timedelta | None, include_milliseconds: bool = True
-) -> str:
+def TimedeltaToText(time: datetime.timedelta | None, include_milliseconds: bool = True) -> str:
     """
     Convert a timedelta to a minimal string representation, adhering to specific formatting rules:
     - Hours, minutes, and seconds may appear with leading zeros only as required.
@@ -119,9 +109,7 @@ def TimedeltaToSrtTimestamp(time: datetime.timedelta | str | None) -> str | None
         return None
 
     tdelta: datetime.timedelta | Exception | None = (
-        time
-        if isinstance(time, datetime.timedelta)
-        else GetTimeDelta(time, raise_exception=True)
+        time if isinstance(time, datetime.timedelta) else GetTimeDelta(time, raise_exception=True)
     )
 
     if not isinstance(tdelta, datetime.timedelta):

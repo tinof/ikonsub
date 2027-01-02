@@ -121,22 +121,16 @@ def PlanLineRepair(batch: SubtitleBatch) -> LineRepair | None:
     )
 
 
-def WithRepairContext(
-    context: dict[str, Any] | None, repair: LineRepair
-) -> dict[str, Any]:
+def WithRepairContext(context: dict[str, Any] | None, repair: LineRepair) -> dict[str, Any]:
     """A copy of the batch context for a repair request"""
     repair_context = {
-        key: value
-        for key, value in (context or {}).items()
-        if key not in _BATCH_EDGE_KEYS
+        key: value for key, value in (context or {}).items() if key not in _BATCH_EDGE_KEYS
     }
     repair_context[REPAIR_CONTEXT_KEY] = repair.block
     return repair_context
 
 
-def RecordRepair(
-    first: Translation | None, line_numbers: list[int], reply: Translation
-) -> None:
+def RecordRepair(first: Translation | None, line_numbers: list[int], reply: Translation) -> None:
     """Keep a repair reply with the reply it repaired, so a reparse can replay it"""
     if first is None:
         return
@@ -172,9 +166,7 @@ def _FormatRepairBlock(
         {
             neighbour
             for index in rejected
-            for neighbour in range(
-                index - REPAIR_NEIGHBOURS, index + REPAIR_NEIGHBOURS + 1
-            )
+            for neighbour in range(index - REPAIR_NEIGHBOURS, index + REPAIR_NEIGHBOURS + 1)
             if 0 <= neighbour < len(groups)
         }
     )

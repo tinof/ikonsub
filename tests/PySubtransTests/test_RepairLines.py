@@ -86,14 +86,10 @@ class TestRepairLines(_RepairCase):
         options["repair_lines"] = True
 
         self.assertLoggedEqual("default off", False, default_settings["repair_lines"])
-        self.assertLoggedEqual(
-            "survives GetSettings", True, options.GetSettings()["repair_lines"]
-        )
+        self.assertLoggedEqual("survives GetSettings", True, options.GetSettings()["repair_lines"])
         self.assertLoggedTrue(
             "translator reads it",
-            SubtitleTranslator(
-                options, translation_provider=DummyProvider({})
-            ).repair_lines,
+            SubtitleTranslator(options, translation_provider=DummyProvider({})).repair_lines,
         )
         self.assertLoggedIn("prompt tag", REPAIR_CONTEXT_KEY, default_context_tags)
         self.assertLoggedIn("resume fingerprint", "repair_lines", FINGERPRINT_KEYS)
@@ -127,9 +123,7 @@ class TestRepairLines(_RepairCase):
 
     def test_parallel_batch_repairs_the_same_way(self) -> None:
         batch = _eight_cues().scenes[0].batches[0]
-        translator = self._repairing(
-            [_reply({5: THIRTY_CHARS}), _response({5: "Lyhyt"})]
-        )
+        translator = self._repairing([_reply({5: THIRTY_CHARS}), _response({5: "Lyhyt"})])
 
         translator._translate_single_batch(batch, {})
 
@@ -146,9 +140,7 @@ class TestRepairLines(_RepairCase):
         repair = self.prompts[1]
         self.assertLoggedEqual("both sent", ["1", "2"], self._headers(repair))
         self.assertLoggedIn("neighbour after", "Line 3 source: English 3", repair)
-        self.assertLoggedNotIn(
-            "rejected not shown as context", "Translated: Tämä", repair
-        )
+        self.assertLoggedNotIn("rejected not shown as context", "Translated: Tämä", repair)
         self.assertLoggedEqual("no errors", [], batch.errors)
 
     def test_over_the_limit_keeps_the_whole_batch_retry(self) -> None:
@@ -169,9 +161,7 @@ class TestRepairLines(_RepairCase):
             ((0, 10), False),
         ]
         for (failed, size), expected in cases:
-            self.assertLoggedEqual(
-                f"{failed} of {size}", expected, WithinRepairLimit(failed, size)
-            )
+            self.assertLoggedEqual(f"{failed} of {size}", expected, WithinRepairLimit(failed, size))
 
     def test_missing_line_keeps_the_whole_batch_retry(self) -> None:
         self._run([_reply({5: THIRTY_CHARS}, omit=(3,)), _reply({})])
@@ -216,17 +206,13 @@ class TestRepairLines(_RepairCase):
 
         repair = self.prompts[1]
         self.assertLoggedEqual("cue sent whole", ["4", "5"], self._headers(repair))
-        self.assertLoggedIn(
-            "rejected cue named", "Lines 4+5 source: English 4 English 5", repair
-        )
+        self.assertLoggedIn("rejected cue named", "Lines 4+5 source: English 4 English 5", repair)
         self.assertLoggedEqual("no errors", [], batch.errors)
         self.assertLoggedEqual("cues", [1, 2, 3, 4, 6, 7, 8], list(self._texts(batch)))
         self.assertLoggedEqual("repaired", "Lyhyt", self._texts(batch)[4])
         merged = (batch.translated or [])[3]
         self.assertLoggedEqual("merged duration", 2.0, merged.duration.total_seconds())
-        self.assertLoggedEqual(
-            "absorbed line marked", "[MERGED]", batch.originals[4].translation
-        )
+        self.assertLoggedEqual("absorbed line marked", "[MERGED]", batch.originals[4].translation)
 
     def test_repair_that_splits_a_merged_cue_delivers_both_lines(self) -> None:
         batch = self._run(
@@ -261,9 +247,7 @@ class TestRepairLines(_RepairCase):
         self.assertLoggedEqual("cues", [1, 2, 3, 4, 6, 7, 8], list(self._texts(batch)))
         merged = (batch.translated or [])[3]
         self.assertLoggedEqual("merged duration", 2.0, merged.duration.total_seconds())
-        self.assertLoggedEqual(
-            "absorbed line marked", "[MERGED]", batch.originals[4].translation
-        )
+        self.assertLoggedEqual("absorbed line marked", "[MERGED]", batch.originals[4].translation)
 
     def test_merge_over_the_limit_keeps_the_whole_batch_retry(self) -> None:
         subtitles = _cues([(n, n + 1, f"English {n + 1}") for n in range(4)])
@@ -290,9 +274,7 @@ class TestRepairLines(_RepairCase):
             [5],
             [line.number for line in getattr(error, "lines", [])],
         )
-        self.assertLoggedTrue(
-            "warned", any("Repair failed validation" in w for w in self.warnings)
-        )
+        self.assertLoggedTrue("warned", any("Repair failed validation" in w for w in self.warnings))
 
     def test_extra_lines_in_a_repair_reply_are_ignored(self) -> None:
         batch = self._run(
@@ -304,15 +286,11 @@ class TestRepairLines(_RepairCase):
 
         self.assertLoggedEqual("no errors", [], batch.errors)
         self.assertLoggedEqual("neighbour unchanged", SHORT, self._texts(batch)[4])
-        self.assertLoggedEqual(
-            "source line unchanged", SHORT, batch.originals[3].translation
-        )
+        self.assertLoggedEqual("source line unchanged", SHORT, batch.originals[3].translation)
         self.assertLoggedEqual("repaired", "Lyhyt", self._texts(batch)[5])
 
     def test_merge_echoed_onto_a_neighbour_is_ignored(self) -> None:
-        batch = self._run(
-            [_reply({5: THIRTY_CHARS}), _response({4: "[MERGE 4+5] Lyhyt"})]
-        )
+        batch = self._run([_reply({5: THIRTY_CHARS}), _response({4: "[MERGE 4+5] Lyhyt"})])
 
         self.assertLoggedEqual("cues", list(range(1, 9)), list(self._texts(batch)))
         self.assertLoggedEqual("neighbour unchanged", SHORT, self._texts(batch)[4])
@@ -328,9 +306,7 @@ class TestRepairLines(_RepairCase):
         self.assertLoggedIs("first reply kept", first, batch.translation)
 
     def test_repair_at_the_token_limit_fails(self) -> None:
-        truncated = Translation(
-            {"text": "#5\nTranslation>\nLyh", "finish_reason": "length"}
-        )
+        truncated = Translation({"text": "#5\nTranslation>\nLyh", "finish_reason": "length"})
         subtitles = _eight_cues()
         translator = self._repairing([_reply({5: THIRTY_CHARS}), truncated])
 
@@ -341,9 +317,7 @@ class TestRepairLines(_RepairCase):
             "token limit reported",
             any("token limit" in str(err) for err in batch.errors),
         )
-        self.assertLoggedEqual(
-            "rejected text kept", THIRTY_CHARS, self._texts(batch)[5]
-        )
+        self.assertLoggedEqual("rejected text kept", THIRTY_CHARS, self._texts(batch)[5])
 
     def test_repair_context_leaves_the_batch_edges_out(self) -> None:
         batch = _eight_cues().scenes[0].batches[0]
@@ -381,15 +355,11 @@ class TestRepairStaysInItsSelection(_RepairCase):
     """A selected-lines pass matches the reply against the selected source lines only."""
 
     def test_repair_merge_cannot_absorb_a_read_only_neighbour(self) -> None:
-        batch = self._run(
-            [_reply({5: THIRTY_CHARS}), _response({5: "[MERGE 5+6] Lyhyt"})]
-        )
+        batch = self._run([_reply({5: THIRTY_CHARS}), _response({5: "[MERGE 5+6] Lyhyt"})])
 
         self.assertLoggedEqual("cues", list(range(1, 9)), list(self._texts(batch)))
         self.assertLoggedEqual("neighbour kept", SHORT, self._texts(batch)[6])
-        self.assertLoggedEqual(
-            "neighbour not absorbed", SHORT, batch.originals[5].translation
-        )
+        self.assertLoggedEqual("neighbour not absorbed", SHORT, batch.originals[5].translation)
         self.assertLoggedEqual("repaired", "Lyhyt", self._texts(batch)[5])
         repaired = (batch.translated or [])[4]
         self.assertLoggedEqual("own end", 1.0, repaired.duration.total_seconds())
@@ -471,9 +441,7 @@ class TestRepairSurvivesReparse(_RepairCase):
 
     def test_reparse_keeps_the_repair(self) -> None:
         subtitles = _eight_cues()
-        translator = self._repairing(
-            [_reply({5: THIRTY_CHARS}), _response({5: "Lyhyt"})]
-        )
+        translator = self._repairing([_reply({5: THIRTY_CHARS}), _response({5: "Lyhyt"})])
         translator.TranslateScene(subtitles, subtitles.scenes[0])
         batch = subtitles.scenes[0].batches[0]
         # The project file stores the reply as JSON

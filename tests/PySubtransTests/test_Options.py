@@ -67,9 +67,7 @@ class TestOptions(LoggedTestCase):
         # GUI-era keys are no longer part of the defaults
         for key in ("theme", "ui_language", "firstrun", "last_used_path", "autosave"):
             with self.subTest(key=key):
-                self.assertLoggedFalse(
-                    f"'{key}' in default_settings", key in default_settings
-                )
+                self.assertLoggedFalse(f"'{key}' in default_settings", key in default_settings)
 
     def test_initialization_with_dict(self):
         """Test Options initialization with a dictionary"""
@@ -140,9 +138,7 @@ class TestOptions(LoggedTestCase):
     def test_initialization_with_kwargs(self):
         """Test Options initialization with keyword arguments"""
 
-        options = Options(
-            provider="Kwargs Provider", target_language="French", max_batch_size=50
-        )
+        options = Options(provider="Kwargs Provider", target_language="French", max_batch_size=50)
 
         test_cases = [
             ("provider", "Kwargs Provider"),
@@ -319,9 +315,7 @@ class TestOptions(LoggedTestCase):
         self.assertIsInstance(options.provider_settings, MutableMapping)
         self.assertIsNotNone(options.current_provider_settings)
         if options.current_provider_settings is not None:
-            self.assertEqual(
-                options.current_provider_settings.get_str("model"), "test-model"
-            )
+            self.assertEqual(options.current_provider_settings.get_str("model"), "test-model")
         self.assertEqual(options.model, "test-model")
 
     def test_provider_setter(self):
@@ -409,9 +403,7 @@ class TestOptions(LoggedTestCase):
     @patch("json.load")
     @patch("builtins.open", new_callable=mock_open)
     @patch("os.path.exists")
-    def test_load_settings_success(
-        self, mock_exists, mock_file, mock_json_load, mock_version
-    ):
+    def test_load_settings_success(self, mock_exists, mock_file, mock_json_load, mock_version):
         """Test successful LoadSettings"""
         mock_exists.return_value = True
         mock_json_load.return_value = {
@@ -451,12 +443,8 @@ class TestOptions(LoggedTestCase):
                 result = options.LoadSettings()
 
         self.assertLoggedTrue("LoadSettings succeeds", result)
-        self.assertLoggedEqual(
-            "provider loaded", "Loaded Provider", options.get("provider")
-        )
-        self.assertLoggedEqual(
-            "target_language loaded", "Italian", options.get("target_language")
-        )
+        self.assertLoggedEqual("provider loaded", "Loaded Provider", options.get("provider"))
+        self.assertLoggedEqual("target_language loaded", "Italian", options.get("target_language"))
 
         saved = options.GetSettings()
         for key in ("theme", "ui_language", "firstrun", "last_used_path", "autosave"):
@@ -493,9 +481,7 @@ class TestOptions(LoggedTestCase):
         self.assertLoggedEqual("_update_version calls", 0, mock_update.call_count)
         self.assertLoggedEqual("loaded version", "v1.5.6", options.version)
         self.assertLoggedEqual("saved version", "v1.5.6", written.get("version"))
-        self.assertLoggedEqual(
-            "default settings version", "v1.5.6", default_settings["version"]
-        )
+        self.assertLoggedEqual("default settings version", "v1.5.6", default_settings["version"])
 
     @patch("builtins.open", new_callable=mock_open)
     @patch("os.makedirs")
@@ -520,9 +506,7 @@ class TestOptions(LoggedTestCase):
         )
 
         result = options.BuildUserPrompt()
-        expected = (
-            "Translate to Spanish for Test Movie the following subtitles: test_value"
-        )
+        expected = "Translate to Spanish for Test Movie the following subtitles: test_value"
         self.assertEqual(result, expected)
 
     def test_build_user_prompt_empty_values(self):
@@ -536,9 +520,7 @@ class TestOptions(LoggedTestCase):
         )
 
         result = options.BuildUserPrompt()
-        expected = (
-            "Translate to English subtitles"  # target_language defaults to English
-        )
+        expected = "Translate to English subtitles"  # target_language defaults to English
         self.assertEqual(result, expected)
 
     def test_initialise_instructions_success(self):
@@ -736,9 +718,7 @@ class TestSettingsType(LoggedTestCase):
         # Test custom default
         custom_default = ["default1", "default2"]
         result = self.test_settings.get_str_list("missing_key", custom_default)
-        self.assertLoggedSequenceEqual(
-            "get_str_list with custom default", custom_default, result
-        )
+        self.assertLoggedSequenceEqual("get_str_list with custom default", custom_default, result)
 
     def test_get_list(self):
         """Test SettingsType.get_list method"""
@@ -814,9 +794,7 @@ class TestSettingsType(LoggedTestCase):
                             "api_key": "test-key",
                         }
                     ),
-                    "Other Provider": SettingsType(
-                        {"model": "other-model", "temperature": 0.5}
-                    ),
+                    "Other Provider": SettingsType({"model": "other-model", "temperature": 0.5}),
                 },
             }
         )
@@ -855,9 +833,7 @@ class TestSettingsType(LoggedTestCase):
         )
 
         # Test adding a new provider through the mutable mapping
-        new_provider_settings = SettingsType(
-            {"model": "new-provider-model", "temperature": 0.8}
-        )
+        new_provider_settings = SettingsType({"model": "new-provider-model", "temperature": 0.8})
         provider_settings["New Provider"] = new_provider_settings
 
         # Verify the new provider is accessible
@@ -872,9 +848,7 @@ class TestSettingsType(LoggedTestCase):
         self.assertLoggedIsNotNone("current provider settings", current_settings)
         if current_settings:
             current_model = current_settings.get_str("model")
-            self.assertLoggedEqual(
-                "current provider model", "test-model", current_model
-            )
+            self.assertLoggedEqual("current provider model", "test-model", current_model)
 
             # Test that modifying current_provider_settings updates the main options
             current_settings["current_test"] = "current_value"
@@ -1111,9 +1085,7 @@ class TestSettingsHelpers(LoggedTestCase):
         """Test GetTimeDeltaSetting error cases"""
 
         with self.assertRaises(SettingsError) as cm:
-            self.test_dict_settings.get_timedelta(
-                "timedelta_invalid", timedelta(seconds=1)
-            )
+            self.test_dict_settings.get_timedelta("timedelta_invalid", timedelta(seconds=1))
         log_input_expected_error("timedelta_invalid", SettingsError, cm.exception)
 
     def test_get_optional_setting(self):
@@ -1129,9 +1101,7 @@ class TestSettingsHelpers(LoggedTestCase):
 
         for key, setting_type, expected in test_cases:
             with self.subTest(key=key):
-                result = get_optional_setting(
-                    self.test_dict_settings, key, setting_type
-                )
+                result = get_optional_setting(self.test_dict_settings, key, setting_type)
                 self.assertLoggedEqual(key, expected, result)
 
         # Test missing key returns None
@@ -1161,34 +1131,24 @@ class TestSettingsHelpers(LoggedTestCase):
 
         for key, setting_type, expected in valid_cases:
             with self.subTest(key=key):
-                result = validate_setting_type(
-                    self.test_dict_settings, key, setting_type
-                )
-                self.assertLoggedEqual(
-                    f"'{key}' as {setting_type.__name__}", expected, result
-                )
+                result = validate_setting_type(self.test_dict_settings, key, setting_type)
+                self.assertLoggedEqual(f"'{key}' as {setting_type.__name__}", expected, result)
 
     @skip_if_debugger_attached
     def test_validate_setting_type_errors(self):
         """Test validate_setting_type error cases"""
 
         # Test missing optional setting
-        result = validate_setting_type(
-            self.test_dict_settings, "missing_key", str, required=False
-        )
+        result = validate_setting_type(self.test_dict_settings, "missing_key", str, required=False)
         self.assertLoggedTrue("missing optional setting", result)
 
         # Test invalid type
-        result = validate_setting_type(
-            self.test_dict_settings, "bool_str_invalid", bool
-        )
+        result = validate_setting_type(self.test_dict_settings, "bool_str_invalid", bool)
         self.assertLoggedFalse("invalid type conversion", result)
 
         # Test required missing setting
         with self.assertRaises(SettingsError) as cm:
-            validate_setting_type(
-                self.test_dict_settings, "missing_key", str, required=True
-            )
+            validate_setting_type(self.test_dict_settings, "missing_key", str, required=True)
         log_input_expected_error("missing_key", SettingsError, cm.exception)
 
 

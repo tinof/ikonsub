@@ -40,9 +40,7 @@ def _block(block_type: str, **fields: Any) -> MagicMock:
     return block
 
 
-def _message(
-    content: list[MagicMock], stop_reason: str = "end_turn", **fields: Any
-) -> MagicMock:
+def _message(content: list[MagicMock], stop_reason: str = "end_turn", **fields: Any) -> MagicMock:
     message = MagicMock()
     message.stop_reason = stop_reason
     message.usage = None
@@ -117,9 +115,7 @@ class AnthropicThinkingConfigTests(LoggedTestCase):
             "scripts show the same default", DEFAULT_EFFORT, CLAUDE_DEFAULT_EFFORT
         )
         for model in ("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"):
-            self.assertLoggedEqual(
-                model, {"effort": "medium"}, _client(model).output_config
-            )
+            self.assertLoggedEqual(model, {"effort": "medium"}, _client(model).output_config)
 
     def test_effort_setting_is_sent(self) -> None:
         """A configured effort is sent as output_config.effort."""
@@ -171,9 +167,7 @@ class AnthropicRequestTests(LoggedTestCase):
 
     def test_system_prompt_is_cached(self) -> None:
         """The system prompt carries the cache breakpoint; messages stay uncached."""
-        _, sdk = _send(
-            _client("claude-haiku-5-5"), _message([_block("text", text="Hei")])
-        )
+        _, sdk = _send(_client("claude-haiku-5-5"), _message([_block("text", text="Hei")]))
         kwargs = sdk.messages.stream.call_args.kwargs
         self.assertLoggedEqual(
             "system block",
@@ -241,9 +235,7 @@ class AnthropicRequestTests(LoggedTestCase):
 
     def test_empty_thinking_is_not_stored(self) -> None:
         """Omitted thinking text (the default display) is not kept as reasoning."""
-        message = _message(
-            [_block("thinking", thinking=""), _block("text", text="Hei")]
-        )
+        message = _message([_block("thinking", thinking=""), _block("text", text="Hei")])
         translation, _ = _send(_client("claude-haiku-5-5"), message)
         self.assertLoggedIsNone("no reasoning", translation.reasoning)
 

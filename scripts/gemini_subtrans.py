@@ -38,9 +38,7 @@ def main() -> int:
         action="store_true",
         help="Use Vertex AI Gemini with Application Default Credentials",
     )
-    parser.add_argument(
-        "--vertex-project", type=str, default=None, help="Vertex AI project ID"
-    )
+    parser.add_argument("--vertex-project", type=str, default=None, help="Vertex AI project ID")
     parser.add_argument(
         "--vertex-location",
         type=str,

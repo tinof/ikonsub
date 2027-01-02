@@ -10,9 +10,7 @@ sentence_end_punctuation = r"[.!?…？！。﹑]"
 dialog_marker = "- "
 emdash = "—"
 
-standard_filler_words = (
-    "um,umm,uh,uhh,er,err,ah,ahh,oh,eh,hm,hmm,hmmm,huh,ha,mmm,ow,oww"
-)
+standard_filler_words = "um,umm,uh,uhh,er,err,ah,ahh,oh,eh,hm,hmm,hmmm,huh,ha,mmm,ow,oww"
 
 whitespace_and_punctuation_pattern = regex.compile(r"[\p{P}\p{Z}\p{C}]")
 
@@ -40,17 +38,14 @@ priority_break_sequences = [
     r"(?=<([ib])>[^<]*</\1>)",  # Look ahead to find a block in italics or bold
 ]
 
-break_sequences = (
-    priority_break_sequences
-    + [
-        r"[.!?](\s|\")",  # End of sentence punctuation like '!', '?', possibly at the end of a quote
-        r"[？！。…，、﹑]",  # Full-width punctuation (does not need to be followed by whitespace)
-        r"[,](\s|\")",  # Commas followed by whitespace or quote
-        r"[:;]\s+",  # Colon and semicolon
-        r"[–—]+\s+",  # Dashes
-        r"\s+",  # Whitespace
-    ]
-)
+break_sequences = priority_break_sequences + [
+    r"[.!?](\s|\")",  # End of sentence punctuation like '!', '?', possibly at the end of a quote
+    r"[？！。…，、﹑]",  # Full-width punctuation (does not need to be followed by whitespace)
+    r"[,](\s|\")",  # Commas followed by whitespace or quote
+    r"[:;]\s+",  # Colon and semicolon
+    r"[–—]+\s+",  # Dashes
+    r"\s+",  # Whitespace
+]
 
 split_sequences = [
     r"\n",  # Newline has the highest priority
@@ -268,8 +263,7 @@ def NormaliseDialogTags(text: str, dialog_marker: str) -> str:
     # If any of the line parts starts with a dialog marker, they all should
     if any(part.startswith(dialog_marker) for part in line_parts):
         line_parts = [
-            part if part.startswith(dialog_marker) else dialog_marker + part
-            for part in line_parts
+            part if part.startswith(dialog_marker) else dialog_marker + part for part in line_parts
         ]
         text = "\n".join(part.strip() for part in line_parts)
 
@@ -332,9 +326,7 @@ def BreakLongLine(
     if "\n" in text:
         return text
 
-    break_index = FindBreakPoint(
-        text, break_sequences, max_line_length, min_line_length
-    )
+    break_index = FindBreakPoint(text, break_sequences, max_line_length, min_line_length)
     if break_index:
         text = text[:break_index].strip() + "\n" + text[break_index:].strip()
 
@@ -381,16 +373,12 @@ def CompileFillerWordsPattern(
         return None
 
     filler_pattern = "|".join(regex.escape(i) for i in filler_words if i)
-    filler_words_pattern = (
-        rf"(^|[,¡¿]?\s+)({filler_pattern})({common_punctuation}+(\s+|$))"
-    )
+    filler_words_pattern = rf"(^|[,¡¿]?\s+)({filler_pattern})({common_punctuation}+(\s+|$))"
 
     return regex.compile(filler_words_pattern, flags=regex.IGNORECASE | regex.MULTILINE)
 
 
-def RemoveFillerWords(
-    text: str, fillerWords: str | list[str] | regex.Pattern[Any]
-) -> str:
+def RemoveFillerWords(text: str, fillerWords: str | list[str] | regex.Pattern[Any]) -> str:
     """
     Remove filler words from a text string, adjusting capitalization based on the capitalization of the filler word.
     """
@@ -431,9 +419,7 @@ def RemoveFillerWords(
         start, end = match.span()
 
         # Output any text before the match
-        _append_previous_section(
-            output, text, last_index, start, capitalise_first_letter
-        )
+        _append_previous_section(output, text, last_index, start, capitalise_first_letter)
 
         # Capitalize the first letter of the next section if the filler word was capitalized
         first_alpha = next((char for char in text[start:end] if char.isalpha()), None)
@@ -443,9 +429,7 @@ def RemoveFillerWords(
 
     # Append any remaining text after the last match
     if last_index < len(text):
-        _append_previous_section(
-            output, text, last_index, len(text), capitalise_first_letter
-        )
+        _append_previous_section(output, text, last_index, len(text), capitalise_first_letter)
 
     # Join the output sections into a single string
     return " ".join(output)
@@ -521,15 +505,11 @@ def SanitiseSummary(
 
     summary = summary.replace("Summary of the batch", "")
     summary = summary.replace("Summary of the scene", "")
-    summary = regex.sub(
-        r"^(?:(?:Scene|Batch)[\s\d:\-]*)+", "", summary, flags=regex.IGNORECASE
-    )
+    summary = regex.sub(r"^(?:(?:Scene|Batch)[\s\d:\-]*)+", "", summary, flags=regex.IGNORECASE)
 
     if movie_name:
         # Remove movie name and any connectors (-,: or whitespace)
-        summary = regex.sub(
-            r"^" + regex.escape(movie_name) + r"\s*[:\-\s]*", "", summary
-        )
+        summary = regex.sub(r"^" + regex.escape(movie_name) + r"\s*[:\-\s]*", "", summary)
 
     summary = regex.sub(r"^[\s\d:\-]*", "", summary, flags=regex.IGNORECASE)
 

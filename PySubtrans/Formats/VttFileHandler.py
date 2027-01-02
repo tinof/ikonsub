@@ -50,9 +50,7 @@ class VttFileHandler(SubtitleFileHandler):
         except UnicodeDecodeError:
             raise  # Re-raise UnicodeDecodeError for fallback handling
         except Exception as e:
-            raise SubtitleParseError(
-                _("Failed to parse file: {}").format(str(e)), e
-            ) from e
+            raise SubtitleParseError(_("Failed to parse file: {}").format(str(e)), e) from e
 
     def parse_string(self, content: str) -> SubtitleData:
         """Parse string content and return SubtitleData with lines and metadata."""
@@ -60,9 +58,7 @@ class VttFileHandler(SubtitleFileHandler):
             lines = content.splitlines()
 
             if not lines or not lines[0].strip().lstrip("\ufeff").startswith("WEBVTT"):
-                raise SubtitleParseError(
-                    _("Invalid WebVTT file: missing WEBVTT header")
-                )
+                raise SubtitleParseError(_("Invalid WebVTT file: missing WEBVTT header"))
 
             file_metadata = self._parse_file_header(lines)
             subtitle_lines = self._parse_cues(lines, file_metadata)
@@ -74,9 +70,7 @@ class VttFileHandler(SubtitleFileHandler):
         except Exception as e:
             if isinstance(e, SubtitleParseError):
                 raise
-            raise SubtitleParseError(
-                _("Failed to parse content: {}").format(str(e)), e
-            ) from e
+            raise SubtitleParseError(_("Failed to parse content: {}").format(str(e)), e) from e
 
     def compose(self, data: SubtitleData) -> str:
         """Compose subtitle lines into WebVTT format string."""
@@ -119,9 +113,7 @@ class VttFileHandler(SubtitleFileHandler):
 
                 output_lines.append(timestamp_line)
 
-                output_text = self._restore_vtt_text(
-                    line.text or "", line.metadata or {}
-                )
+                output_text = self._restore_vtt_text(line.text or "", line.metadata or {})
                 output_lines.append(output_text)
                 output_lines.append("")
 
@@ -130,9 +122,7 @@ class VttFileHandler(SubtitleFileHandler):
     def _parse_timestamp(self, time_parts) -> timedelta:
         """Parse timestamp components into timedelta."""
         hours, minutes, seconds, milliseconds = [int(p or 0) for p in time_parts]
-        return timedelta(
-            hours=hours, minutes=minutes, seconds=seconds, milliseconds=milliseconds
-        )
+        return timedelta(hours=hours, minutes=minutes, seconds=seconds, milliseconds=milliseconds)
 
     def _parse_file_header(self, lines: list[str]) -> dict:
         """Parse WebVTT file header including extended headers."""
@@ -152,9 +142,7 @@ class VttFileHandler(SubtitleFileHandler):
         return {
             "vtt_styles": [],
             "vtt_notes": [],
-            "header_text": header_lines[0]
-            if len(header_lines) == 1
-            else "\n".join(header_lines),
+            "header_text": header_lines[0] if len(header_lines) == 1 else "\n".join(header_lines),
             "_header_end_idx": header_end_idx,
         }
 
@@ -215,17 +203,13 @@ class VttFileHandler(SubtitleFileHandler):
         if timestamp_line_idx >= len(lines):
             return None, i + 1
 
-        timestamp_match = self._TIMESTAMP_PATTERN.match(
-            lines[timestamp_line_idx].strip()
-        )
+        timestamp_match = self._TIMESTAMP_PATTERN.match(lines[timestamp_line_idx].strip())
         if not timestamp_match:
             return None, i + 1
 
         start_time = self._parse_timestamp(timestamp_match.groups()[:4])
         end_time = self._parse_timestamp(timestamp_match.groups()[4:8])
-        cue_settings = (
-            timestamp_match.group(9).strip() if timestamp_match.group(9) else ""
-        )
+        cue_settings = timestamp_match.group(9).strip() if timestamp_match.group(9) else ""
 
         cue_text, next_idx = self._parse_cue_text(lines, timestamp_line_idx + 1)
         processed_text, voice_metadata = self._process_vtt_text(cue_text)
@@ -323,9 +307,7 @@ class VttFileHandler(SubtitleFileHandler):
             css_classes, speaker_name, voice_content = voice_match.groups()
 
             if css_classes:
-                classes = (
-                    css_classes[1:].split(".") if css_classes.startswith(".") else []
-                )
+                classes = css_classes[1:].split(".") if css_classes.startswith(".") else []
                 metadata["voice_classes"] = classes
 
             if speaker_name:
