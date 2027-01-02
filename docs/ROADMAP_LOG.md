@@ -3,6 +3,18 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2027-01-02: Quality baseline ends as a priority (owner decision)
+
+- **Decided 2027-01-02 (owner):** priority 2, Quality baseline, ends. Not taken: keep it open for later
+  quality tools. Maintainability, Translation quality, and Throughput and release move up one number.
+- Its gate was: `tools/` compares a new translation with the baseline in one command. That is
+  `tools/subtitle_metrics.py --baseline` (E3.2), on the baselines of E3.4.
+
+### E3: Translation-quality baseline (moved from the roadmap)
+
+- **Status:** Done; the reference episodes, the metrics comparison, the blind judge and the baselines on
+  Sonnet 5.6 and Gemini Helium are in the log (E3.1 to E3.4).
+
 ## 2027-01-02: E2.3 The first release, 0.1.0 (PR #99)
 
 - [E2.3][owner] Tag `0.1.0` and add a `## Release` section to `.claude/workflow.md`. Gate:
