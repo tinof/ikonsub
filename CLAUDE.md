@@ -109,7 +109,7 @@ The MKV dependencies are core dependencies. The empty `mkv` extra is kept only s
 
 Put all imports at the top of the file, never in the middle of functions or methods.
 
-The few existing exceptions are deliberate: the module-level `try`/`except ImportError` guards in `Provider_*.py` (a missing extra must not break import), the lazy `PySubtrans.Providers`/`PySubtrans.Formats` registry imports (circular imports), and one lazy import in `scripts/transubs.py` (`setup_vertex` from exsubs). Do not add more.
+The few existing exceptions are deliberate: the module-level `try`/`except ImportError` guards in `Provider_*.py` (a missing extra must not break import), the module-level `if TYPE_CHECKING:` blocks (names used only in annotations), the lazy `PySubtrans.Providers`/`PySubtrans.Formats` registry imports (circular imports), and one lazy import in `scripts/transubs.py` (`setup_vertex` from exsubs). Do not add more.
 
 - **Naming**: PascalCase for classes and methods, snake_case for variables
 - **Imports**: Standard lib -> third-party -> local, alphabetical within groups
@@ -117,6 +117,7 @@ The few existing exceptions are deliberate: the module-level `try`/`except Impor
 - **Type Hints**: Use type hints for parameters, return values, and class variables
   - Follow PEP 8/604 style: no space before colon, space after colon, spaces around `|`
   - Example: `def func(self, param: str) -> str | None:`
+  - `ClassVar[...]` for a mutable class attribute; ruff requires it outside `tests/`
 - **Docstrings**: Triple-quoted concise descriptions for classes and methods
 - **Error handling**: Custom exceptions, specific except blocks, input validation, logging.warning/error
   - Wrap user-facing error messages in `_()` (`PySubtrans/Helpers/Localization.py`; a passthrough today, no catalogs ship)
