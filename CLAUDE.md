@@ -193,8 +193,9 @@ these contracts intact:
   (`parallel_warmup`). The values live once in `PySubtrans/MKV/Config.py`.
   `PARALLEL_BATCHES=0` (`transubs`) or `--no-parallel` (`exsubs`) returns to
   sequential 60/10/50. A
-  parallel batch gets source lines in `<history>`, a sequential one gets
-  summaries; `instructions_fi.txt` describes both, so keep that sentence.
+  parallel batch gets source lines in `<history>` (none when `episode_context`
+  is on), a sequential one gets summaries; `instructions_fi.txt` describes
+  both, so keep that sentence.
 - **No temperature.** The scripts set none and `GeminiClient` sends none: Gemini
   3.5 and later ignore it, Claude (API version 2026-10-21) rejects it, and GPT
   reasoning models do not accept it. Only `ChatGPTClient` (non-reasoning GPT
@@ -207,8 +208,9 @@ these contracts intact:
   target: both reject `thinking_budget` with HTTP 400, and the numbered
   Gemini 4 models also reject `minimal`. Claude's quality/cost knob is `CLAUDE_EFFORT`
   (default `medium`, pinned for the run because changing it breaks the prompt
-  cache). The Claude system prompt carries the only cache breakpoint: keep
-  per-batch content out of it.
+  cache). The Claude system prompt carries a cache breakpoint, and so does
+  the episode block when `episode_context` is on: keep per-batch content out
+  of both.
   `CLAUDE_SPEED=fast` opts `claude-opus-5-5` into fast mode (up to 2.5× the
   output speed at twice the token price; default off, ignored on other
   models). Fast and standard requests share no cache, so it is also fixed
