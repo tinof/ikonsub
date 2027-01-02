@@ -59,7 +59,7 @@ same item stay startable. `/ship:roadmap-next` reads this list; remove an entry 
 
 - **D3.2, F2.2, F3.1, F4.2, F7.2, F8.8, F9.2: paid live runs.** Run them, or approve a scope and
   a budget for an agent run; `/ship:roadmap-batch` never starts them. F7.2, F8.8 and F9.2 compare
-  against the E3.4 baselines, which an agent run makes (approved 2027-01-02).
+  against the E3.4 baselines of 2027-01-02 (in the log).
 - **E2.3: tag the first release (`0.1.0`).** It pushes a tag and adds `## Release` to
   `.claude/workflow.md`. It waits for the E3.4 baselines (owner, 2027-01-02).
 
