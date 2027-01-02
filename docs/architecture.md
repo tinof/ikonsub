@@ -18,7 +18,7 @@ This document helps developers understand where to find code and how components 
 | `scripts/vertex_setup.py` | The `--setup-vertex` assistant (`setup_vertex`) |
 | `scripts/exsubs_cli.py` | The `exsubs` command-line parser (`build_parser`) |
 | `scripts/transubs.py` | Translates existing subtitle files (.srt, .ass, .vtt) |
-| `scripts/transubs_helpers.py` | Helpers only `transubs.py` uses: season and episode parsing, finding already translated files, the parallel-batch default, the `--title`/`--description` arguments |
+| `scripts/transubs_helpers.py` | Helpers only `transubs.py` uses: season and episode parsing, finding already translated files, the parallel-batch default, the batch-size, rate-limit and Vertex settings, the `--title`/`--description` arguments |
 | `scripts/gemini_subtrans.py`, `gpt_subtrans.py`, `claude_subtrans.py` | Provider-specific translators with full options |
 | `scripts/batch_translate.py` | Batch translation script for processing multiple files |
 
