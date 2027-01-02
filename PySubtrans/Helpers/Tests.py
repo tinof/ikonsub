@@ -2,8 +2,8 @@ import functools
 import logging
 import os
 import sys
-from collections.abc import Callable
 from datetime import datetime
+from types import FunctionType
 from typing import Any
 
 from PySubtrans.SettingsType import SettingsType
@@ -150,8 +150,8 @@ def _add_test_file_logger(logger, results_path, input_filename, test_name):
 
 
 def RunTestOnAllSubtitleFiles(
-    run_test: Callable,
-    test_options: list[dict],
+    run_test: FunctionType,
+    test_options: list[dict[str, Any]],
     directory_path: str,
     results_path: str | None = None,
 ):

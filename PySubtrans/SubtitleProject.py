@@ -409,7 +409,9 @@ class SubtitleProject:
             }
         )
 
-    def WriteProjectToFile(self, projectfile: str, encoder_class: type | None = None) -> None:
+    def WriteProjectToFile(
+        self, projectfile: str, encoder_class: type[json.JSONEncoder] | None = None
+    ) -> None:
         """
         Save the project settings to a JSON file
         """

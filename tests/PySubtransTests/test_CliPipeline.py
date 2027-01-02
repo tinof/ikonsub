@@ -93,7 +93,7 @@ def CaptureTransubsSettings(
     raise AssertionError("init_options was not called")
 
 
-def _chdir(directory: Path) -> contextlib.chdir:
+def _chdir(directory: Path) -> contextlib.chdir[Path]:
     return contextlib.chdir(directory)
 
 
@@ -378,7 +378,7 @@ class TestTransubsTitleAndDescription(LoggedTestCase):
         self.assertLoggedEqual("description", "-alku-", run.call_args.kwargs["description"])
 
     def test_help_lists_both_flags(self):
-        with self.assertRaises(SystemExit), patch("sys.stdout") as stdout:
+        with patch("sys.stdout") as stdout, self.assertRaises(SystemExit):
             self._main("--help")
         printed = "".join(call.args[0] for call in stdout.write.call_args_list)
         self.assertLoggedIn("title flag", "--title", printed)

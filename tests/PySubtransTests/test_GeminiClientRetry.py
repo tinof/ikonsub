@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import httpx2
@@ -241,7 +242,7 @@ class GeminiClientRetryTests(LoggedTestCase):
 class GeminiStreamRetryTests(LoggedTestCase):
     """Validate that a dropped Gemini stream is retried from a clean slate."""
 
-    def _send(self, *streams: Iterator[GenerateContentResponse]) -> tuple:
+    def _send(self, *streams: Iterator[GenerateContentResponse]) -> tuple[Any, ...]:
         client = GeminiClient(
             SettingsType(
                 {

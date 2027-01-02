@@ -237,7 +237,9 @@ class LoggedTestCase(unittest.TestCase):
 
 
 class SubtitleTestCase(LoggedTestCase):
-    def __init__(self, methodName: str = "runTest", custom_options: dict | None = None) -> None:
+    def __init__(
+        self, methodName: str = "runTest", custom_options: dict[str, Any] | None = None
+    ) -> None:
         super().__init__(methodName)
 
         options = SettingsType(
@@ -340,7 +342,7 @@ class SubtitleTestCase(LoggedTestCase):
 
 
 def PrepareSubtitles(
-    subtitle_data: dict,
+    subtitle_data: dict[str, Any],
     key: str = "original",
     file_handler: SubtitleFileHandler | None = None,
 ) -> Subtitles:
@@ -355,7 +357,7 @@ def PrepareSubtitles(
     return subtitles
 
 
-def AddTranslations(subtitles: Subtitles, subtitle_data: dict, key: str = "translated"):
+def AddTranslations(subtitles: Subtitles, subtitle_data: dict[str, Any], key: str = "translated"):
     """
     Adds translations to the subtitles.
     """
@@ -381,13 +383,15 @@ def AddTranslations(subtitles: Subtitles, subtitle_data: dict, key: str = "trans
                 line.translation = translated.text if translated else None
 
 
-def AddResponsesFromMap(subtitles: Subtitles, test_data: dict):
+def AddResponsesFromMap(subtitles: Subtitles, test_data: dict[str, Any]):
     """
     Add translator responses to the subtitles if test_data has a response map.
     """
     for prompt, response_text in test_data.get("response_map", []).items():
         # Find scene and batch number from the prompt, e.g. "Translate scene 1 batch 1"
-        re_match: regex.Match | None = regex.match(r"Translate scene (\d+) batch (\d+)", prompt)
+        re_match: regex.Match[str] | None = regex.match(
+            r"Translate scene (\d+) batch (\d+)", prompt
+        )
         if not re_match:
             raise ValueError(f"Invalid prompt format: {prompt}")
         scene_number = int(re_match.group(1))
@@ -524,7 +528,7 @@ def CreateDummyScene(
 class DummyProvider(TranslationProvider):
     name = "Dummy Provider"
 
-    def __init__(self, data: dict):
+    def __init__(self, data: dict[str, Any]):
         super().__init__(
             "Dummy Provider",
             SettingsType(
@@ -536,7 +540,7 @@ class DummyProvider(TranslationProvider):
         )
 
     def GetTranslationClient(self, settings: SettingsType) -> TranslationClient:
-        client_settings: dict = deepcopy(self.settings)
+        client_settings: dict[str, Any] = deepcopy(self.settings)
         client_settings.update(settings)
         return DummyTranslationClient(settings=client_settings)
 
@@ -544,7 +548,7 @@ class DummyProvider(TranslationProvider):
 class DummyClaude(TranslationProvider):
     name = "Dummy Claude"
 
-    def __init__(self, data: dict):
+    def __init__(self, data: dict[str, Any]):
         super().__init__(
             "Dummy Claude",
             SettingsType(
@@ -559,7 +563,7 @@ class DummyClaude(TranslationProvider):
 class DummyGPT(TranslationProvider):
     name = "Dummy GPT"
 
-    def __init__(self, data: dict):
+    def __init__(self, data: dict[str, Any]):
         super().__init__(
             "Dummy GPT",
             SettingsType(
@@ -574,7 +578,7 @@ class DummyGPT(TranslationProvider):
 class DummyTranslationClient(TranslationClient):
     def __init__(self, settings: SettingsType):
         super().__init__(settings)
-        self.data: dict[str, Any] = settings.get("data", {})  # type: ignore[assignment]
+        self.data: dict[str, Any] = settings.get("data", {})  # ty: ignore[invalid-assignment]
         self.response_map: dict[str, str] = self.data.get("response_map", {})
 
     def BuildTranslationPrompt(
@@ -582,7 +586,7 @@ class DummyTranslationClient(TranslationClient):
         user_prompt: str,
         instructions: str,
         lines: list[SubtitleLine],
-        context: dict,
+        context: dict[str, Any],
     ) -> TranslationPrompt:
         """
         Validate parameters and generate a basic dummy prompt

@@ -45,7 +45,7 @@ class SubtitleProcessor:
         self.dialog_marker = dialog_marker
         self.split_sequences = split_sequences
         self.break_sequences = break_sequences
-        self._compiled_split_sequences = None
+        self._compiled_split_sequences: list[regex.Pattern[str]] | None = None
         self._compiled_break_sequences = None
         self.forbidden_start_end_pairs = [
             ("<", ">"),
@@ -265,7 +265,7 @@ class SubtitleProcessor:
         stack: list[SubtitleLine] = [line]
 
         if self._compiled_split_sequences is None:
-            self._compile_split_sequences()
+            self._compiled_split_sequences = self._compile_split_sequences()
             if not self._compiled_split_sequences:
                 raise ValueError("No split sequences defined for splitting lines by duration.")
 
@@ -452,8 +452,8 @@ class SubtitleProcessor:
 
         return True
 
-    def _compile_split_sequences(self):
-        self._compiled_split_sequences = [regex.compile(seq) for seq in self.split_sequences]
+    def _compile_split_sequences(self) -> list[regex.Pattern[str]]:
+        return [regex.compile(seq) for seq in self.split_sequences]
 
     def _compile_break_sequences(self):
         self._compiled_break_sequences = [regex.compile(seq) for seq in self.break_sequences]

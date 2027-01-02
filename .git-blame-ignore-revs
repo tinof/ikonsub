@@ -1,0 +1,5 @@
+# Commits that only reformat code. GitHub skips them in blame; locally, run once:
+# git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: format the Python code at 100 columns (#93)
+e90cc063f101bbae03b211f4c406fc90d1a8cd83

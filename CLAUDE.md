@@ -23,7 +23,7 @@ Secrets are stored in a .env file - NEVER read the contents of the file.
 make install
 ```
 
-This installs all optional provider dependencies (Gemini, OpenAI, Claude) and the dev tools (ruff, basedpyright, codespell, pytest).
+This installs all optional provider dependencies (Gemini, OpenAI, Claude) and the dev tools (ruff, ty, codespell, pytest).
 
 ### System-Wide CLI (via `uv tool`)
 
@@ -128,7 +128,7 @@ The few existing exceptions are deliberate: the module-level `try`/`except Impor
 
 - Always run `make check` before finishing a task. It includes the tests.
 - `make check` also checks spelling (`instructions/` is left out: its wording is part of the prompt).
-- `make check` lints, format-checks and type-checks `PySubtrans/`, `scripts/`, `tools/` and `tests/`: ruff with a pinned `select` list (ruff 0.17 widened its defaults, so do not switch back to `extend-select`) at 100 columns, and basedpyright in standard mode, which also fails on unneeded `# type: ignore` comments.
+- `make check` lints, format-checks and type-checks `PySubtrans/`, `scripts/`, `tools/` and `tests/`: ruff with a pinned `select` list (ruff 0.17 widened its defaults, so do not switch back to `extend-select`) at 100 columns, and [ty](https://docs.astral.sh/ty/). Fix the cause of a type error; when that is not possible, name the rule (`# ty: ignore[rule-name]`), because ty fails on a bare or an unneeded ignore.
 - If needed for compatibility validation, run `uv run python tests/unit_tests.py`.
 
 ## Finnish Readability Pipeline (development notes)

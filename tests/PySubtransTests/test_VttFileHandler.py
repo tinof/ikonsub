@@ -2,6 +2,7 @@ import os
 import tempfile
 import unittest
 from datetime import timedelta
+from typing import Any
 
 from PySubtrans.Formats.VttFileHandler import VttFileHandler
 from PySubtrans.Helpers.TestCases import LoggedTestCase
@@ -103,7 +104,7 @@ Third subtitle line with <i>formatting</i>
     def test_composition_variations(self):
         """Test composition of various WebVTT scenarios."""
 
-        test_cases = [
+        test_cases: list[dict[str, Any]] = [
             {
                 "test_name": "basic_composition",
                 "lines": [
@@ -324,7 +325,7 @@ Third subtitle with ID
 
     def test_vtt_parsing_variations(self):
         """Test parsing of various WebVTT content formats."""
-        test_cases = [
+        test_cases: list[dict[str, Any]] = [
             {
                 "test_name": "empty_vtt",
                 "content": """WEBVTT

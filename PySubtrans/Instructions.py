@@ -1,3 +1,5 @@
+from typing import Any
+
 DEFAULT_TASK_TYPE = "Translation"
 
 default_user_prompt = "Translate these subtitles [ for movie][ to language]"
@@ -53,7 +55,7 @@ default_retry_instructions = linesep.join(
 
 
 class Instructions:
-    def __init__(self, settings: dict) -> None:
+    def __init__(self, settings: dict[str, Any]) -> None:
         self.prompt: str | None = None
         self.instructions: str | None = None
         self.retry_instructions: str | None = None

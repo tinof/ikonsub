@@ -1,6 +1,7 @@
 import logging
 import threading
 import time
+from typing import Any
 
 from PySubtrans.Instructions import DEFAULT_TASK_TYPE
 from PySubtrans.Options import Options
@@ -98,7 +99,7 @@ class TranslationClient:
         user_prompt: str,
         instructions: str,
         lines: list[SubtitleLine],
-        context: dict,
+        context: dict[str, Any],
     ) -> TranslationPrompt:
         """
         Generate a translation prompt for the context

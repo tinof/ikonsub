@@ -45,6 +45,7 @@ import logging
 import pathlib
 import sys
 from contextlib import contextmanager
+from typing import Any
 
 from PySubtrans import (
     Options,
@@ -508,7 +509,7 @@ class ProgressDisplay:
         self._current_file = None
         self._preview = False
 
-    def _on_preprocessed(self, _sender, scenes: list) -> None:
+    def _on_preprocessed(self, _sender, scenes: list[Any]) -> None:
         self._total_scenes = len(scenes)
         self._total_batches = sum(len(scene.batches) for scene in scenes)
         self._total_lines = sum(scene.linecount for scene in scenes)

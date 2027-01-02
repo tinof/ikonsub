@@ -31,7 +31,7 @@ def preprocess_test(subtitles: Subtitles, logger, options: SettingsType):
     logger.info("")
 
     max_line_duration = options.get_float("max_line_duration") or 0.0
-    options.get_float("min_line_duration") or 0.0  # type: ignore[unused-variable]
+    options.get_float("min_line_duration") or 0.0
 
     for line in test_lines:
         if max_line_duration > 0.0 and line.duration.total_seconds() > max_line_duration:

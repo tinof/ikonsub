@@ -147,7 +147,7 @@ class RecordingClient(DummyTranslationClient):
         user_prompt: str,
         instructions: str,
         lines: list[SubtitleLine],
-        context: dict,
+        context: dict[str, Any],
     ) -> TranslationPrompt:
         prompt = TranslationClient.BuildTranslationPrompt(
             self, user_prompt, instructions, lines, context

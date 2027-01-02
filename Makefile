@@ -33,10 +33,10 @@ lint-check:
 	uv run --locked codespell $(CODESPELL_PATHS)
 	uv run --locked ruff check
 	uv run --locked ruff format --check
-	uv run --locked basedpyright
+	uv run --locked ty check
 
 typecheck:
-	uv run basedpyright
+	uv run ty check
 
 lint: fmt typecheck
 

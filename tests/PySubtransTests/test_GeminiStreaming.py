@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 from google.genai.types import (
@@ -49,7 +50,7 @@ class GeminiStreamingFinishReasonTests(LoggedTestCase):
         prompt.content = "1. Hello"
         return TranslationRequest(prompt, lambda translation: None)
 
-    def _stream(self, chunks: list[GenerateContentResponse]) -> dict | None:
+    def _stream(self, chunks: list[GenerateContentResponse]) -> dict[str, Any] | None:
         client = self._make_client()
         sdk = MagicMock()
         sdk.models.generate_content_stream.return_value = iter(chunks)

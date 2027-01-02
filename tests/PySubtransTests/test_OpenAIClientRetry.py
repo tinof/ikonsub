@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import httpx2
@@ -95,7 +96,7 @@ def _completed(text: str) -> ResponseCompletedEvent:
     )
 
 
-def _dropped_stream(error: Exception) -> Iterator:
+def _dropped_stream(error: Exception) -> Iterator[Any]:
     yield _delta("#1\nHei\n\n")
     yield _delta("#2\nPa")
     raise error
@@ -104,7 +105,7 @@ def _dropped_stream(error: Exception) -> Iterator:
 class ChatClientRetryTests(LoggedTestCase):
     """Connection errors in the chat client are retried with backoff."""
 
-    def _send(self, side_effect: list) -> tuple[str | None, MagicMock, MagicMock]:
+    def _send(self, side_effect: list[Any]) -> tuple[str | None, MagicMock, MagicMock]:
         client = ChatGPTClient(_settings())
         sdk = MagicMock()
         sdk.chat.completions.create.side_effect = side_effect
@@ -149,7 +150,7 @@ class ResponsesClientRetryTests(LoggedTestCase):
     """Connection errors in the Responses client are retried from a clean slate."""
 
     def _send(
-        self, side_effect: list, updates: list[str]
+        self, side_effect: list[Any], updates: list[str]
     ) -> tuple[TranslationRequest, str | None, MagicMock]:
         client = OpenAIReasoningClient(_settings())
         sdk = MagicMock()

@@ -6,6 +6,7 @@ from PySubtrans.SubtitleError import (
     LeakedAnnotationError,
     LineTooLongError,
     ReadingSpeedError,
+    SubtitleError,
     TooManyNewlinesError,
     UnmatchedLinesError,
     UntranslatedLinesError,
@@ -193,7 +194,7 @@ class TestSubtitleValidator(LoggedTestCase):
 
 
 class TestLeakedAnnotationValidation(LoggedTestCase):
-    def _validate(self, text: str) -> list[Exception]:
+    def _validate(self, text: str) -> list[SubtitleError]:
         validator = SubtitleValidator(Options())
         line = SubtitleLine(
             {

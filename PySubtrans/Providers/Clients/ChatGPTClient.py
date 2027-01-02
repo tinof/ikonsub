@@ -37,13 +37,13 @@ class ChatGPTClient(OpenAIClient):
         if not request.prompt.content or not isinstance(request.prompt.content, list):
             raise TranslationError(_("No content provided for translation"))
 
-        messages: list[dict] = request.prompt.content  # type: ignore[arg-type]
+        messages: list[dict[str, Any]] = request.prompt.content  # ty: ignore[invalid-assignment]
 
         assert self.client is not None
         assert self.model is not None
         result: ChatCompletion = self.client.chat.completions.create(
             model=self.model,
-            messages=messages,  # type: ignore[arg-type]
+            messages=messages,  # ty: ignore[invalid-argument-type]
             temperature=temperature,
         )
 

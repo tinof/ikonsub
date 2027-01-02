@@ -34,7 +34,7 @@ class SubtitleLine:
 
     def __init__(
         self,
-        line: SubtitleLine | str | dict | None = None,
+        line: SubtitleLine | str | dict[str, Any] | None = None,
         translation: str | None = None,
         original: str | None = None,
     ):

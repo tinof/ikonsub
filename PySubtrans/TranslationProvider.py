@@ -1,4 +1,4 @@
-from typing import cast
+from typing import Any, cast
 
 from PySubtrans.Options import Options
 from PySubtrans.SettingsType import SettingsType
@@ -57,7 +57,7 @@ class TranslationProvider:
         Update the settings for the provider
         """
         if isinstance(settings, Options):
-            options = cast(Options, settings)
+            options = settings
             options.InitialiseProviderSettings(self.name, self.settings)
             settings = options.provider_settings[self.name]
 
@@ -67,7 +67,7 @@ class TranslationProvider:
                 self.settings[k] = v
 
     @classmethod
-    def get_providers(cls) -> dict:
+    def get_providers(cls) -> dict[str, Any]:
         """
         Return a dictionary of all available providers
         """

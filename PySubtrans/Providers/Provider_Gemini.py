@@ -2,6 +2,7 @@ import importlib.util
 import logging
 import os
 import subprocess
+from typing import Any
 
 from PySubtrans.Options import env_bool, env_float, env_int
 from PySubtrans.SettingsType import SettingsType
@@ -267,7 +268,7 @@ else:
 
                 return genai.Client(api_key=self.api_key)
 
-            def _deduplicate_models(self, models: list) -> list:
+            def _deduplicate_models(self, models: list[Any]) -> list[Any]:
                 """Deduplicate models by display name, preferring -latest versions"""
                 # Group models by display name
                 model_groups = defaultdict(list)

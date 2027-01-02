@@ -78,7 +78,7 @@ class FakeSystem:
         self.iostat_stdout = iostat_stdout
         self.failing = failing or set()
 
-    def run(self, args: list[str], **kwargs) -> subprocess.CompletedProcess:
+    def run(self, args: list[str], **kwargs) -> subprocess.CompletedProcess[str]:
         name = args[0]
         if name == "which":
             return subprocess.CompletedProcess(args, 0 if args[1] in self.tools else 1)

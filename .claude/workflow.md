@@ -145,7 +145,7 @@ none
 ## Notes
 
 `gate` is the same check CI runs (`.github/workflows/ci.yml`): the lock file, codespell, ruff, ruff
-format, basedpyright standard and pytest. Every needed tool is installed on the Oracle host, so `gate-fallback` is `none`.
+format, ty and pytest. Every needed tool is installed on the Oracle host, so `gate-fallback` is `none`.
 `gate-skip` lists only prose docs; `AGENTS.md`/`CLAUDE.md` are excluded on purpose because they carry
 rules agents follow. This host runs Gemini through Vertex with gcloud credentials, so `credentials`
 accepts that as well as API keys. The repo had no tags or release doc on 2026-11-05, so `## Release` is `none`; E2

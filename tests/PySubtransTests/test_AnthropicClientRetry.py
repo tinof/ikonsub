@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import anthropic
@@ -49,7 +50,7 @@ def _stream(message: MagicMock, chunks: list[str] | None = None) -> MagicMock:
     return context
 
 
-def _streams(side_effect: list) -> list:
+def _streams(side_effect: list[Any]) -> list[Any]:
     """Wrap messages in stream contexts; errors are raised by the stream() call"""
     return [item if isinstance(item, BaseException) else _stream(item) for item in side_effect]
 
@@ -79,7 +80,7 @@ class AnthropicClientRetryTests(LoggedTestCase):
         prompt.system_prompt = "Translate."
         return TranslationRequest(prompt, None)
 
-    def _send(self, client: AnthropicClient, side_effect: list) -> MagicMock:
+    def _send(self, client: AnthropicClient, side_effect: list[Any]) -> MagicMock:
         sdk = MagicMock()
         sdk.messages.stream.side_effect = _streams(side_effect)
         client.client = sdk

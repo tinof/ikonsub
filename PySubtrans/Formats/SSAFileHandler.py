@@ -1,5 +1,5 @@
 from datetime import timedelta
-from typing import TextIO
+from typing import Any, TextIO
 
 import pysubs2
 import pysubs2.time
@@ -215,7 +215,7 @@ class SSAFileHandler(SubtitleFileHandler):
 
         return event
 
-    def _parse_metadata(self, subs: pysubs2.SSAFile, subtitle_format: str) -> dict:
+    def _parse_metadata(self, subs: pysubs2.SSAFile, subtitle_format: str) -> dict[str, Any]:
         """
         Convert pysubs2 metadata to JSON-serializable format.
         Handles Color objects and other pysubs2-specific types.
@@ -242,7 +242,7 @@ class SSAFileHandler(SubtitleFileHandler):
         metadata["styles"] = styles
         return metadata
 
-    def _build_metadata(self, subs: pysubs2.SSAFile, metadata: dict) -> None:
+    def _build_metadata(self, subs: pysubs2.SSAFile, metadata: dict[str, Any]) -> None:
         """
         Restore pysubs2 metadata from JSON-serialized format.
         Converts Color dicts back to pysubs2.Color objects.
@@ -276,7 +276,7 @@ class SSAFileHandler(SubtitleFileHandler):
         if "aegisub_project" in metadata and hasattr(subs, "aegisub_project"):
             subs.aegisub_project.update(metadata["aegisub_project"])
 
-    def _extract_whole_line_tags(self, ssa_text: str) -> dict:
+    def _extract_whole_line_tags(self, ssa_text: str) -> dict[str, Any]:
         """Extract whole-line SSA override tags from start of line and return as metadata."""
         if not ssa_text:
             return {}
@@ -307,7 +307,7 @@ class SSAFileHandler(SubtitleFileHandler):
 
         return metadata
 
-    def _restore_whole_line_tags(self, text: str, metadata: dict) -> str:
+    def _restore_whole_line_tags(self, text: str, metadata: dict[str, Any]) -> str:
         """Restore whole-line SSA tags from metadata."""
         if "override_tags_start" in metadata:
             return f"{metadata['override_tags_start']}{text}"

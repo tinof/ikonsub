@@ -249,7 +249,7 @@ class TranslationEventsTests(SubtitleTestCase):
         logger = TestLogger()
 
         # Connect and emit signals
-        events.connect_logger(logger)  # type: ignore
+        events.connect_logger(logger)  # ty: ignore[invalid-argument-type]
         events.error.send(self, message="Test error")
         events.warning.send(self, message="Test warning")
         events.info.send(self, message="Test info")

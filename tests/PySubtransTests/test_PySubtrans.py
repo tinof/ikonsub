@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from typing import Any
 
 from PySubtrans import (
     SubtitleBuilder,
@@ -203,7 +204,7 @@ class PySubtransConvenienceTests(LoggedTestCase):
         options = self._create_options()
 
         # Use the realistic test JSON data from chinese_dinner module
-        json_data = chinese_dinner_json_data
+        json_data: dict[str, Any] = chinese_dinner_json_data
 
         self.assertLoggedGreater(
             "JSON scenes loaded",

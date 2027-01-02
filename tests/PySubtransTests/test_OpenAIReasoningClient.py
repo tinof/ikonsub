@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 from openai.types import responses as responses_types
@@ -32,7 +33,7 @@ def _make_response(
     reasoning_item: ResponseReasoningItem | None = None,
 ) -> responses_types.Response:
     """Build a Responses API result with an optional reasoning item and message text."""
-    output: list = [reasoning_item] if reasoning_item else []
+    output: list[Any] = [reasoning_item] if reasoning_item else []
     if text is not None:
         output.append(
             ResponseOutputMessage.model_construct(
@@ -245,7 +246,7 @@ class OpenAIReasoningFinishReasonTests(LoggedTestCase):
         self.client = OpenAIReasoningClient(settings)
         self.client.client = MagicMock()
 
-    def _send(self, response: responses_types.Response) -> dict | None:
+    def _send(self, response: responses_types.Response) -> dict[str, Any] | None:
         with patch.object(OpenAIReasoningClient, "_get_client_response", return_value=response):
             return self.client._send_messages(_make_request(), temperature=None)
 
@@ -309,7 +310,7 @@ class OpenAIReasoningFinishReasonTests(LoggedTestCase):
         event = ResponseIncompleteEvent.model_construct(
             response=response, type="response.incomplete", sequence_number=1
         )
-        self.client.client.responses.create.return_value = iter([event])  # type: ignore[union-attr]
+        self.client.client.responses.create.return_value = iter([event])  # ty: ignore[missing-attribute, missing-union-attribute]
 
         result = self.client._send_messages(_make_request(streaming=True), temperature=None)
         assert result is not None

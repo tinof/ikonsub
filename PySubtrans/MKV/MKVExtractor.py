@@ -3,6 +3,7 @@ import logging
 import subprocess
 import time
 from pathlib import Path
+from typing import Any
 
 from ffmpeg_progress_yield import FfmpegProgress
 from rich.progress import (
@@ -19,7 +20,7 @@ logger = logging.getLogger("exsubs")
 FFPROBE_TIMEOUT_SECONDS = 120
 
 
-def get_mkv_subtitle_tracks(video_file: Path) -> list[dict]:
+def get_mkv_subtitle_tracks(video_file: Path) -> list[dict[str, Any]]:
     """Get subtitle tracks from MKV file using ffprobe"""
     try:
         if not video_file.exists():
@@ -92,7 +93,7 @@ def get_mkv_subtitle_tracks(video_file: Path) -> list[dict]:
         return []
 
 
-def select_track_interactively(tracks: list[dict], console) -> dict | None:
+def select_track_interactively(tracks: list[dict[str, Any]], console) -> dict[str, Any] | None:
     """Allow user to manually select a subtitle track"""
     if not tracks:
         console.print("[red]No subtitle tracks found.[/red]")
@@ -142,7 +143,7 @@ def select_track_interactively(tracks: list[dict], console) -> dict | None:
             return None
 
 
-def select_best_track_with_fallback(tracks: list[dict]) -> dict | None:
+def select_best_track_with_fallback(tracks: list[dict[str, Any]]) -> dict[str, Any] | None:
     """
     Select best track based on robust priority list:
     1. Swedish (Nordic Gold)
@@ -178,7 +179,7 @@ def select_best_track_with_fallback(tracks: list[dict]) -> dict | None:
     def normalize_lang(lang: str) -> str:
         return lang.lower().strip()
 
-    def is_text_track(track: dict) -> bool:
+    def is_text_track(track: dict[str, Any]) -> bool:
         codec = (track.get("codec") or "").lower()
         # ffmpeg codec names for text subs
         text_codecs = ["subrip", "srt", "ass", "ssa", "webvtt", "mov_text", "text"]
@@ -194,7 +195,7 @@ def select_best_track_with_fallback(tracks: list[dict]) -> dict | None:
     candidate_tracks = text_tracks
 
     # Helper to find track in a specific language set
-    def find_track_in_languages(langs: set[str]) -> dict | None:
+    def find_track_in_languages(langs: set[str]) -> dict[str, Any] | None:
         matches = []
         for track in candidate_tracks:
             lang = normalize_lang(track.get("tags", {}).get("language", ""))

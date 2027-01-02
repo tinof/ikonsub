@@ -1,5 +1,5 @@
 from datetime import timedelta
-from typing import TextIO
+from typing import Any, TextIO
 
 import regex
 
@@ -124,7 +124,7 @@ class VttFileHandler(SubtitleFileHandler):
         hours, minutes, seconds, milliseconds = [int(p or 0) for p in time_parts]
         return timedelta(hours=hours, minutes=minutes, seconds=seconds, milliseconds=milliseconds)
 
-    def _parse_file_header(self, lines: list[str]) -> dict:
+    def _parse_file_header(self, lines: list[str]) -> dict[str, Any]:
         """Parse WebVTT file header including extended headers."""
         header_lines = [lines[0].strip()]
         header_end_idx = 1
@@ -154,7 +154,7 @@ class VttFileHandler(SubtitleFileHandler):
             or self._NOTE_BLOCK_START.match(line)
         )
 
-    def _parse_cues(self, lines: list[str], file_metadata: dict) -> list[SubtitleLine]:
+    def _parse_cues(self, lines: list[str], file_metadata: dict[str, Any]) -> list[SubtitleLine]:
         """Parse all cues from lines starting after header."""
         subtitle_lines = []
         i = file_metadata.pop("_header_end_idx", 1)
@@ -293,7 +293,7 @@ class VttFileHandler(SubtitleFileHandler):
 
         return "\n".join(note_lines) if len(note_lines) > 1 else note_lines[0], i
 
-    def _process_vtt_text(self, text: str) -> tuple[str, dict]:
+    def _process_vtt_text(self, text: str) -> tuple[str, dict[str, Any]]:
         """Process VTT text and extract metadata for internal representation."""
         if not text:
             return "", {}
@@ -318,7 +318,7 @@ class VttFileHandler(SubtitleFileHandler):
 
         return processed_text.strip(), metadata
 
-    def _restore_vtt_text(self, text: str, metadata: dict) -> str:
+    def _restore_vtt_text(self, text: str, metadata: dict[str, Any]) -> str:
         """Restore VTT text for output, adding back voice tags."""
         if not text:
             return ""
