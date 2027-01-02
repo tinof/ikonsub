@@ -344,6 +344,15 @@ class TestTransubsModeSettings(LoggedTestCase):
             self.assertLoggedTrue(f"{label} parallel", settings["parallel_batches"])
             self.assertLoggedEqual(f"{label} sizes", expected, _batch_sizes(settings))
 
+    def test_context_summaries(self):
+        for label, flag, env, expected in (
+            ("openai", "gpt", {}, 6),
+            ("claude", "claude", {}, 10),
+            ("claude env", "claude", {"MAX_CONTEXT_SUMMARIES": "3"}, 3),
+        ):
+            settings = CaptureTransubsSettings(flag, env)
+            self.assertLoggedEqual(label, expected, settings["max_context_summaries"])
+
     def test_rate_limits(self):
         for label, flag, env, expected in (
             ("vertex", "gemini", {}, None),
