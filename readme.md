@@ -372,7 +372,7 @@ The report prints the mean score per dimension for A and B, the A minus B differ
 
 ## Development
 
-The project uses `uv` for all development tasks.
+The project uses `uv` for all development tasks. Development needs uv 0.12.24 or newer, below 0.15.
 
 ```sh
 git clone https://github.com/tinof/ikonsub.git
