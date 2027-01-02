@@ -141,6 +141,19 @@ class TestEpisodeContextPrompts(EpisodeContextCase):
             self.assertLoggedEqual("three batch lines", 3, len(LINE_NUMBER.findall(rest)))
         self.assertLoggedEqual("all translated", 12, len(subtitles.translated or []))
 
+    def test_a_parallel_retranslation_does_not_bring_the_history_back(self) -> None:
+        """A retranslation restores the context that an earlier run saved on each batch."""
+        subtitles = _subtitles(6)
+        for batch in subtitles.scenes[0].batches:
+            batch.AddContext("history", ["scene 1: an earlier summary"])
+        translator, client = self._translator(parallel_batches=True, retranslate=True)
+
+        translator.TranslateSubtitles(subtitles)
+
+        self.assertLoggedEqual("requests", 2, len(client.sent))
+        for message in client.sent:
+            self.assertLoggedNotIn("no history", "<history>", message)
+
     def test_sequential_prefix_survives_input_substitutions(self) -> None:
         """
         A batch rewrites its source lines when it is sent. This substitution changes them

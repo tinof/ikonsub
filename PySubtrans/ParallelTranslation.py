@@ -28,9 +28,6 @@ class ParallelTranslationMixin(TranslatorBase):
         max_history_tokens = self.settings.get_int("max_context_history_tokens", 10000)
         if max_history_tokens is None:
             max_history_tokens = 10000
-        if self.episode_context:
-            # The episode block already holds these lines: a budget of 0 leaves out <history>
-            max_history_tokens = 0
         all_contexts = PrecomputeAllBatchContexts(subtitles, max_history_tokens)
 
         batches_to_translate = self._collect_pending_batches(subtitles, all_contexts)
@@ -198,6 +195,11 @@ class ParallelTranslationMixin(TranslatorBase):
         logging.debug(
             f"Translating scene {batch.scene} batch {batch.number} with {len(originals)} lines..."
         )
+
+        if self.episode_context:
+            # The episode block already holds these lines. Dropped here and not earlier: a
+            # retranslation restores the history an earlier run saved on the batch.
+            context.pop("history", None)
 
         # Build context
         context["batch"] = f"Scene {batch.scene} batch {batch.number}"
