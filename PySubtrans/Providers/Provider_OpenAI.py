@@ -26,7 +26,7 @@ else:
         class OpenAiProvider(TranslationProvider):
             name = "OpenAI"
 
-            def __init__(self, settings: SettingsType):
+            def __init__(self, settings: SettingsType) -> None:
                 super().__init__(
                     self.name,
                     SettingsType(
@@ -145,7 +145,7 @@ else:
                         model
                         for model in model_list
                         if not any(
-                            [model.find(exclude) >= 0 for exclude in self.excluded_model_types]
+                            model.find(exclude) >= 0 for exclude in self.excluded_model_types
                         )
                     ]
 

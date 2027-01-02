@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from ffmpeg_progress_yield import FfmpegProgress
+from rich.console import Console
 from rich.progress import (
     BarColumn,
     Progress,
@@ -93,7 +94,9 @@ def get_mkv_subtitle_tracks(video_file: Path) -> list[dict[str, Any]]:
         return []
 
 
-def select_track_interactively(tracks: list[dict[str, Any]], console) -> dict[str, Any] | None:
+def select_track_interactively(
+    tracks: list[dict[str, Any]], console: Console
+) -> dict[str, Any] | None:
     """Allow user to manually select a subtitle track"""
     if not tracks:
         console.print("[red]No subtitle tracks found.[/red]")
@@ -210,7 +213,7 @@ def select_best_track_with_fallback(tracks: list[dict[str, Any]]) -> dict[str, A
         # 1. Not Forced (Full dialogue)
         # 2. Not SDH (Cleaner)
 
-        def score_track(t):
+        def score_track(t: dict[str, Any]) -> int:
             disp = t.get("disposition", {})
             score = 10
             if disp.get("forced"):
@@ -267,7 +270,7 @@ def extract_track_with_progress(
     subtitle_file: Path,
     track_id: int,
     show_progress: bool = True,
-    console=None,
+    console: Console | None = None,
 ) -> bool:
     """Extract subtitle from MKV file using ffmpeg with progress bar.
 

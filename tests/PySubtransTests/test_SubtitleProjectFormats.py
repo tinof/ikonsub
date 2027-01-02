@@ -2,7 +2,7 @@ import json
 import os
 import tempfile
 import unittest
-from typing import TextIO
+from typing import ClassVar, TextIO
 
 from PySubtrans.Formats.SrtFileHandler import SrtFileHandler
 from PySubtrans.Formats.SSAFileHandler import SSAFileHandler
@@ -26,7 +26,7 @@ class DummyHandler(SubtitleFileHandler):
     A dummy subtitle handler for testing purposes.
     """
 
-    SUPPORTED_EXTENSIONS: dict[str, int] = {".dummy": 1}
+    SUPPORTED_EXTENSIONS: ClassVar[dict[str, int]] = {".dummy": 1}
 
     def parse_file(self, file_obj: TextIO) -> SubtitleData:
         return SubtitleData(lines=[], metadata={})

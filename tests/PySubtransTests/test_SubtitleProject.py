@@ -59,7 +59,7 @@ class SubtitleProjectTests(SubtitleTestCase):
 
         # Test that default project settings are applied
         default_settings = SubtitleProject.DEFAULT_PROJECT_SETTINGS
-        for key in default_settings.keys():
+        for key in default_settings:
             if default_settings[key] is None:
                 continue
             actual_value = project.subtitles.settings.get(key)
@@ -613,9 +613,8 @@ Modified subtitle line 2
         """GetEditor should not mark the project dirty if the edit fails"""
         project = SubtitleProject(persistent=True)
 
-        with self.assertRaises(ValueError):
-            with project.GetEditor():
-                raise ValueError("Test edit failure")
+        with self.assertRaises(ValueError), project.GetEditor():
+            raise ValueError("Test edit failure")
 
         self.assertLoggedFalse("needs_writing after failed edit", project.needs_writing)
 

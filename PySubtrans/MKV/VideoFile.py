@@ -13,7 +13,7 @@ class VideoFile:
         r"[Ss](\d{1,2})[Ee](\d{1,2})|(\d{1,2})x(\d{1,2})|(\d{1,2})\.(\d{1,2})"
     )
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path) -> None:
         self.path = path
         season, episode = self._parse_season_episode(path.name)
         self.season = season
@@ -36,5 +36,5 @@ class VideoFile:
         # If no pattern matches, return (0, 0) to put at start of sort
         return (0, 0)
 
-    def __lt__(self, other):
+    def __lt__(self, other: VideoFile) -> bool:
         return (self.season, self.episode) < (other.season, other.episode)

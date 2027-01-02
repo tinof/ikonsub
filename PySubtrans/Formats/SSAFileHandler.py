@@ -1,5 +1,5 @@
 from datetime import timedelta
-from typing import Any, TextIO
+from typing import Any, ClassVar, TextIO
 
 import pysubs2
 import pysubs2.time
@@ -55,7 +55,7 @@ class SSAFileHandler(SubtitleFileHandler):
     Supports reading and writing SSA/ASS with file- and line-level metadata.
     """
 
-    SUPPORTED_EXTENSIONS = {".ass": 10, ".ssa": 10}
+    SUPPORTED_EXTENSIONS: ClassVar[dict[str, int]] = {".ass": 10, ".ssa": 10}
 
     def load_file(self, path: str) -> SubtitleData:
         # TEST: Use .ssa extension as format hint to detect Marked lines ... this causes more problems than it fixes, let's trust pysubs2
@@ -125,7 +125,7 @@ class SSAFileHandler(SubtitleFileHandler):
 
         return subs.to_string(file_format)
 
-    def _parse_subs(self, subs: pysubs2.SSAFile):
+    def _parse_subs(self, subs: pysubs2.SSAFile) -> SubtitleData:
         """
         Convert pysubs2 subtitles to SubtitleLines, adding an index
         """

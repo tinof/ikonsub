@@ -2,6 +2,7 @@ import logging
 import os
 from argparse import ArgumentParser, Namespace
 from dataclasses import dataclass
+from typing import Any
 
 from PySubtrans import batch_subtitles, init_options, preprocess_subtitles
 from PySubtrans.Helpers import GetOutputPath
@@ -242,7 +243,7 @@ def HandleFormatListing(args: Namespace) -> None:
         raise SystemExit(0)
 
 
-def CreateOptions(args: Namespace, provider: str, **kwargs) -> Options:
+def CreateOptions(args: Namespace, provider: str, **kwargs: Any) -> Options:
     """Create options with additional arguments"""
     settings = {
         "api_key": args.apikey,

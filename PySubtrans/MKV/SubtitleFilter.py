@@ -116,7 +116,7 @@ def _manual_encoding_conversion(sub_file: Path) -> bool:
     return False
 
 
-def preprocess_timecodes(sub_file: Path):
+def preprocess_timecodes(sub_file: Path) -> None:
     """Fix encoding and timecode formats before filtering"""
     # First, ensure the file is UTF-8 encoded
     if not detect_and_convert_encoding(sub_file):
@@ -133,7 +133,7 @@ def preprocess_timecodes(sub_file: Path):
         f.write(processed)
 
 
-def postprocess_timecodes(sub_file: Path):
+def postprocess_timecodes(sub_file: Path) -> None:
     """Restore original timecode format after filtering"""
     with open(sub_file, encoding="utf-8") as f:
         content = f.read()
@@ -145,7 +145,7 @@ def postprocess_timecodes(sub_file: Path):
         f.write(processed)
 
 
-def filter_subtitles(sub_file: Path):
+def filter_subtitles(sub_file: Path) -> None:
     """Filter subtitles with subtitle_filter"""
     try:
         subs = Subtitles(str(sub_file))

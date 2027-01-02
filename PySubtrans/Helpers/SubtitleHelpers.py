@@ -133,7 +133,9 @@ def RestoreOmittedTranslations(
     return restored
 
 
-def ResyncTranslatedLines(original_lines: list[SubtitleLine], translated_lines: list[SubtitleLine]):
+def ResyncTranslatedLines(
+    original_lines: list[SubtitleLine], translated_lines: list[SubtitleLine]
+) -> None:
     """
     Copy number, start and end from original lines to matching translated lines.
     """
@@ -195,9 +197,9 @@ def FindSplitPoint(
         split_time = GetProportionalDuration(line, split_index, min_duration)
 
         # Skip if the split is too close to the start or end (exception for newlines)
-        if split_time < min_duration or (line.duration - split_time) < min_duration:
-            if priority > 0:
-                continue
+        too_close = split_time < min_duration or (line.duration - split_time) < min_duration
+        if too_close and priority > 0:
+            continue
 
         return split_index
 

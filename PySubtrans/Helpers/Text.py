@@ -38,7 +38,8 @@ priority_break_sequences = [
     r"(?=<([ib])>[^<]*</\1>)",  # Look ahead to find a block in italics or bold
 ]
 
-break_sequences = priority_break_sequences + [
+break_sequences = [
+    *priority_break_sequences,
     r"[.!?](\s|\")",  # End of sentence punctuation like '!', '?', possibly at the end of a quote
     r"[？！。…，、﹑]",  # Full-width punctuation (does not need to be followed by whitespace)
     r"[,](\s|\")",  # Commas followed by whitespace or quote
@@ -75,7 +76,7 @@ fullwidth_punctuation_map = {
 fullwidth_pattern = r"(?<=[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}])(?P<punct>[,.;:?!\-])(?=[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}])"
 
 
-def RemoveWhitespaceAndPunctuation(string) -> str:
+def RemoveWhitespaceAndPunctuation(string: str) -> str:
     """
     Remove all whitespace and punctuation from a string
     """
@@ -212,7 +213,7 @@ def EnsureFullWidthPunctuation(text: str) -> str:
     """
 
     # Function to replace each punctuation mark found with its full-width counterpart
-    def replace(match):
+    def replace(match: regex.Match[str]) -> str:
         punctuation = match.group("punct")
         return fullwidth_punctuation_map[punctuation]
 
@@ -220,7 +221,7 @@ def EnsureFullWidthPunctuation(text: str) -> str:
     return regex.sub(fullwidth_pattern, replace, text)
 
 
-def CompileDialogSplitPattern(dialog_marker):
+def CompileDialogSplitPattern(dialog_marker: str) -> regex.Pattern[str]:
     """
     Compile a regex pattern to split lines at dialog markers
     """
@@ -401,7 +402,7 @@ def RemoveFillerWords(text: str, fillerWords: str | list[str] | regex.Pattern[An
         previous_start: int,
         previous_end: int,
         capitalise_first_letter: bool,
-    ):
+    ) -> None:
         if previous_end > previous_start:
             if capitalise_first_letter:
                 first_letter = text[previous_start].upper()
@@ -483,7 +484,7 @@ def ExtractTag(tagname: str, text: str) -> tuple[str, str | None]:
     return text, tag
 
 
-def ExtractTagList(tagname, text):
+def ExtractTagList(tagname: str, text: str) -> tuple[str, list[str]]:
     """
     Look for an xml-like tag in the input text, and extract the contents as a comma or newline separated list.
     """
@@ -496,7 +497,7 @@ def ExtractTagList(tagname, text):
 
 def SanitiseSummary(
     summary: str, movie_name: str | None = None, max_summary_length: int | None = None
-):
+) -> str | None:
     """
     Remove trivial parts of summary text and limit the length if required
     """

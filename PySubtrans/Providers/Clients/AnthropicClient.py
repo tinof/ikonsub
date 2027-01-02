@@ -2,7 +2,7 @@ import logging
 import threading
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import anthropic
 import httpx2
@@ -19,6 +19,12 @@ from PySubtrans.TranslationClient import TranslationClient
 from PySubtrans.TranslationPrompt import TranslationPrompt
 from PySubtrans.TranslationRequest import TranslationRequest
 from PySubtrans.UsageLedger import CLAUDE_USAGE_LEDGER
+
+if TYPE_CHECKING:
+    # Only for annotations, so an older SDK without one of these names still works
+    from anthropic.lib.streaming import BetaMessageStreamManager, MessageStreamManager
+    from anthropic.types.beta.parsed_beta_message import ParsedBetaMessage
+    from anthropic.types.parsed_message import ParsedMessage
 
 linesep = "\n"
 
@@ -104,7 +110,7 @@ class AnthropicClient(TranslationClient):
     Handles communication with Claude via the anthropic SDK
     """
 
-    def __init__(self, settings: SettingsType):
+    def __init__(self, settings: SettingsType) -> None:
         super().__init__(settings)
         self.client: anthropic.Anthropic | None = None
         self._client_lock = threading.Lock()
@@ -366,7 +372,9 @@ class AnthropicClient(TranslationClient):
 
         return result
 
-    def _get_client_response(self, request: TranslationRequest):
+    def _get_client_response(
+        self, request: TranslationRequest
+    ) -> ParsedMessage[None] | ParsedBetaMessage[None] | None:
         """
         Stream the request, with retry logic.
 
@@ -466,7 +474,9 @@ class AnthropicClient(TranslationClient):
             error=last_error,
         )
 
-    def _open_stream(self, client: anthropic.Anthropic, prompt: TranslationPrompt):
+    def _open_stream(
+        self, client: anthropic.Anthropic, prompt: TranslationPrompt
+    ) -> MessageStreamManager[None] | BetaMessageStreamManager[None]:
         """
         Open a message stream. The system prompt is byte-stable across batches, so it
         carries the cache breakpoint; the per-batch user message stays uncached.

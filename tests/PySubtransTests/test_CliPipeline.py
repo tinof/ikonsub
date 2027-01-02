@@ -896,15 +896,17 @@ class TestFinnishFixerInvocation(LoggedTestCase):
 
 class TestFfprobeTimeout(LoggedTestCase):
     def test_timeout_returns_no_tracks(self):
-        with tempfile.NamedTemporaryFile(suffix=".mkv") as video:
-            with patch.object(
+        with (
+            tempfile.NamedTemporaryFile(suffix=".mkv") as video,
+            patch.object(
                 MKVExtractor.subprocess,
                 "run",
                 side_effect=subprocess.TimeoutExpired(
                     "ffprobe", MKVExtractor.FFPROBE_TIMEOUT_SECONDS
                 ),
-            ) as run:
-                tracks = MKVExtractor.get_mkv_subtitle_tracks(Path(video.name))
+            ) as run,
+        ):
+            tracks = MKVExtractor.get_mkv_subtitle_tracks(Path(video.name))
         self.assertLoggedEqual("tracks", [], tracks)
         self.assertLoggedEqual(
             "timeout passed",

@@ -106,16 +106,16 @@ class TestGeminiDefaults(LoggedTestCase):
             patch.dict(os.environ, BASE_ENV, clear=True),
             patch.object(exsubs, "SubtitleProject", side_effect=_SettingsCaptured),
             patch.object(exsubs.console, "print") as console_print,
+            self.assertRaises(_SettingsCaptured),
         ):
-            with self.assertRaises(_SettingsCaptured):
-                exsubs.translate_subtitles(
-                    Path("episode.srt"),
-                    Path("episode.fi.srt"),
-                    MKVConfig(),
-                    TranslationMode.GEMINI,
-                    show_progress=False,
-                    show_metrics=False,
-                )
+            exsubs.translate_subtitles(
+                Path("episode.srt"),
+                Path("episode.fi.srt"),
+                MKVConfig(),
+                TranslationMode.GEMINI,
+                show_progress=False,
+                show_metrics=False,
+            )
         printed = _printed(console_print)
         self.assertLoggedIn("thinking line", "Thinking level: low", printed)
         self.assertLoggedNotIn("temperature line", "Temperature", printed)
@@ -152,11 +152,9 @@ def CaptureBatchTranslateSettings(
     with (
         patch.dict(os.environ, {**BASE_ENV, **(env or {})}, clear=True),
         patch.object(batch_translate, "init_options", side_effect=fake_init_options),
+        contextlib.suppress(_SettingsCaptured),
     ):
-        try:
-            batch_translate.build_config(batch_translate.parse_args(argv or []))
-        except _SettingsCaptured:
-            pass
+        batch_translate.build_config(batch_translate.parse_args(argv or []))
     return captured
 
 

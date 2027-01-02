@@ -10,7 +10,7 @@ class TranslationProvider:
     Base class for translation service providers.
     """
 
-    def __init__(self, name: str, settings: SettingsType):
+    def __init__(self, name: str, settings: SettingsType) -> None:
         self.name: str = name
         self.settings: SettingsType = settings
         self._available_models: list[str] = []
@@ -52,7 +52,7 @@ class TranslationProvider:
         """
         return True
 
-    def UpdateSettings(self, settings: SettingsType):
+    def UpdateSettings(self, settings: SettingsType) -> None:
         """
         Update the settings for the provider
         """
@@ -82,7 +82,7 @@ class TranslationProvider:
         return providers
 
     @classmethod
-    def get_provider(cls, options: Options):
+    def get_provider(cls, options: Options) -> TranslationProvider:
         """
         Create a new instance of the provider with the given name
         """
@@ -105,7 +105,7 @@ class TranslationProvider:
         return translation_provider
 
     @classmethod
-    def create_provider(cls, name, provider_settings):
+    def create_provider(cls, name: str, provider_settings: SettingsType) -> TranslationProvider:
         providers = cls.get_providers().items()
         for provider_name, provider in providers:
             if provider_name == name:

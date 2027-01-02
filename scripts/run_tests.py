@@ -100,7 +100,12 @@ def run_unit_tests(results_path: str) -> bool:
     return overall_success
 
 
-def run_functional_tests(tests_directory, subtitles_directory, results_directory, test_name=None):
+def run_functional_tests(
+    tests_directory: str,
+    subtitles_directory: str,
+    results_directory: str,
+    test_name: str | None = None,
+) -> tuple[int, int]:
     """
     Scans the given directory for .py files, imports them, and runs the run_tests function if it exists.
     If a test_name is specified, only that test is run.

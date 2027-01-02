@@ -29,7 +29,7 @@ def ExtractTagListSafely(tag: str, text: str) -> tuple[str, list[str]]:
 
 
 class Translation:
-    def __init__(self, content: dict[str, Any]):
+    def __init__(self, content: dict[str, Any]) -> None:
         self.content: dict[str, Any] = content or {}
         translation_text: str = content.get("text", "")
         self._text, context = self.ParseTranslation(translation_text)
@@ -41,7 +41,7 @@ class Translation:
 
     @property
     def has_translation(self) -> bool:
-        return True if self.text else False
+        return bool(self.text)
 
     @property
     def summary(self) -> str | None:

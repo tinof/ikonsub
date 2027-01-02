@@ -26,7 +26,7 @@ class TranslationPrompt:
     Class for formatting a prompt to request translation of a batch of subtitles
     """
 
-    def __init__(self, user_prompt: str, conversation: bool = True):
+    def __init__(self, user_prompt: str, conversation: bool = True) -> None:
         """
         Construct a translation prompt for a batch of subtitles
         """
@@ -165,9 +165,9 @@ class TranslationPrompt:
         messages.append({"role": assistant_role, "content": response})
 
         if errors:
-            unique_errors = set(
+            unique_errors = {
                 f"- {str(e).strip()}" for e in errors if isinstance(e, TranslationError)
-            )
+            }
             error_list = list(unique_errors)
             error_message = "\n".join(error_list)
             retry_prompt = f"There were some problems with the translation:\n{error_message}\n\nPlease correct them."

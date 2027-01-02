@@ -179,7 +179,7 @@ class TranslationResume:
         self._remove(self.state_path)
         self._remove(self.partial_path)
 
-    def _on_batch_translated(self, _sender: Any, batch: SubtitleBatch, **_kwargs: Any):
+    def _on_batch_translated(self, _sender: Any, batch: SubtitleBatch, **_kwargs: Any) -> None:
         with self._lock:
             self._finished.add((batch.scene, batch.number))
 

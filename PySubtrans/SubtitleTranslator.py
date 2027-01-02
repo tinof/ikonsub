@@ -54,7 +54,7 @@ class SubtitleTranslator(ParallelTranslationMixin, BatchRetryMixin, StreamingUpd
         settings: Options,
         translation_provider: TranslationProvider,
         resume: bool = False,
-    ):
+    ) -> None:
         """
         Initialise a SubtitleTranslator with translation options
         """
@@ -129,11 +129,11 @@ class SubtitleTranslator(ParallelTranslationMixin, BatchRetryMixin, StreamingUpd
         )
         self.validator = SubtitleValidator(settings)
 
-    def StopTranslating(self):
+    def StopTranslating(self) -> None:
         self.aborted = True
         self.client.AbortTranslation()
 
-    def TranslateSubtitles(self, subtitles: Subtitles):
+    def TranslateSubtitles(self, subtitles: Subtitles) -> None:
         """
         Translate a SubtitleFile
         """
@@ -182,7 +182,7 @@ class SubtitleTranslator(ParallelTranslationMixin, BatchRetryMixin, StreamingUpd
         subtitles.originals = originals
         subtitles.translated = translations
 
-    def _translate_sequential(self, subtitles: Subtitles):
+    def _translate_sequential(self, subtitles: Subtitles) -> None:
         """
         Traditional sequential batch translation with inter-batch context.
         """
@@ -222,9 +222,9 @@ class SubtitleTranslator(ParallelTranslationMixin, BatchRetryMixin, StreamingUpd
         self,
         subtitles: Subtitles,
         scene: SubtitleScene,
-        batch_numbers=None,
-        line_numbers=None,
-    ):
+        batch_numbers: list[int] | None = None,
+        line_numbers: list[int] | None = None,
+    ) -> None:
         """
         Send a scene for translation
         """
@@ -304,7 +304,7 @@ class SubtitleTranslator(ParallelTranslationMixin, BatchRetryMixin, StreamingUpd
         batch: SubtitleBatch,
         line_numbers: list[int] | None,
         context: dict[str, Any] | None,
-    ):
+    ) -> None:
         """
         Send batches of subtitles for translation, building up context.
         """
@@ -462,7 +462,7 @@ class SubtitleTranslator(ParallelTranslationMixin, BatchRetryMixin, StreamingUpd
         translation: Translation,
         line_numbers: list[int] | None,
         keep_previous: bool = False,
-    ):
+    ) -> None:
         """
         Attempt to extract translation from the API response.
         With keep_previous (a retry), a line the reply leaves out keeps its translation.
@@ -519,9 +519,7 @@ class SubtitleTranslator(ParallelTranslationMixin, BatchRetryMixin, StreamingUpd
         )
 
         batch.translation = translation
-        batch.errors = [
-            err for err in parser.errors if isinstance(err, str) or isinstance(err, SubtitleError)
-        ]
+        batch.errors = [err for err in parser.errors if isinstance(err, (str, SubtitleError))]
         if restored:
             unmatched = self._report_kept_lines(
                 batch, unmatched, restored, len(translated), line_numbers

@@ -1,5 +1,5 @@
 import logging
-from typing import Protocol
+from typing import Any, Protocol
 
 from blinker import Signal
 
@@ -7,9 +7,9 @@ from blinker import Signal
 class LoggerProtocol(Protocol):
     """Protocol for objects that can be used as loggers"""
 
-    def error(self, msg: object, *args, **kwargs) -> None: ...
-    def warning(self, msg: object, *args, **kwargs) -> None: ...
-    def info(self, msg: object, *args, **kwargs) -> None: ...
+    def error(self, msg: object, *args: Any, **kwargs: Any) -> None: ...
+    def warning(self, msg: object, *args: Any, **kwargs: Any) -> None: ...
+    def info(self, msg: object, *args: Any, **kwargs: Any) -> None: ...
 
 
 class TranslationEvents:
@@ -50,7 +50,7 @@ class TranslationEvents:
     warning: Signal
     info: Signal
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.preprocessed = Signal("translation-preprocessed")
         self.batch_translated = Signal("translation-batch-translated")
         self.batch_updated = Signal("translation-batch-updated")
@@ -66,7 +66,7 @@ class TranslationEvents:
         self._default_warning_wrapper = lambda sender, message: logging.warning(message)
         self._default_info_wrapper = lambda sender, message: logging.info(message)
 
-    def connect_default_loggers(self):
+    def connect_default_loggers(self) -> None:
         """
         Connect default logging handlers to logging signals.
         """
@@ -74,7 +74,7 @@ class TranslationEvents:
         self.warning.connect(self._default_warning_wrapper, weak=False)
         self.info.connect(self._default_info_wrapper, weak=False)
 
-    def disconnect_default_loggers(self):
+    def disconnect_default_loggers(self) -> None:
         """
         Disconnect default logging handlers from the signals.
         """
@@ -82,7 +82,7 @@ class TranslationEvents:
         self.warning.disconnect(self._default_warning_wrapper)
         self.info.disconnect(self._default_info_wrapper)
 
-    def connect_logger(self, logger: LoggerProtocol):
+    def connect_logger(self, logger: LoggerProtocol) -> None:
         """
         Connect a custom logger to the logging signals.
 
@@ -91,13 +91,13 @@ class TranslationEvents:
         """
 
         # Create wrapper functions to adapt signal kwargs to logger positional args
-        def error_wrapper(sender, message):
+        def error_wrapper(sender: object, message: str) -> None:
             logger.error(message)
 
-        def warning_wrapper(sender, message):
+        def warning_wrapper(sender: object, message: str) -> None:
             logger.warning(message)
 
-        def info_wrapper(sender, message):
+        def info_wrapper(sender: object, message: str) -> None:
             logger.info(message)
 
         # Use weak=False to prevent garbage collection of closures

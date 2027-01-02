@@ -75,10 +75,10 @@ class Subtitles:
         return self._scenes
 
     @scenes.setter
-    def scenes(self, scenes: list[SubtitleScene]):
+    def scenes(self, scenes: list[SubtitleScene]) -> None:
         with self.lock:
             self._scenes = scenes
-            self.originals, self.translated, dummy = UnbatchScenes(scenes)
+            self.originals, self.translated, _dummy = UnbatchScenes(scenes)
             self.start_line_number = (self.originals[0].number if self.originals else 1) or 1
 
     def GetScene(self, scene_number: int) -> SubtitleScene:
@@ -296,7 +296,7 @@ class Subtitles:
                 raise ValueError(_("No scenes in subtitles"))
 
             # Linearise the translation
-            originals, translated, untranslated = UnbatchScenes(self.scenes)
+            originals, translated, _untranslated = UnbatchScenes(self.scenes)
 
             if not translated:
                 logging.error(_("No subtitles translated"))

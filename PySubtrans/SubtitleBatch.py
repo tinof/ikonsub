@@ -10,7 +10,7 @@ from PySubtrans.TranslationPrompt import TranslationPrompt
 
 
 class SubtitleBatch:
-    def __init__(self, dct: dict[str, Any] | None = None):
+    def __init__(self, dct: dict[str, Any] | None = None) -> None:
         dct = dct or {}
         self.scene: int = dct.get("scene", 0)
         self.number: int = dct.get("batch") or dct.get("number") or 0
@@ -23,9 +23,7 @@ class SubtitleBatch:
         self.prompt: TranslationPrompt | None = dct.get("prompt")
 
     def __str__(self) -> str:
-        return (
-            f"SubtitleBatch: {str(self.number)} in scene {str(self.scene)} with {self.size} lines"
-        )
+        return f"SubtitleBatch: {self.number!s} in scene {self.scene!s} with {self.size} lines"
 
     def __repr__(self) -> str:
         return str(self)
@@ -113,7 +111,7 @@ class SubtitleBatch:
         return [str(error) for error in self.errors if isinstance(error, (str, Exception))]
 
     @originals.setter
-    def originals(self, value: list[SubtitleLine] | list[str]):
+    def originals(self, value: list[SubtitleLine] | list[str]) -> None:
         """
         Update the original text for the batch
         """
@@ -121,20 +119,20 @@ class SubtitleBatch:
         self._originals = [line for line in lines if line.number]
 
     @translated.setter
-    def translated(self, value: list[SubtitleLine] | list[str]):
+    def translated(self, value: list[SubtitleLine] | list[str]) -> None:
         """
         Update the translated text for the batch
         """
         lines = [SubtitleLine(line) for line in value] if value else []
         self._translated = [line for line in lines if line.number]
 
-    def AddLine(self, line: SubtitleLine | str):
+    def AddLine(self, line: SubtitleLine | str) -> None:
         """
         Insert a line into the batch or replace an existing line
         """
         AddOrUpdateLine(self._originals, SubtitleLine(line))
 
-    def AddTranslatedLine(self, line: SubtitleLine | str):
+    def AddTranslatedLine(self, line: SubtitleLine | str) -> None:
         """Insert a translated line into the batch or replace an existing translation"""
         AddOrUpdateLine(self._translated, SubtitleLine(line))
 
@@ -155,13 +153,13 @@ class SubtitleBatch:
         """Get a translated line from the batch by its number"""
         return next((line for line in self._translated if line.number == line_number), None)
 
-    def AddContext(self, key: str, value: str | list[str] | dict[str, Any]):
+    def AddContext(self, key: str, value: str | list[str] | dict[str, Any]) -> None:
         self.context[key] = value
 
     def GetContext(self, key: str) -> str | dict[str, Any] | list[Any] | None:
         return self.context.get(key)
 
-    def SetContext(self, context: dict[str, Any]):
+    def SetContext(self, context: dict[str, Any]) -> None:
         self.context = context.copy()
 
     def UpdateContext(self, update: dict[str, Any]) -> bool:
@@ -169,7 +167,7 @@ class SubtitleBatch:
             self.context = {}
 
         updated = False
-        for key in update.keys():
+        for key in update:
             if key == "summary":
                 if update[key] != self.summary:
                     self.summary = update[key]
@@ -234,7 +232,7 @@ class SubtitleBatch:
         last_index = self.originals.index(lines[-1])
 
         merged = MergeSubtitles(lines)
-        self._originals = self.originals[:first_index] + [merged] + self.originals[last_index + 1 :]
+        self._originals = [*self.originals[:first_index], merged, *self.originals[last_index + 1 :]]
 
         translated_lines = [line for line in self.translated if line.number in line_numbers]
 
@@ -242,11 +240,11 @@ class SubtitleBatch:
             first_translated_index = self.translated.index(translated_lines[0])
             last_translated_index = self.translated.index(translated_lines[-1])
             merged_translated = MergeSubtitles(translated_lines)
-            self._translated = (
-                self.translated[:first_translated_index]
-                + [merged_translated]
-                + self.translated[last_translated_index + 1 :]
-            )
+            self._translated = [
+                *self.translated[:first_translated_index],
+                merged_translated,
+                *self.translated[last_translated_index + 1 :],
+            ]
 
             return merged, merged_translated
 
@@ -270,7 +268,7 @@ class SubtitleBatch:
 
         return deleted_originals, deleted_translated
 
-    def InsertOriginalLine(self, line: SubtitleLine):
+    def InsertOriginalLine(self, line: SubtitleLine) -> None:
         """
         Insert a line into the batch
         """
@@ -292,7 +290,7 @@ class SubtitleBatch:
                     self.originals.insert(index, line)
                     break
 
-    def InsertTranslatedLine(self, line: SubtitleLine):
+    def InsertTranslatedLine(self, line: SubtitleLine) -> None:
         """
         Insert a translated line into the batch
         """
@@ -318,7 +316,7 @@ class SubtitleBatch:
         self,
         originals: list[SubtitleLine],
         translated: list[SubtitleLine] | None = None,
-    ):
+    ) -> None:
         """
         Insert multiple lines into the batch, with optional translations
         """

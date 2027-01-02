@@ -25,7 +25,7 @@ class OpenAIClient(TranslationClient):
     Handles communication with OpenAI to request translations
     """
 
-    def __init__(self, settings: SettingsType):
+    def __init__(self, settings: SettingsType) -> None:
         super().__init__(settings)
 
         openai.api_key = self.api_key or openai.api_key

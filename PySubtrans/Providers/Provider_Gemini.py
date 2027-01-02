@@ -53,7 +53,7 @@ else:
         class GeminiProvider(TranslationProvider):
             name = "Gemini"
 
-            def __init__(self, settings: SettingsType):
+            def __init__(self, settings: SettingsType) -> None:
                 # 0 is a valid budget (thinking off), so only None falls back to -1
                 thinking_budget = settings.get_int(
                     "thinking_budget", env_int("GEMINI_THINKING_BUDGET", -1)
@@ -178,7 +178,7 @@ else:
 
                 return True
 
-            def _get_gemini_models(self):
+            def _get_gemini_models(self) -> list[Any]:
                 try:
                     if not self.use_vertex and not self.api_key:
                         return []
@@ -255,7 +255,7 @@ else:
                 # Fallback: trust the provided name if the model list is unavailable
                 return name or ""
 
-            def _create_client(self):
+            def _create_client(self) -> genai.Client:
                 if self.use_vertex:
                     if not self.vertex_project:
                         raise ValueError(_("Vertex AI project ID not configured"))

@@ -79,7 +79,7 @@ def _score_entry(
 
 
 def _all_dims(value: int) -> dict[str, int]:
-    return {dim: value for dim in judge_translation.DIMENSIONS}
+    return dict.fromkeys(judge_translation.DIMENSIONS, value)
 
 
 def _prefer_prefix_responder(prefix: str, captured: list[TranslationPrompt] | None = None):

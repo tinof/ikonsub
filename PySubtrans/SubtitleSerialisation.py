@@ -1,4 +1,5 @@
 import json
+from typing import Any
 
 from PySubtrans.Helpers.Color import Color
 from PySubtrans.SettingsType import SettingsType
@@ -12,7 +13,7 @@ from PySubtrans.TranslationPrompt import TranslationPrompt
 
 
 # Serialisation helpers
-def classname(obj):
+def classname(obj: object) -> str:
     if isinstance(obj, type):
         return obj.__name__
     return type(obj).__name__
@@ -20,7 +21,7 @@ def classname(obj):
 
 # Convert our custom types to JSON
 class SubtitleEncoder(json.JSONEncoder):
-    def default(self, o):
+    def default(self, o: Any) -> Any:
         if isinstance(o, TranslationError):
             # Don't bother trying to serialise all the error types (why not?)
             return {
@@ -37,7 +38,7 @@ class SubtitleEncoder(json.JSONEncoder):
         else:
             return properties
 
-    def serialize_object(self, obj):
+    def serialize_object(self, obj: Any) -> Any:
         if obj is None:
             return None
 
@@ -110,11 +111,11 @@ class SubtitleEncoder(json.JSONEncoder):
 
 
 class SubtitleDecoder(json.JSONDecoder):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, object_hook=_object_hook, **kwargs)
 
 
-def _object_hook(dct):
+def _object_hook(dct: Any) -> Any:
     # Reconstruct our custom types from JSON
     if "_class" in dct:
         class_name = dct.pop("_class")

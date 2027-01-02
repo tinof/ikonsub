@@ -30,7 +30,7 @@ else:
 
             default_model = CLAUDE_DEFAULT_MODEL
 
-            def __init__(self, settings: SettingsType):
+            def __init__(self, settings: SettingsType) -> None:
                 super().__init__(
                     self.name,
                     SettingsType(
@@ -112,7 +112,7 @@ else:
 
                 return models
 
-            def _get_claude_models(self):
+            def _get_claude_models(self) -> list[Any]:
                 if not self.api_key:
                     return []
 

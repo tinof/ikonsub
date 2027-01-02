@@ -119,9 +119,48 @@ exclude = ["*.md"]
 [tool.ruff.lint]
 # Pinned: ruff 0.17 enables a much larger default set, so extend-select would drift with
 # every ruff upgrade
-select = ["E4", "E7", "E9", "F", "I", "UP", "B", "PLR0915", "RUF100"]
-# StrEnum changes str() and format() of members, which settings files and logs rely on
-ignore = ["UP042"]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B",
+    "SIM",
+    "C4",
+    "PT",
+    "RUF",
+    # What ty leaves to ruff: missing annotations and the use of private members
+    "ANN",
+    "SLF",
+    # Functions that are too long (the limit is in [tool.ruff.lint.pylint])
+    "PLR0915",
+]
+ignore = [
+    "ANN401", # Any is allowed
+    "E501", # The formatter sets the line length; long strings stay whole
+    # The formatter can conflict with these
+    "E111",
+    "E114",
+    "E117",
+    # Tests extend unittest's TestCase through LoggedTestCase, so they use its assert methods
+    "PT009",
+    "PT027",
+    # Typographic characters are fine in subtitle text and comments
+    "RUF001",
+    "RUF002",
+    "RUF003",
+    # StrEnum changes str() and format() of members, which settings files and logs rely on
+    "UP042",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests may use private members, and their signatures and case tables need no annotations
+"tests/**" = ["ANN", "RUF012", "SLF001"]
+# The subtitle model and the modules that build it set each other's fields directly, past
+# the checks of the public properties
+"PySubtrans/Subtitle*.py" = ["SLF001"]
+"PySubtrans/BatchRetry.py" = ["SLF001"]
+"PySubtrans/TranslationPrompt.py" = ["SLF001"]
 
 [tool.ruff.lint.pylint]
 max-statements = 50

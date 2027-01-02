@@ -95,7 +95,7 @@ class ParallelTranslationMixin(TranslatorBase):
                 if future.cancelled():
                     continue  # never started: a fatal error cancelled it
 
-                scene, batch = future_to_batch[future]
+                _scene, batch = future_to_batch[future]
                 try:
                     future.result()
                     # Emit batch translated event
@@ -177,7 +177,7 @@ class ParallelTranslationMixin(TranslatorBase):
         futures.update(submit(item) for item in batches[1:])
         return futures
 
-    def _translate_single_batch(self, batch: SubtitleBatch, context: dict[str, Any]):
+    def _translate_single_batch(self, batch: SubtitleBatch, context: dict[str, Any]) -> None:
         """
         Translate a single batch with pre-computed context.
         Thread-safe method for parallel translation.

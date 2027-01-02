@@ -4,7 +4,7 @@ from PySubtrans.Helpers.Localization import _
 
 
 class SubtitleError(Exception):
-    def __init__(self, message: str | None = None, error: Exception | None = None):
+    def __init__(self, message: str | None = None, error: Exception | None = None) -> None:
         super().__init__(message)
         self.error = error
         self.message = message
@@ -18,43 +18,45 @@ class SubtitleError(Exception):
 
 
 class NoProviderError(SubtitleError):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(_("Provider not specified in options"))
 
 
 class ProviderError(SubtitleError):
-    def __init__(self, message: str | None = None, provider: Any = None):
+    def __init__(self, message: str | None = None, provider: Any = None) -> None:
         super().__init__(message)
         self.provider = provider
 
 
 class TranslationError(SubtitleError):
-    def __init__(self, message: str, translation: Any = None, error: Exception | None = None):
+    def __init__(
+        self, message: str, translation: Any = None, error: Exception | None = None
+    ) -> None:
         super().__init__(message)
         self.translation = translation
         self.error = error
 
 
 class TranslationAbortedError(TranslationError):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(_("Translation aborted"))
 
 
 class TranslationImpossibleError(TranslationError):
     """No chance of retry succeeding"""
 
-    def __init__(self, message: str, error: Exception | None = None):
+    def __init__(self, message: str, error: Exception | None = None) -> None:
         super().__init__(message, error)
 
 
 class TranslationResponseError(TranslationError):
-    def __init__(self, message: str, response: Any):
+    def __init__(self, message: str, response: Any) -> None:
         super().__init__(message)
         self.response = response
 
 
 class NoTranslationError(TranslationError):
-    def __init__(self, message: str, translation: str | None = None):
+    def __init__(self, message: str, translation: str | None = None) -> None:
         super().__init__(message=message, translation=translation)
 
 
@@ -64,7 +66,7 @@ class TranslationValidationError(TranslationError):
         message: str,
         lines: list[Any] | None = None,
         translation: Any | None = None,
-    ):
+    ) -> None:
         super().__init__(message, translation)
         self.lines = lines or []
 
@@ -75,7 +77,7 @@ class UntranslatedLinesError(TranslationValidationError):
         message: str,
         lines: list[Any] | None = None,
         translation: Any | None = None,
-    ):
+    ) -> None:
         super().__init__(message, lines=lines, translation=translation)
 
 
@@ -85,7 +87,7 @@ class UnmatchedLinesError(TranslationValidationError):
         message: str,
         lines: list[Any] | None = None,
         translation: Any | None = None,
-    ):
+    ) -> None:
         super().__init__(message, lines=lines, translation=translation)
 
 
@@ -95,7 +97,7 @@ class EmptyLinesError(TranslationValidationError):
         message: str,
         lines: list[Any] | None = None,
         translation: Any | None = None,
-    ):
+    ) -> None:
         super().__init__(message, lines=lines, translation=translation)
 
 
@@ -105,7 +107,7 @@ class TooManyNewlinesError(TranslationValidationError):
         message: str,
         lines: list[Any] | None = None,
         translation: Any | None = None,
-    ):
+    ) -> None:
         super().__init__(message, lines=lines, translation=translation)
 
 
@@ -115,7 +117,7 @@ class ReadingSpeedError(TranslationValidationError):
         message: str,
         lines: list[Any] | None = None,
         translation: Any | None = None,
-    ):
+    ) -> None:
         super().__init__(message, lines=lines, translation=translation)
 
 
@@ -125,7 +127,7 @@ class LineTooLongError(TranslationValidationError):
         message: str,
         lines: list[Any] | None = None,
         translation: Any | None = None,
-    ):
+    ) -> None:
         super().__init__(message, lines=lines, translation=translation)
 
 
@@ -135,12 +137,12 @@ class LeakedAnnotationError(TranslationValidationError):
         message: str,
         lines: list[Any] | None = None,
         translation: Any | None = None,
-    ):
+    ) -> None:
         super().__init__(message, lines=lines, translation=translation)
 
 
 class SubtitleParseError(SubtitleError):
     """Error raised when subtitle file cannot be parsed."""
 
-    def __init__(self, message: str, error: Exception | None = None):
+    def __init__(self, message: str, error: Exception | None = None) -> None:
         super().__init__(message, error)

@@ -1,5 +1,6 @@
 import logging
 import os
+from typing import ClassVar
 
 import pysubs2
 
@@ -23,8 +24,8 @@ class SubtitleFormatRegistry:
     Provides methods to create handler instances based on file extensions or filenames.
     """
 
-    _handlers: dict[str, type[SubtitleFileHandler]] = {}
-    _priorities: dict[str, int] = {}
+    _handlers: ClassVar[dict[str, type[SubtitleFileHandler]]] = {}
+    _priorities: ClassVar[dict[str, int]] = {}
     _discovered: bool = False
 
     @classmethod
@@ -129,11 +130,11 @@ class SubtitleFormatRegistry:
         cls._discovered = False
 
     @classmethod
-    def get_format_from_filename(cls, filename):
+    def get_format_from_filename(cls, filename: str) -> str | None:
         """
         Deduce subtitle format from file extension
         """
-        base, extension = os.path.splitext(filename)
+        _base, extension = os.path.splitext(filename)
         return extension.lower() if extension else None
 
     @classmethod

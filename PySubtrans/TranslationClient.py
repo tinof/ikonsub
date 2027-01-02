@@ -22,7 +22,7 @@ class TranslationClient:
     Handles communication with the translation provider
     """
 
-    def __init__(self, settings: SettingsType):
+    def __init__(self, settings: SettingsType) -> None:
         if isinstance(settings, Options):
             settings = settings.GetSettings()
 

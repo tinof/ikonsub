@@ -2,6 +2,7 @@ import functools
 import logging
 import os
 import sys
+from collections.abc import Callable
 from datetime import datetime
 from types import FunctionType
 from typing import Any
@@ -14,7 +15,7 @@ separator = "".center(60, "-")
 wide_separator = "".center(120, "-")
 
 
-def log_info(text: str, prefix: str = ""):
+def log_info(text: str, prefix: str = "") -> None:
     """
     Logs a string as individual lines with an optional prefix on each line using logging.info.
     """
@@ -22,7 +23,7 @@ def log_info(text: str, prefix: str = ""):
         logging.info(f"{prefix}{line}")
 
 
-def log_error(text: str, prefix: str = ""):
+def log_error(text: str, prefix: str = "") -> None:
     """
     Logs a string as individual lines with an optional prefix on each line using logging.error.
     """
@@ -30,7 +31,7 @@ def log_error(text: str, prefix: str = ""):
         logging.error(f"{prefix}{line}")
 
 
-def log_test_name(test_name: str):
+def log_test_name(test_name: str) -> None:
     """
     Logs the name of the test with a separator before and after.
     """
@@ -39,7 +40,7 @@ def log_test_name(test_name: str):
     logging.info(separator)
 
 
-def log_expected_result(expected: Any, result: Any):
+def log_expected_result(expected: Any, result: Any) -> None:
     """
     Logs the expected result and the actual result.
     """
@@ -50,7 +51,7 @@ def log_expected_result(expected: Any, result: Any):
     logging.info(separator)
 
 
-def log_input_expected_result(input: Any, expected: Any, result: Any):
+def log_input_expected_result(input: Any, expected: Any, result: Any) -> None:
     """
     Logs the input value, the expected result and the actual result.
     """
@@ -62,7 +63,7 @@ def log_input_expected_result(input: Any, expected: Any, result: Any):
     logging.info(separator)
 
 
-def log_input_expected_error(input: Any, expected_error: type[Exception], result: Any):
+def log_input_expected_error(input: Any, expected_error: type[Exception], result: Any) -> None:
     """
     Logs the input value, the expected error and the actual error.
     """
@@ -74,7 +75,7 @@ def log_input_expected_error(input: Any, expected_error: type[Exception], result
     logging.info(separator)
 
 
-def skip_if_debugger_attached(test_method):
+def skip_if_debugger_attached(test_method: FunctionType) -> Callable[..., Any]:
     """
     Decorator to skips a test method when debugger is attached.
     Use this to skip tests that raise expected exceptions when debugging,
@@ -88,7 +89,7 @@ def skip_if_debugger_attached(test_method):
     """
 
     @functools.wraps(test_method)
-    def wrapper(self, *args, **kwargs):
+    def wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
         if sys.gettrace() is not None:
             test_name = test_method.__name__
             logging.info(f"Skipped {test_name} when debugger is attached")
@@ -98,7 +99,9 @@ def skip_if_debugger_attached(test_method):
     return wrapper
 
 
-def create_logfile(results_dir: str, log_name: str, log_level=logging.DEBUG) -> logging.FileHandler:
+def create_logfile(
+    results_dir: str, log_name: str, log_level: int = logging.DEBUG
+) -> logging.FileHandler:
     """
     Creates a log file with the specified name in the specified directory and adds it to the root logger.
     """
@@ -110,7 +113,7 @@ def create_logfile(results_dir: str, log_name: str, log_level=logging.DEBUG) -> 
     return file_handler
 
 
-def end_logfile(file_handler: logging.FileHandler):
+def end_logfile(file_handler: logging.FileHandler) -> None:
     """
     Closes the file handler for the log file.
     """
@@ -118,7 +121,7 @@ def end_logfile(file_handler: logging.FileHandler):
     file_handler.close()
 
 
-def _configure_base_logger(results_path, test_name):
+def _configure_base_logger(results_path: str, test_name: str) -> logging.Logger:
     """
     Configures and returns a base logger that logs DEBUG messages to the console
     and to a general log file named after the test name.
@@ -135,11 +138,13 @@ def _configure_base_logger(results_path, test_name):
     return logger
 
 
-def _add_test_file_logger(logger, results_path, input_filename, test_name):
+def _add_test_file_logger(
+    logger: logging.Logger, results_path: str, input_filename: str, test_name: str
+) -> logging.FileHandler:
     """
     Adds a file handler to log INFO level messages to a specific file named after the input file (without extension) and test name.
     """
-    base_filename, dummy = os.path.splitext(input_filename)
+    base_filename, _dummy = os.path.splitext(input_filename)
     input_log_path = os.path.join(results_path, f"{base_filename}-{test_name}.log")
     file_handler = logging.FileHandler(input_log_path, mode="w", encoding="utf-8")
     file_formatter = logging.Formatter("%(message)s")
@@ -154,7 +159,7 @@ def RunTestOnAllSubtitleFiles(
     test_options: list[dict[str, Any]],
     directory_path: str,
     results_path: str | None = None,
-):
+) -> None:
     """
     Run a series of tests on all .srt files in the test_subtitles directory.
     """
@@ -175,7 +180,7 @@ def RunTestOnAllSubtitleFiles(
 
     supported_formats = SubtitleFormatRegistry.enumerate_formats()
 
-    def _is_supported_subtitle_file(f):
+    def _is_supported_subtitle_file(f: str) -> bool:
         file_path = os.path.join(directory_path, f)
         return (
             os.path.isfile(file_path)
@@ -204,7 +209,7 @@ def RunTestOnAllSubtitleFiles(
                 run_test(subtitles, logger, SettingsType(options))
 
         except Exception as e:
-            logger.error(f"Error processing {filepath}: {str(e)}")
+            logger.error(f"Error processing {filepath}: {e!s}")
             print(f"!!! ERROR RUNNING {test_name} ON {file} !!!")
 
         finally:
