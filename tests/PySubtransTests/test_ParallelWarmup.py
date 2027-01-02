@@ -3,6 +3,7 @@
 import threading
 from datetime import timedelta
 from functools import partial
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import regex
@@ -137,7 +138,7 @@ class TestParallelWarmup(SubtitleTestCase):
 
         translate_batch = translator._translate_single_batch
 
-        def hold_the_error(batch: SubtitleBatch, context: dict) -> None:
+        def hold_the_error(batch: SubtitleBatch, context: dict[str, Any]) -> None:
             try:
                 translate_batch(batch, context)
             except TranslationImpossibleError:

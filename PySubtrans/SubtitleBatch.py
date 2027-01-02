@@ -15,7 +15,7 @@ class SubtitleBatch:
         self.scene: int = dct.get("scene", 0)
         self.number: int = dct.get("batch") or dct.get("number") or 0
         self.summary: str | None = dct.get("summary")
-        self.context: dict[str, str | list | dict] = dct.get("context", {})
+        self.context: dict[str, str | list[Any] | dict[str, Any]] = dct.get("context", {})
         self.errors: list[str | SubtitleError] = dct.get("errors", [])
         self._originals: list[SubtitleLine] = dct.get("originals", []) or dct.get("subtitles", [])
         self._translated: list[SubtitleLine] = dct.get("translated", [])
@@ -158,7 +158,7 @@ class SubtitleBatch:
     def AddContext(self, key: str, value: str | list[str] | dict[str, Any]):
         self.context[key] = value
 
-    def GetContext(self, key: str) -> str | dict | list | None:
+    def GetContext(self, key: str) -> str | dict[str, Any] | list[Any] | None:
         return self.context.get(key)
 
     def SetContext(self, context: dict[str, Any]):

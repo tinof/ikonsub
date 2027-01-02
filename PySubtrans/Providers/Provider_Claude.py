@@ -1,5 +1,6 @@
 import importlib.util
 import logging
+from typing import Any
 
 from PySubtrans.Helpers.Localization import _
 from PySubtrans.MKV.Config import CLAUDE_DEFAULT_MODEL
@@ -85,7 +86,7 @@ else:
                 return self.settings.get_int("max_tokens") or DEFAULT_MAX_TOKENS
 
             def GetTranslationClient(self, settings: SettingsType) -> TranslationClient:
-                client_settings: dict = deepcopy(self.settings)
+                client_settings: dict[str, Any] = deepcopy(self.settings)
                 client_settings.update(settings)
                 client_settings.update(
                     {

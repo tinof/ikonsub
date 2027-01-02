@@ -17,6 +17,7 @@ from PySubtrans.Instructions import DEFAULT_TASK_TYPE
 from PySubtrans.Options import Options
 from PySubtrans.SubtitleError import (
     NoTranslationError,
+    SubtitleError,
     TranslationError,
     UntranslatedLinesError,
 )
@@ -64,7 +65,7 @@ class TranslationParser:
         self.text: str | None = None
         self.translations: dict[int | str, SubtitleLine] = {}
         self.translated: list[SubtitleLine] = []
-        self.errors: list[Exception] = []
+        self.errors: list[SubtitleError] = []
         self.warnings: list[str] = []
         self.metatags: list[str] = ["summary", "scene"]
         self.task_type: str = task_type
@@ -284,7 +285,7 @@ class TranslationParser:
                 item.translation = f"#Fuzzy: {translation.text}"
                 # unmatched.remove(item)
 
-    def ValidateTranslations(self) -> list[Exception]:
+    def ValidateTranslations(self) -> list[SubtitleError]:
         """
         Check if the translation seems at least plausible
         """

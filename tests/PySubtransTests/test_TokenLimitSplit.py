@@ -133,7 +133,7 @@ class TokenLimitSplitTests(SubtitleTestCase):
         )
         translator.retry_on_error = True
         retried: list[SubtitleBatch] = []
-        translator.RequestRetranslation = (  # type: ignore[method-assign]
+        translator.RequestRetranslation = (  # ty: ignore[invalid-assignment]
             lambda half, **kwargs: retried.append(half)
         )
         translator.TranslateBatch(batch, None, {})

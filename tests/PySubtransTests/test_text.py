@@ -1,4 +1,5 @@
 import unittest
+from typing import Any
 
 import regex
 
@@ -30,7 +31,7 @@ from PySubtrans.Helpers.Text import (
 class TestTextHelpers(LoggedTestCase):
     dialog_marker = "- "
 
-    linearise_cases = [
+    linearise_cases: list[tuple[Any, str]] = [
         ("This is a test", "This is a test"),
         (["This is a test", "I hope it passes"], "This is a test | I hope it passes"),
         (

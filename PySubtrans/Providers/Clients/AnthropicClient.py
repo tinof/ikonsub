@@ -207,7 +207,7 @@ class AnthropicClient(TranslationClient):
         ):
             return omit
 
-        return {"effort": effort}  # type: ignore[typeddict-item]
+        return {"effort": effort}  # ty: ignore[invalid-argument-type, invalid-explicit-return]
 
     def _describe_config(self) -> str:
         """
@@ -484,9 +484,9 @@ class AnthropicClient(TranslationClient):
                 model=self.model or "",
                 max_tokens=self.max_tokens,
                 system=system,
-                messages=prompt.content,  # type: ignore[arg-type]
-                thinking=self.thinking,  # type: ignore[arg-type]
-                output_config=self.output_config,  # type: ignore[arg-type]
+                messages=prompt.content,  # ty: ignore[invalid-argument-type]
+                thinking=self.thinking,  # ty: ignore[invalid-argument-type]
+                output_config=self.output_config,  # ty: ignore[invalid-argument-type]
                 speed=self.speed,
                 fallbacks="default",
                 betas=[FALLBACK_BETA],
@@ -496,7 +496,7 @@ class AnthropicClient(TranslationClient):
             model=self.model or "",
             max_tokens=self.max_tokens,
             system=system,
-            messages=prompt.content,  # type: ignore[arg-type]
+            messages=prompt.content,  # ty: ignore[invalid-argument-type]
             thinking=self.thinking,
             output_config=self.output_config,
             speed=self.speed,

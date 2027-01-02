@@ -1,3 +1,6 @@
+from typing import Any
+
+
 class Color:
     """
     Simple color representation for JSON serialization.
@@ -39,11 +42,11 @@ class Color:
         """Convert to #RRGGBBAA format"""
         return f"#{self.r:02X}{self.g:02X}{self.b:02X}{self.a:02X}"
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         """Convert to JSON-serializable dict"""
         return {"r": self.r, "g": self.g, "b": self.b, "a": self.a}
 
     @classmethod
-    def from_dict(cls, d: dict) -> Color:
+    def from_dict(cls, d: dict[str, Any]) -> Color:
         """Create from dict"""
         return cls(d["r"], d["g"], d["b"], d.get("a", 0))

@@ -1,5 +1,6 @@
 import unittest
 from datetime import timedelta
+from typing import Any
 
 import regex
 
@@ -237,7 +238,7 @@ class SubtitleProcessorTests(LoggedTestCase):
     example_line_10 = "227\n00:22:53,260 --> 00:23:01,472\n不过，满清对浙江很注意，派过去的都是他们的能源，你处处有性命之忧,"
     example_line_11 = "345\n00:49:03,294 --> 00:49:06,005\nNo escape\u2014I have one condition"
 
-    preprocess_cases = [
+    preprocess_cases: list[tuple[Any, ...]] = [
         (
             [example_line_1, example_line_2],
             {},
@@ -319,7 +320,7 @@ class SubtitleProcessorTests(LoggedTestCase):
                 self._log_expected_vs_actual(result_lines, expected)
                 self.assertSequenceEqual(result_lines, expected)
 
-    postprocess_cases = [
+    postprocess_cases: list[tuple[Any, ...]] = [
         (
             [example_line_1, example_line_2],
             {"break_long_lines": True},

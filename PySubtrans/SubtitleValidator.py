@@ -7,6 +7,7 @@ from PySubtrans.SubtitleError import (
     LeakedAnnotationError,
     LineTooLongError,
     ReadingSpeedError,
+    SubtitleError,
     TooManyNewlinesError,
     UnmatchedLinesError,
     UntranslatedLinesError,
@@ -29,7 +30,7 @@ class SubtitleValidator:
         """
         Check if the batch seems at least plausible
         """
-        self.errors = []
+        self.errors: list[str | SubtitleError] = []
 
         if batch.translated:
             errors = self.ValidateTranslations(batch.translated)
@@ -46,7 +47,7 @@ class SubtitleValidator:
 
         batch.errors = self.errors
 
-    def ValidateTranslations(self, translated: list[SubtitleLine]) -> list[Exception]:
+    def ValidateTranslations(self, translated: list[SubtitleLine]) -> list[SubtitleError]:
         """
         Check if the translation seems at least plausible
         """

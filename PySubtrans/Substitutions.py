@@ -24,7 +24,9 @@ class Substitutions:
     template_partialwords = r"{}"
     template_automatic = r"(?<!\p{{Script=Latin}}){}(?!\p{{Script=Latin}})"
 
-    def __init__(self, substitutions: dict | list | str, mode: Mode | str = Mode.Auto):
+    def __init__(
+        self, substitutions: dict[str, Any] | list[Any] | str, mode: Mode | str = Mode.Auto
+    ):
         self._patterns = None
         self._mode = self._parse_mode(mode)
         self.substitutions = substitutions
@@ -39,11 +41,11 @@ class Substitutions:
         self._patterns = None
 
     @property
-    def substitutions(self) -> dict:
+    def substitutions(self) -> dict[str, Any]:
         return self._substitutions
 
     @substitutions.setter
-    def substitutions(self, substitutions: dict | list | str):
+    def substitutions(self, substitutions: dict[str, Any] | list[Any] | str):
         self._substitutions = Substitutions.Parse(substitutions) if substitutions else {}
         self._patterns = None
 
@@ -53,7 +55,7 @@ class Substitutions:
             self._patterns = self._compile_patterns()
         return self._patterns
 
-    def PerformSubstitutions(self, input: list | str):
+    def PerformSubstitutions(self, input: list[Any] | str):
         """
         Try to substitute all (before,after) pairs in an input string
 
@@ -113,7 +115,9 @@ class Substitutions:
         return GetValueFromName(mode, list(self.Mode))
 
     @classmethod
-    def Parse(cls, sub_list: str | list | dict | Any, separator="::") -> dict:
+    def Parse(
+        cls, sub_list: str | list[Any] | dict[str, Any] | Any, separator="::"
+    ) -> dict[str, Any]:
         """
         Parse a list of (before,after) pairs from a string, dictionary or list of strings, or a file containing such pairs.
 

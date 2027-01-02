@@ -4,6 +4,7 @@ import json
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import MagicMock
 
 from PySubtrans.Helpers.TestCases import LoggedTestCase
@@ -26,7 +27,7 @@ def _usage(
     output_tokens: int,
     cache_read: int | None = None,
     cache_write: int | None = None,
-    iterations: list | None = None,
+    iterations: list[Any] | None = None,
 ):
     return SimpleNamespace(
         input_tokens=input_tokens,

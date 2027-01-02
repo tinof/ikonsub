@@ -54,11 +54,13 @@ build = [
 ]
 dev = [
     "babel",
-    "basedpyright>=1.31.4",
     "codespell>=2.4.3",
     "pytest>=9.2.0",
     "pytest-sugar>=1.1.1",
     "ruff>=0.17.6",
+    "ty>=1.5.0",
+    # regex ships no type information
+    "types-regex",
 ]
 
 [project.scripts]
@@ -124,8 +126,13 @@ ignore = ["UP042"]
 [tool.ruff.lint.pylint]
 max-statements = 50
 
-[tool.basedpyright]
-pythonVersion = "3.14"
+[tool.ty.src]
+# ty is both the type checker in `make check` and the language server of editors and Claude Code.
 include = ["PySubtrans", "scripts", "tools", "tests"]
-typeCheckingMode = "standard"
-reportUnnecessaryTypeIgnoreComment = "error"
+
+[tool.ty.rules]
+# Off by default in ty. All rules: https://docs.astral.sh/ty/reference/rules/
+possibly-unresolved-reference = "error"
+missing-type-argument = "error"
+# Require a rule name: `# ty: ignore[rule]`. An obsolete ignore already fails by default.
+blanket-ignore-comment = "error"

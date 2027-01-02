@@ -1,6 +1,7 @@
 import threading
 from copy import deepcopy
 from datetime import timedelta
+from typing import Any
 
 from PySubtrans.Helpers.TestCases import DummyTranslationClient, SubtitleTestCase
 from PySubtrans.Helpers.Tests import log_info, skip_if_debugger_attached
@@ -24,7 +25,7 @@ class MockStreamingTranslationClient(DummyTranslationClient):
         # Ensure streaming support is enabled in settings
         settings.setdefault("supports_streaming", True)
         super().__init__(settings)
-        self.streaming_responses: dict[str, list[str]] = settings.get_dict("streaming_responses")  # type: ignore
+        self.streaming_responses: dict[str, list[str]] = settings.get_dict("streaming_responses")  # ty: ignore[invalid-assignment]
         self.network_error_on_delta: int | None = (
             settings.get_int("network_error_on_delta")
             if settings.get("network_error_on_delta") is not None
@@ -98,7 +99,7 @@ class MockStreamingProvider(TranslationProvider):
         super().__init__("Mock Streaming Provider", settings)
 
     def GetTranslationClient(self, settings: SettingsType) -> TranslationClient:
-        client_settings: dict = deepcopy(self.settings)
+        client_settings: dict[str, Any] = deepcopy(self.settings)
         client_settings.update(settings)
         return MockStreamingTranslationClient(settings=client_settings)
 
@@ -128,7 +129,7 @@ class StreamingTests(SubtitleTestCase):
         complete_response = "#1\nOriginal>\nFirst line\nTranslation>\nFirst translation\n\n#2\nOriginal>\nSecond line\nTranslation>\nSecond translation\n\n#3\nOriginal>\nThird line\nTranslation>\nThird translation\n\n"
 
         # Add metadata required by DummyTranslationClient
-        test_data = {
+        test_data: dict[str, Any] = {
             "movie_name": "Test Movie",
             "description": "Test streaming functionality",
             "names": ["TestChar1", "TestChar2"],
@@ -139,9 +140,9 @@ class StreamingTests(SubtitleTestCase):
 
         # Programmatically chunk complete_response - each line group becomes its own chunk
         chunks = complete_response.split("\n\n")
-        streaming_chunks = [chunk + "\n\n" for chunk in chunks if chunk.strip()]
+        streaming_chunks: list[str] = [chunk + "\n\n" for chunk in chunks if chunk.strip()]
 
-        streaming_responses = {"Translate scene 1 batch 1": streaming_chunks}
+        streaming_responses: dict[str, list[str]] = {"Translate scene 1 batch 1": streaming_chunks}
 
         provider = MockStreamingProvider(test_data, streaming_responses)
         translator = SubtitleTranslator(self.options, translation_provider=provider)
@@ -267,7 +268,7 @@ class StreamingTests(SubtitleTestCase):
 
         complete_response = "#1\nOriginal>\nTest line 1\nTranslation>\nTranslated line 1\n\n#2\nOriginal>\nTest line 2\nTranslation>\nTranslated line 2\n\n"
 
-        test_data = {
+        test_data: dict[str, Any] = {
             "movie_name": "Test Movie",
             "description": "Test network interruption",
             "names": ["Character1"],
@@ -276,7 +277,7 @@ class StreamingTests(SubtitleTestCase):
 
         subtitles.UpdateSettings(SettingsType(test_data))
 
-        streaming_responses = {
+        streaming_responses: dict[str, list[str]] = {
             "Translate scene 1 batch 1": [
                 "#1\nOriginal>\nTest line 1\n",
                 "Translation>\nTranslated",  # Network error will occur here
@@ -328,7 +329,7 @@ class StreamingTests(SubtitleTestCase):
 
         complete_response = "#1\nOriginal>\nTest line 1\nTranslation>\nTranslated line 1\n\n#2\nOriginal>\nTest line 2\nTranslation>\nTranslated line 2\n\n"
 
-        test_data = {
+        test_data: dict[str, Any] = {
             "movie_name": "Test Movie",
             "description": "Test API error",
             "names": ["Character1"],
@@ -337,7 +338,7 @@ class StreamingTests(SubtitleTestCase):
 
         subtitles.UpdateSettings(SettingsType(test_data))
 
-        streaming_responses = {
+        streaming_responses: dict[str, list[str]] = {
             "Translate scene 1 batch 1": [
                 "#1\nOriginal>\nTest line 1\n",
                 "Translation>\nTranslated",  # API error will occur here
@@ -397,7 +398,7 @@ class StreamingTests(SubtitleTestCase):
             # Each thread gets its own complete response
             complete_response = f"#1\nOriginal>\nThread {thread_id} line 1\nTranslation>\nTranslated thread {thread_id} line 1\n\n#2\nOriginal>\nThread {thread_id} line 2\nTranslation>\nTranslated thread {thread_id} line 2\n\n"
 
-            test_data = {
+            test_data: dict[str, Any] = {
                 "movie_name": f"Test Movie {thread_id}",
                 "description": f"Concurrent test thread {thread_id}",
                 "names": ["Character1"],
@@ -406,7 +407,7 @@ class StreamingTests(SubtitleTestCase):
 
             subtitles.UpdateSettings(SettingsType(test_data))
 
-            streaming_responses = {
+            streaming_responses: dict[str, list[str]] = {
                 "Translate scene 1 batch 1": [
                     f"#1\nOriginal>\nThread {thread_id} line 1\nTranslation>\nTranslated thread {thread_id} line 1\n\n",
                     f"#2\nOriginal>\nThread {thread_id} line 2\nTranslation>\nTranslated thread {thread_id} line 2\n\n",

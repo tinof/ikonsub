@@ -1,4 +1,4 @@
-from typing import Any, Literal, cast
+from typing import Any, cast
 
 import httpx2
 from openai import (
@@ -277,11 +277,8 @@ class OpenAIReasoningClient(OpenAIClient):
                     ).format(role=role)
                 )
 
-            # EasyInputMessageParam requires role to be a specific literal type
-            typed_role = cast(Literal["user", "system", "developer", "assistant"], role)
-
             input_params.append(
-                EasyInputMessageParam(content=msg_content, role=typed_role, type="message")
+                EasyInputMessageParam(content=msg_content, role=role, type="message")
             )
 
         # ResponseInputParam is a List union type, so we cast our list to match

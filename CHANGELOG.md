@@ -36,5 +36,6 @@ Notable changes to ikonsub, in the [Keep a Changelog](https://keepachangelog.com
 ### Developer and internal
 
 - **`make check` now runs everything CI runs.** It checks the lock file and spelling as well, and includes the tests. CI also runs on Python 3.15.
+- **ty now checks the types instead of basedpyright.** `make typecheck` and editors that run `ty server` report the same errors.
 - **New dependency releases wait 14 days.** `uv.toml` keeps younger releases out of `uv.lock`, except for the three provider SDKs. Developing ikonsub now needs uv 0.12.24 or newer, below 0.15; installing it does not.
 - **Clearing a line's translation through the library now removes the translated line too.** Before, `SubtitleEditor.UpdateLine` with `{"translation": None}` left the old translated line in its batch. The command-line tools do not call this method.

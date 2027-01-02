@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 
 from PySubtrans.Helpers.Text import ExtractTag, ExtractTagList
 from PySubtrans.Substitutions import Substitutions
@@ -28,8 +29,8 @@ def ExtractTagListSafely(tag: str, text: str) -> tuple[str, list[str]]:
 
 
 class Translation:
-    def __init__(self, content: dict):
-        self.content: dict = content or {}
+    def __init__(self, content: dict[str, Any]):
+        self.content: dict[str, Any] = content or {}
         translation_text: str = content.get("text", "")
         self._text, context = self.ParseTranslation(translation_text)
         self.content.update(context)

@@ -61,7 +61,7 @@ jobs:
         run: uv run --locked ruff format --check
 
       - name: Check types
-        run: uv run --locked basedpyright
+        run: uv run --locked ty check
 
       - name: Run tests
         run: uv run --locked pytest

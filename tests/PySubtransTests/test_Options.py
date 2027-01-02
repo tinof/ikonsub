@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from collections.abc import Mapping, MutableMapping
 from datetime import timedelta
-from typing import TypeVar
+from typing import Any, TypeVar
 from unittest.mock import mock_open, patch
 
 from PySubtrans.Helpers.TestCases import LoggedTestCase
@@ -1052,7 +1052,7 @@ class TestSettingsHelpers(LoggedTestCase):
         self.assertLoggedEqual("valid string list", expected, result)
 
         # Test with mixed types (should convert to strings)
-        mixed_settings = {"mixed_list": [1, "two", True, None]}
+        mixed_settings: dict[str, Any] = {"mixed_list": [1, "two", True, None]}
         mixed_settings_obj = SettingsType(mixed_settings)
         result = mixed_settings_obj.get_str_list("mixed_list")
         expected = ["1", "two", "True"]
@@ -1170,15 +1170,15 @@ def get_optional_setting[T](
 
     # Map types to appropriate getter functions
     if setting_type is bool:
-        return settings.get_bool(key)  # type: ignore
+        return settings.get_bool(key)  # ty: ignore[invalid-explicit-return, missing-union-attribute]
     elif setting_type is int:
-        return settings.get_int(key)  # type: ignore
+        return settings.get_int(key)  # ty: ignore[invalid-explicit-return, missing-union-attribute]
     elif setting_type is float:
-        return settings.get_float(key)  # type: ignore
+        return settings.get_float(key)  # ty: ignore[invalid-explicit-return, missing-union-attribute]
     elif setting_type is str:
-        return settings.get_str(key)  # type: ignore
+        return settings.get_str(key)  # ty: ignore[invalid-explicit-return, missing-union-attribute]
     elif setting_type is list:
-        return settings.get_list(key)  # type: ignore
+        return settings.get_list(key)  # ty: ignore[invalid-explicit-return, missing-union-attribute]
     else:
         # For other types, try direct conversion
         if isinstance(value, setting_type):

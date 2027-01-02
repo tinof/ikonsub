@@ -4,7 +4,7 @@ from typing import Any
 import regex
 
 
-def ParseNames(name_list: str | list | None | Any) -> list[str]:
+def ParseNames(name_list: str | list[Any] | None | Any) -> list[str]:
     """
     Parse a list of names from a string or list of strings
     """

@@ -229,7 +229,7 @@ def CompileDialogSplitPattern(dialog_marker):
     return regex.compile(re_split)
 
 
-def BreakDialogOnOneLine(text: str, dialog_marker: str | regex.Pattern) -> str:
+def BreakDialogOnOneLine(text: str, dialog_marker: str | regex.Pattern[str]) -> str:
     """
     Break dialog into separate lines
     """
@@ -272,7 +272,7 @@ def NormaliseDialogTags(text: str, dialog_marker: str) -> str:
 
 def FindBreakPoint(
     text: str,
-    break_sequences: list[regex.Pattern],
+    break_sequences: list[regex.Pattern[str]],
     max_line_length: int,
     min_line_length: int,
 ) -> int | None:
@@ -314,7 +314,7 @@ def BreakLongLine(
     text: str,
     max_line_length: int,
     min_line_length: int,
-    break_sequences: list[regex.Pattern],
+    break_sequences: list[regex.Pattern[str]],
 ) -> str:
     """
     Add line breaks to long single lines

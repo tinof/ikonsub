@@ -1,6 +1,7 @@
 import unittest
 from datetime import timedelta
 from enum import Enum
+from typing import Any
 
 import regex
 
@@ -89,7 +90,7 @@ class TestParseValues(LoggedTestCase):
                 result = GetValueName(value)
                 self.assertLoggedEqual(f"name for {value}", expected, result, input_value=value)
 
-    get_value_from_name_cases = [
+    get_value_from_name_cases: list[tuple[Any, ...]] = [
         (
             "Test Name",
             ["Test Name", "Another Name", "Yet Another Name"],

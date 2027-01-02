@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Iterator
+from typing import Any
 
 import anthropic
 import httpx2
@@ -13,15 +14,15 @@ from PySubtrans.TranslationPrompt import TranslationPrompt
 from PySubtrans.TranslationRequest import TranslationRequest
 
 
-def _sse(event: dict) -> bytes:
+def _sse(event: dict[str, Any]) -> bytes:
     return f"event: {event['type']}\ndata: {json.dumps(event)}\n\n".encode()
 
 
-def _delta(index: int, delta: dict) -> bytes:
+def _delta(index: int, delta: dict[str, Any]) -> bytes:
     return _sse({"type": "content_block_delta", "index": index, "delta": delta})
 
 
-def _block(index: int, block: dict) -> bytes:
+def _block(index: int, block: dict[str, Any]) -> bytes:
     return _sse({"type": "content_block_start", "index": index, "content_block": block})
 
 

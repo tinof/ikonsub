@@ -6,6 +6,7 @@ import sys
 import unittest
 from datetime import datetime
 from types import ModuleType
+from typing import Any
 
 base_path = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, base_path)
@@ -55,7 +56,7 @@ def run_unit_tests(results_path: str) -> bool:
     logging.info("Running PySubtrans unit tests...")
     py_result = runner.run(py_tests)
 
-    def summarize(label: str, result: unittest.TestResult) -> dict:
+    def summarize(label: str, result: unittest.TestResult) -> dict[str, Any]:
         return {
             "label": label,
             "run": result.testsRun,
