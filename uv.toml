@@ -1,0 +1,8 @@
+# uv settings that change uv.lock. The Makefile, CI and orca.yaml select this file through
+# UV_CONFIG_FILE, so a user's or system's uv settings cannot change the lock file.
+required-version = ">=0.12.24,<0.15"
+# Releases younger than 14 days stay out of the lock file.
+exclude-newer = "14 days"
+# The provider SDKs are exempt, as in the Stremio add-on that runs this code: new models and
+# API changes need their newest releases.
+exclude-newer-package = { anthropic = false, google-genai = false, openai = false }

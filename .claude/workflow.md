@@ -18,7 +18,7 @@ roadmap-log:    docs/ROADMAP_LOG.md
 roadmap-memory: on
 push-roadmap:   no
 docs-prefix:    "docs(roadmap): "
-gate:           make check && make test
+gate:           make check
 gate-focused:   uv run pytest -q -k '<pattern>'
 gate-fallback:  none
 gate-skip:      'readme.md' 'docs/**' 'development-ideas.md' 'PySubtrans/README.md'
@@ -53,7 +53,9 @@ scripts/vertex_setup.py
 scripts/transubs_helpers.py
 PySubtrans/Helpers/Resources.py
 pyproject.toml
+uv.toml
 uv.lock
+Makefile
 .github/**
 AGENTS.md
 CLAUDE.md
@@ -142,8 +144,8 @@ none
 
 ## Notes
 
-`gate` is the same check CI runs (`.github/workflows/ci.yml`): ruff, ruff format, basedpyright standard
-and pytest. Every needed tool is installed on the Oracle host, so `gate-fallback` is `none`.
+`gate` is the same check CI runs (`.github/workflows/ci.yml`): the lock file, codespell, ruff, ruff
+format, basedpyright standard and pytest. Every needed tool is installed on the Oracle host, so `gate-fallback` is `none`.
 `gate-skip` lists only prose docs; `AGENTS.md`/`CLAUDE.md` are excluded on purpose because they carry
 rules agents follow. This host runs Gemini through Vertex with gcloud credentials, so `credentials`
 accepts that as well as API keys. The repo had no tags or release doc on 2026-11-05, so `## Release` is `none`; E2

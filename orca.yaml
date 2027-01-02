@@ -7,9 +7,9 @@ scripts:
   setup: |
     #!/usr/bin/env bash
     if ! git merge-base --is-ancestor HEAD origin/main; then
-      echo "Nothing installed: this branch is not on main yet. Read its diff, then run: uv sync --locked --all-extras --dev"
+      echo "Nothing installed: this branch is not on main yet. Read its diff, then run: make install"
       exit 0
     fi
-    uv sync --locked --all-extras --dev
+    UV_CONFIG_FILE="$PWD/uv.toml" uv sync --locked --all-extras --all-groups
 # An agent started together with the worktree waits until the setup has finished.
 setupAgentStartupPolicy: wait-for-setup

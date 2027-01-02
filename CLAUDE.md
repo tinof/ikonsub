@@ -20,10 +20,10 @@ Secrets are stored in a .env file - NEVER read the contents of the file.
 ### Development (in the repo checkout)
 
 ```bash
-uv sync --all-extras --dev
+make install
 ```
 
-This installs all optional provider dependencies (Gemini, OpenAI, Claude, etc.) and dev tools (ruff, basedpyright, pytest).
+This installs all optional provider dependencies (Gemini, OpenAI, Claude) and the dev tools (ruff, basedpyright, codespell, pytest).
 
 ### System-Wide CLI (via `uv tool`)
 
@@ -57,24 +57,30 @@ The MKV dependencies are core dependencies. The empty `mkv` extra is kept only s
 
 | Task | Command |
 | --- | --- |
-| Install deps (dev) | `uv sync --all-extras --dev` |
-| Format | `uv run ruff check --fix && uv run ruff format` |
-| Checks | `uv run ruff check && uv run ruff format --check && uv run basedpyright` |
-| Tests | `uv run pytest` |
+| Install all extras and dev tools | `make install` |
+| Fix spelling, lint and format (changes files) | `make fmt` |
+| Full gate, the same as CI (read-only) | `make check` |
+| The gate without the tests | `make lint-check` |
+| Type check only | `make typecheck` |
+| Tests | `make test`, or `make test-one PATTERN=<name>` |
+| Build the wheel and sdist | `make build` |
+| Upgrade the dependencies | `make upgrade` |
 
-### Makefile Targets
+`make` alone runs install, fmt and check.
 
-All of the above are also available as `make` targets:
+### Dependencies and `uv.toml`
 
-| Target | Command | Description |
-| --- | --- | --- |
-| `make` (default) | `install check test` | Full pipeline: install, lint, test |
-| `make install` | `uv sync --all-extras` | Install all deps including all provider extras |
-| `make fmt` | ruff check --fix + ruff format | Auto-fix lint issues and reformat |
-| `make check` | ruff check + format --check + basedpyright | Lint, format verify, and type check |
-| `make test` | `uv run pytest` | Run test suite |
-| `make build` | `uv build` | Build distribution package |
-| `make clean` | rm -rf dist, caches, venv | Clean all artifacts |
+- `uv.toml` holds the uv settings that change `uv.lock`: the accepted uv versions and a 14-day wait for
+  new releases. The provider SDKs (`anthropic`, `google-genai`, `openai`) are exempt from the wait. Keep
+  the exemption in sync with `exclude` in `.github/dependabot.yml`.
+- Add a dependency with `UV_CONFIG_FILE="$PWD/uv.toml" uv add <name>` (`--dev` for a tool) and commit
+  `uv.lock`. CI installs with `--locked` and fails on a stale lock.
+- The build backend is pinned twice, in `[build-system]` and in the `build` group. The Stremio add-on
+  installs this checkout with its own copy of both packages, so update that repository too.
+- GitHub Actions are pinned to commit SHAs. In `ci.yml`, the uv version and its checksum change together.
+- These settings follow the project template
+  [simple-modern-uv](https://github.com/tinof/simple-modern-uv). Its update tool does not manage this
+  repository: the flat layout, Python 3.14+ and the license differ on purpose. Merge template changes by hand.
 
 ## Project Structure Overview
 
@@ -120,7 +126,8 @@ The few existing exceptions are deliberate: the module-level `try`/`except Impor
 
 ## Testing and Validation
 
-- Always run `make check` and `make test` before finishing a task.
+- Always run `make check` before finishing a task. It includes the tests.
+- `make check` also checks spelling (`instructions/` is left out: its wording is part of the prompt).
 - `make check` lints, format-checks and type-checks `PySubtrans/`, `scripts/`, `tools/` and `tests/`: ruff with a pinned `select` list (ruff 0.17 widened its defaults, so do not switch back to `extend-select`) at 88 columns, and basedpyright in standard mode, which also fails on unneeded `# type: ignore` comments.
 - If needed for compatibility validation, run `uv run python tests/unit_tests.py`.
 

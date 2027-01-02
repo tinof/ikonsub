@@ -185,7 +185,7 @@ def FindSplitPoint(
 
     The criteria are:
     Take break sequences as priority order, find the first matching sequence.
-    Break at the occurence that is as close to the middle as possible.
+    Break at the occurrence that is as close to the middle as possible.
     Neither side of the split should be shorter than the minimum line duration
     """
     line_length: int = len(line.text or "")
