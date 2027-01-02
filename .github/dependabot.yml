@@ -4,10 +4,14 @@
 # A major update still gets a pull request of its own.
 version: 2
 updates:
+  # Dependabot updates the commit SHA and the version comment of each pinned action.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    # The same wait as exclude-newer in uv.toml
+    cooldown:
+      default-days: 14
     assignees:
       - "tinof"
     groups:
@@ -22,6 +26,11 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Keep in sync with exclude-newer and exclude-newer-package in uv.toml: CI rejects a
+    # lock file with a younger release.
+    cooldown:
+      default-days: 14
+      exclude: ["anthropic", "google-genai", "openai"]
     open-pull-requests-limit: 15
     assignees:
       - "tinof"

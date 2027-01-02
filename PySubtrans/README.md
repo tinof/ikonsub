@@ -243,7 +243,7 @@ gemini = GeminiProvider(SettingsType({
 translator = SubtitleTranslator(settings, gemini)
 ```
 
-A provider can be constructed once and then used to initalise multiple `SubtitleTranslator` instances.
+A provider can be constructed once and then used to initialise multiple `SubtitleTranslator` instances.
 
 ### Preprocessing subtitles with `preprocess_subtitles`
 
@@ -267,7 +267,7 @@ A provider can be constructed once and then used to initalise multiple `Subtitle
 
 ### Batching subtitles manually with `batch_subtitles`
 
-`Subtitles` must be batched before translation, so if the subtitles were not automatically batched via `init_subtitles` or `init_project` you can call `batch_subtitles` explcitly instead. This returns a list of `SubtitleScene` containing the batched subtitles.
+`Subtitles` must be batched before translation, so if the subtitles were not automatically batched via `init_subtitles` or `init_project` you can call `batch_subtitles` explicitly instead. This returns a list of `SubtitleScene` containing the batched subtitles.
 
 The parameters are:
 

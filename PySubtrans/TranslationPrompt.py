@@ -149,7 +149,7 @@ class TranslationPrompt:
 
     def GenerateRetryPrompt(
         self,
-        reponse: str,
+        response: str,
         retry_instructions: str,
         errors: list[SubtitleError | str] | None,
     ) -> None:
@@ -169,7 +169,7 @@ class TranslationPrompt:
             if message.get("role") == user_role:
                 break
 
-        messages.append({"role": assistant_role, "content": reponse})
+        messages.append({"role": assistant_role, "content": response})
 
         if errors:
             unique_errors = set(

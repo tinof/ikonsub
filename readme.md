@@ -377,13 +377,13 @@ The project uses `uv` for all development tasks.
 ```sh
 git clone https://github.com/tinof/ikonsub.git
 cd ikonsub
-uv sync --all-extras --dev
+make install
 
-# Run tests
-uv run pytest
+# Fix spelling, lint and format
+make fmt
 
-# Format/Lint
-uv run ruff check --fix && uv run ruff format
+# Everything CI runs: spelling, lint, format, types and tests
+make check
 ```
 
 ## Credits

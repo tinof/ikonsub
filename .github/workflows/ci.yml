@@ -4,34 +4,64 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  # A new push to a pull request cancels its older run. Runs on main are never cancelled.
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Use only the checked-in uv.toml, so runner settings cannot change the dependencies.
+  UV_CONFIG_FILE: ${{ github.workspace }}/uv.toml
+
 jobs:
   checks-and-tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.14", "3.15"]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The version comes from git tags
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v10.4.2
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: "3.14"
+          # Update the version and the checksum (uv-x86_64-unknown-linux-gnu) together, within
+          # required-version in uv.toml.
+          version: "0.12.24"
+          checksum: "b4dfaef47d491a7296981f8374a4595f55dbf84e8937c8ecd2983574d8bb3da6"
+          require-checksums: true
+          python-version: ${{ matrix.python-version }}
           enable-cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install dependencies
-        run: uv sync --locked --all-extras --dev
+        run: uv sync --locked --all-extras --all-groups
 
-      - name: Run checks
-        run: |
-          uv run ruff check
-          uv run ruff format --check
-          uv run basedpyright
+      # The steps of `make check`
+      - name: Check spelling
+        run: uv run --locked codespell PySubtrans scripts tools tests docs readme.md CLAUDE.md CHANGELOG.md ROADMAP.md
+
+      - name: Lint
+        run: uv run --locked ruff check --output-format=github
+
+      - name: Check formatting
+        run: uv run --locked ruff format --check
+
+      - name: Check types
+        run: uv run --locked basedpyright
 
       - name: Run tests
-        run: uv run pytest
+        run: uv run --locked pytest

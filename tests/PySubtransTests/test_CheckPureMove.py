@@ -304,7 +304,7 @@ class TestCheckPureMove(LoggedTestCase):
             result = self._run_checker()
             self.assertLoggedEqual("exit code", 2, result.returncode)
 
-        with self.subTest(case="unparseable python file"):
+        with self.subTest(case="unparsable python file"):
             self._commit_files({"broken.py": "def broken(:\n"}, "Add syntax error")
             result = self._run_checker("--base", "main")
             self.assertLoggedEqual("exit code", 2, result.returncode)

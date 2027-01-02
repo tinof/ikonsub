@@ -217,7 +217,7 @@ def CreateArgParser(description: str) -> ArgumentParser:
         action="append",
         type=str,
         default=None,
-        help="A pair of strings separated by ::, to subsitute in source or translation",
+        help="A pair of strings separated by ::, to substitute in source or translation",
     )
     parser.add_argument(
         "--temperature",

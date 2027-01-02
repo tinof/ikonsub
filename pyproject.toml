@@ -1,5 +1,6 @@
 [build-system]
-requires = ["hatchling>=1.27.0", "uv-dynamic-versioning>=0.8.0"]
+# Pinned. Keep in sync with the `build` dependency group below.
+requires = ["hatchling==1.33.0", "uv-dynamic-versioning==0.14.1"]
 build-backend = "hatchling.build"
 
 [project]
@@ -9,6 +10,15 @@ description = "ikonsub: CLI subtitle translator with MKV extraction and a Finnis
 readme = "readme.md"
 requires-python = ">=3.14"
 license = {file = "LICENSE"}
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    # Not published to PyPI: this makes PyPI reject an accidental upload.
+    "Private :: Do Not Upload",
+]
 dependencies = [
     "python-dotenv",
     "srt",
@@ -32,16 +42,24 @@ claude = ["anthropic>=2.6"]
 # dependencies are core dependencies.
 mkv = []
 
+[project.urls]
+Repository = "https://github.com/tinof/ikonsub"
+
 [dependency-groups]
+# The build backend, locked, so `make build` can run without build isolation. Keep in
+# sync with [build-system].requires above.
+build = [
+    "hatchling==1.33.0",
+    "uv-dynamic-versioning==0.14.1",
+]
 dev = [
     "babel",
     "basedpyright>=1.31.4",
-    "pytest>=8.3.4",
-    "ruff>=0.12.0",
+    "codespell>=2.4.3",
+    "pytest>=9.2.0",
+    "pytest-sugar>=1.1.1",
+    "ruff>=0.17.6",
 ]
-
-[tool.uv]
-default-groups = ["dev"]
 
 [project.scripts]
 gpt-subtrans = "scripts.gpt_subtrans:main"
@@ -62,9 +80,32 @@ bump = true
 [tool.hatch.build.targets.wheel]
 packages = ["PySubtrans", "scripts", "instructions"]
 
-[tool.pytest.ini_options]
+[tool.hatch.build.targets.sdist]
+# An allowlist, so local files and repository tooling stay out of the package.
+include = [
+    "/PySubtrans",
+    "/scripts",
+    "/instructions",
+    "/tests",
+    "/docs",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/readme.md",
+]
+
+[tool.codespell]
+# alle, Joo: Finnish. Marge: a name in the test data.
+ignore-words-list = "alle,joo,marge"
+
+[tool.pytest]
+# Strict config, markers, xfail and parametrize ids: a typo fails instead of doing nothing.
+strict = true
+addopts = ["-ra"]
+# Keep temp files only for failing tests.
+tmp_path_retention_policy = "failed"
 pythonpath = ["."]
 testpaths = ["tests"]
+python_files = ["test_*.py"]
 
 [tool.ruff]
 line-length = 88
