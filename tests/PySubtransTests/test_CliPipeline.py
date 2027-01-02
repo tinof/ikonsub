@@ -329,6 +329,72 @@ class TestClaudeParallelDefaults(LoggedTestCase):
         self.assertLoggedNotIn("exsubs gemini warm-up", "parallel_warmup", exsubs_gemini)
 
 
+class TestTransubsModeSettings(LoggedTestCase):
+    """Where transubs differs from exsubs, and the rate limit of each provider."""
+
+    def test_parallel_runs_outside_large_context_keep_the_mode_sizes(self):
+        """exsubs sends 150-line batches here; transubs has always kept the larger ones."""
+        parallel = {"PARALLEL_BATCHES": "1", **SMALL_BATCHES}
+        for label, flag, env, expected in (
+            ("gemini", "gemini", {**parallel, "GEMINI_MODEL": "gemini-pro"}, (180, 80)),
+            ("gemini flash", "gemini", {**parallel, **FLASH_MODEL}, (220, 100)),
+            ("openai", "gpt", parallel, (100, 30)),
+        ):
+            settings = CaptureTransubsSettings(flag, env)
+            self.assertLoggedTrue(f"{label} parallel", settings["parallel_batches"])
+            self.assertLoggedEqual(f"{label} sizes", expected, _batch_sizes(settings))
+
+    def test_rate_limits(self):
+        for label, flag, env, expected in (
+            ("vertex", "gemini", {}, None),
+            ("gemini api key", "gemini", {**NO_VERTEX, "GEMINI_MODEL": "gemini-pro"}, 150.0),
+            ("gemini flash api key", "gemini", {**NO_VERTEX, **FLASH_MODEL}, 1000.0),
+            ("openai", "gpt", {}, 5000.0),
+            ("openai env", "gpt", {"OPENAI_RATE_LIMIT": "12"}, 12.0),
+            ("openai malformed", "gpt", {"OPENAI_RATE_LIMIT": "fast"}, None),
+            ("claude", "claude", {}, 600.0),
+            ("claude env", "claude", {"CLAUDE_RATE_LIMIT": "7"}, 7.0),
+            ("claude malformed", "claude", {"CLAUDE_RATE_LIMIT": "fast"}, None),
+        ):
+            settings = CaptureTransubsSettings(flag, env)
+            self.assertLoggedEqual(label, expected, settings.get("rate_limit"))
+
+    def test_gemini_api_key_run_exports_its_rate_limit(self):
+        """Provider_Gemini paces by GEMINI_RATE_LIMIT; an explicit value must win."""
+        for label, env, expected in (
+            ("default", {}, "150"),
+            ("explicit", {"GEMINI_RATE_LIMIT": "9"}, "9"),
+        ):
+            exported: list[str | None] = []
+
+            def fake_init_options(exported: list[str | None] = exported, **_settings: Any) -> None:
+                exported.append(os.environ.get("GEMINI_RATE_LIMIT"))
+                raise _SettingsCaptured()
+
+            with (
+                patch.dict(
+                    os.environ,
+                    {**BASE_ENV, **NO_VERTEX, "GEMINI_MODEL": "gemini-pro", **env},
+                    clear=True,
+                ),
+                patch.object(transubs, "init_options", side_effect=fake_init_options),
+                patch.object(transubs, "preprocess_timecodes"),
+                patch.object(transubs, "filter_subtitles"),
+                patch.object(transubs, "postprocess_timecodes"),
+                self.assertRaises(_SettingsCaptured),
+            ):
+                transubs.translate_srt_file(Path("episode.srt"), None, "gemini")
+            self.assertLoggedEqual(label, [expected], exported)
+
+    def test_proofread_uses_its_own_instructions(self):
+        settings = CaptureTransubsSettings("gemini", proofread=True)
+        self.assertLoggedEqual(
+            "instruction file",
+            "instructions (proofread).txt",
+            Path(settings["instruction_file"]).name,
+        )
+
+
 class TestTransubsTitleAndDescription(LoggedTestCase):
     """--title and --description reach the project settings of a single-file run."""
 
@@ -522,7 +588,9 @@ class TestPartialTranslations(LoggedTestCase):
             )
         return out_file
 
-    def _run_transubs(self, project: FakeProject, translator: SimpleNamespace) -> bool:
+    def _run_transubs(
+        self, project: FakeProject, translator: SimpleNamespace, **kwargs: Any
+    ) -> bool:
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.transubs_out = directory / "Show.S01E01.fi.srt"
         p1, p2, p3, p4, p5, p6 = _pipeline_patches(transubs, project, translator)
@@ -543,6 +611,7 @@ class TestPartialTranslations(LoggedTestCase):
                 "gemini",
                 show_progress=False,
                 show_metrics=False,
+                **kwargs,
             )
 
     def _assert_set_aside(self, out_file: Path) -> None:
@@ -638,6 +707,15 @@ class TestPartialTranslations(LoggedTestCase):
         self.assertLoggedEqual("fixer calls", 1, fixer.call_count)
         self.assertLoggedFalse("fixer failure is reported", result)
         self.assertLoggedTrue("output at final path", self.transubs_out.exists())
+
+    def test_transubs_proofread_has_its_own_output_and_skips_the_fixer(self):
+        with patch.object(transubs, "_fix_finnish_subtitles") as fixer:
+            result = self._run_transubs(FakeProject(), _fake_translator(), proofread=True)
+        self.assertLoggedTrue("run succeeds", result)
+        self.assertLoggedEqual("fixer calls", 0, fixer.call_count)
+        self.assertLoggedFalse("translation path untouched", self.transubs_out.exists())
+        proofread = self.transubs_out.with_name("Show.S01E01.proofread.srt")
+        self.assertLoggedTrue("proofread output written", proofread.exists())
 
     def test_exsubs_process_video_file_skips_fixer_on_partial(self):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
