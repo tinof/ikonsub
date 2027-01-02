@@ -59,9 +59,12 @@ same item stay startable. `/ship:roadmap-next` reads this list; remove an entry 
 
 - **D3.2, F2.2, F3.1, F4.2, F7.2, F8.8, F9.2: paid live runs.** Run them, or approve a scope and
   a budget for an agent run; `/ship:roadmap-batch` never starts them. F7.2, F8.8 and F9.2 compare
-  against the E3.4 baselines, which an agent run makes (approved 2027-01-02).
+  against the E3.4 baselines of 2027-01-02 (in the log).
 - **E2.3: tag the first release (`0.1.0`).** It pushes a tag and adds `## Release` to
-  `.claude/workflow.md`. It waits for the E3.4 baselines (owner, 2027-01-02).
+  `.claude/workflow.md`. The E3.4 baselines it waited for are in the log.
+- **E3: name the new baselines in the contract's `## Material`?** Options: list the four new files and
+  correct the note on the old ones; leave it. Recommended: list them, because the contract still names
+  only the old files, which do not hold the final F7.1 instructions. Also decide whether priority 2 ends.
 
 ## Priorities
 
@@ -214,18 +217,9 @@ context is the only startable code on that path.
 
 ### E3: Translation-quality baseline
 
-- **Status:** Partial; reference set (E3.1), the `subtitle_metrics.py --baseline` comparison
-  (E3.2) and the blind judge `tools/judge_translation.py` (E3.3) are in the log. Open: baselines on
-  the models in use today, with the D6.1 guard (E3.4).
-- The baselines are Sonnet 5.5 runs without the guard. Since 2026-12-20 the add-on has translated with
-  Gemini Helium, Opus 5.6 and Sonnet 5.6, all at low, and Helium is the default of both scripts.
-- **Decided 2027-01-02 (owner):** E3.4 runs as an agent run: four translations (two episodes, two
-  models) on `main`, stopped at $5 in total. Not taken: the owner runs it; not this week.
-- [E3.4][live] Translate both reference episodes on `main` with Sonnet 5.6 low and with Gemini
-  Helium low (title and description from `context.json`), so a comparison measures the change and
-  not the model or the guard. Record the share of batches the guard retries, also on Gemini's
-  150-line batches (from F8.6). Gate: one `.fi.srt` per episode and model beside the `## Material`
-  baselines, with their `subtitle_metrics`, cost and retries in the log. Needs: D6.1.
+- **Status:** Core complete; the reference episodes, the metrics comparison, the blind judge and the
+  baselines on Sonnet 5.6 and Gemini Helium are in the log (E3.1 to E3.4). No step is open; the item
+  stays until the owner decides whether priority 2 ends.
 
 ### E5: Code size
 
