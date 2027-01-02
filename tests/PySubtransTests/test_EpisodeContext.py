@@ -1,5 +1,7 @@
 """episode_context (F8.7): the whole episode's source as a shared prefix of every prompt."""
 
+import importlib.util
+import os
 import threading
 from collections.abc import Callable
 from datetime import timedelta
@@ -11,7 +13,7 @@ from google.genai.types import Candidate, Content, FinishReason, GenerateContent
 
 from PySubtrans.Helpers.ContextHelpers import EPISODE_CONTEXT_NOTE, FormatEpisodeContext
 from PySubtrans.Helpers.TestCases import DummyProvider, SubtitleTestCase
-from PySubtrans.Options import Options, default_settings
+from PySubtrans.Options import Options
 from PySubtrans.Providers.Clients.AnthropicClient import AnthropicClient
 from PySubtrans.Providers.Clients.GeminiClient import GeminiClient
 from PySubtrans.SettingsType import SettingsType
@@ -46,6 +48,17 @@ def _subtitles(*scene_sizes: int, text: str = "English {n}", batch: int = 3) -> 
 def _reply(numbers: list[int], finish_reason: str = "end_turn") -> Translation:
     text = "".join(f"#{n}\nTranslation>\nSuomi {n}\n\n" for n in numbers)
     return Translation({"text": text, "finish_reason": finish_reason})
+
+
+def _default_settings(environment: dict[str, str]) -> dict[str, Any]:
+    """The defaults of a fresh Options module that sees only this environment, and no .env."""
+    spec = importlib.util.find_spec("PySubtrans.Options")
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    with patch.dict(os.environ, environment, clear=True), patch("dotenv.load_dotenv"):
+        spec.loader.exec_module(module)
+    return module.default_settings
 
 
 def _split(message: str) -> tuple[str, str]:
@@ -104,7 +117,12 @@ class EpisodeContextCase(SubtitleTestCase):
 
 class TestEpisodeContextPrompts(EpisodeContextCase):
     def test_setting_is_registered_and_off_by_default(self) -> None:
-        self.assertLoggedEqual("default off", False, default_settings["episode_context"])
+        self.assertLoggedEqual("default off", False, _default_settings({})["episode_context"])
+        self.assertLoggedEqual(
+            "turned on by the environment",
+            True,
+            _default_settings({"EPISODE_CONTEXT": "true"})["episode_context"],
+        )
         settings = Options({"episode_context": True}).GetSettings()
         self.assertLoggedEqual("survives GetSettings", True, settings["episode_context"])
         self.assertLoggedIn("resume fingerprint", "episode_context", FINGERPRINT_KEYS)
