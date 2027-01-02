@@ -4,6 +4,7 @@ import importlib.util
 import os
 import threading
 from collections.abc import Callable
+from concurrent.futures import Future
 from datetime import timedelta
 from typing import Any
 from unittest.mock import MagicMock, patch
@@ -257,39 +258,50 @@ class TestEpisodeContextPrompts(EpisodeContextCase):
 
 
 class TestEpisodeContextWarmup(EpisodeContextCase):
-    def _run_twice(self, translator: SubtitleTranslator, client: _RecordingClient) -> list[int]:
-        """Requests sent by the first answer, for each of two files."""
-        by_first_answer: list[int] = []
-        start = 0
+    def _sent_at_the_signal(self, **settings: Any) -> tuple[list[int], int]:
+        """
+        How many batches were queued each time the translator waited for the first
+        response, and how many were queued in the end. Nothing runs, so no timing.
+        """
+        translator, client = self._translator(
+            parallel_batches=True, parallel_warmup=False, **settings
+        )
+        scene = _subtitles(12).scenes[0]
+        executor = MagicMock()
+        executor.submit.side_effect = lambda *_args: Future()
+        queued: list[int] = []
+
+        def wait(_timeout: float) -> bool:
+            queued.append(executor.submit.call_count)
+            return True
+
+        client.response_started = MagicMock()
+        client.response_started.wait.side_effect = wait
+
+        translator._submit_parallel_batches(executor, [(scene, b, {}) for b in scene.batches])
+        return queued, executor.submit.call_count
+
+    def test_the_first_batch_goes_ahead_without_parallel_warmup(self) -> None:
+        self.assertLoggedEqual("one, then all four", ([1], 4), self._sent_at_the_signal())
+
+    def test_off_sends_the_batches_together(self) -> None:
+        self.assertLoggedEqual("no wait", ([], 4), self._sent_at_the_signal(episode_context=False))
+
+    def test_every_file_starts_with_a_cold_cache(self) -> None:
+        """The signal of the first file must not release the batches of the second."""
+        signalled: list[bool] = []
 
         def answer(_index: int, numbers: list[int]) -> Translation:
             if numbers[0] == 1:
-                # Give the other workers time to start, were they queued already
-                threading.Event().wait(0.3)
-                by_first_answer.append(len(client.sent) - start)
+                signalled.append(client.response_started.is_set())
             return _reply(numbers)
 
-        client.answer = answer
-        for text in ("English {n}", "Other {n}"):
-            start = len(client.sent)
-            translator.TranslateSubtitles(_subtitles(12, text=text))
-        return by_first_answer
+        translator, client = self._translator(answer, parallel_batches=True)
+        translator.TranslateSubtitles(_subtitles(12))
+        self.assertLoggedTrue("signalled by the first file", client.response_started.is_set())
+        translator.TranslateSubtitles(_subtitles(12, text="Other {n}"))
 
-    def test_the_first_batch_goes_ahead_for_every_file(self) -> None:
-        """Without parallel_warmup, as on Gemini, and again for a second file."""
-        translator, client = self._translator(parallel_batches=True, parallel_warmup=False)
-
-        self.assertLoggedEqual("only batch 1 sent", [1, 1], self._run_twice(translator, client))
-        self.assertLoggedEqual("requests", 8, len(client.sent))
-
-    def test_off_sends_the_batches_together(self) -> None:
-        translator, client = self._translator(
-            episode_context=False, parallel_batches=True, parallel_warmup=False
-        )
-
-        early = self._run_twice(translator, client)
-
-        self.assertLoggedTrue("others start during batch 1", all(n > 1 for n in early))
+        self.assertLoggedEqual("not set during batch 1", [False, False], signalled)
 
 
 class TestEpisodeContextParser(EpisodeContextCase):
