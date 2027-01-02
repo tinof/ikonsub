@@ -149,9 +149,9 @@ context is the only startable code on that path.
 
 ### F8: Claude batches run one at a time
 
-- **Status:** Partial; Claude batches run in parallel by default with one cache write per run
-  (F8.2, PR #42) and fast mode is opt-in (F8.3); both are in the log. Open: the whole episode as
-  shared, cached context (F8.7) and its measurement (F8.8).
+- **Status:** Partial; parallel Claude batches (F8.2), opt-in fast mode (F8.3) and the whole episode
+  as shared, cached context behind `EPISODE_CONTEXT`, default off (F8.7), are in the log. Open: F8.8
+  measures the episode context and decides the defaults.
 - A Claude run streams about 92 output tokens a second through one connection: 105 requests and
   112,240 output tokens took 20 minutes. Batch size does not change that; concurrency does.
 - F8.2 fixed the three flaws parallel Claude runs had: the history is capped at 1,500 tokens
@@ -163,15 +163,6 @@ context is the only startable code on that path.
   it. On 2026-12-20 the largest Gemini Helium run sent 702,203 input tokens in 39 requests, none cached.
 - Opus 5.6, Sonnet 5.6 and Helium take 1M tokens of context and charge 5% of the input price for a
   cached prefix (checked 2027-01-01). Helium caches only by itself, from a shared prefix of 4,096 tokens.
-- [F8.7][desk] Send the whole episode's source once as a shared prefix before the per-batch text,
-  behind an `episode_context` setting (default off, in `Options.default_settings` and the resume
-  fingerprint). It replaces `<history>` in a parallel batch, and the first batch goes ahead on Gemini
-  too, so the others can read the cache. The block explains itself, so `instructions_fi.txt` stays
-  unchanged. Files: `PySubtrans/Helpers/ContextHelpers.py`, `PySubtrans/TranslationPrompt.py`,
-  `PySubtrans/Options.py`, `PySubtrans/TranslationResume.py`, `PySubtrans/ParallelTranslation.py` and
-  the Claude and Gemini clients. Gate: mocked-client tests that the prefix is identical in every
-  batch, that the parser takes no line from it and that default prompts are unchanged;
-  `make check && make test`.
 - [F8.8][owner][live][reassess] Measure F8.7 on Sonnet 5.6 low and Gemini Helium low against the E3.4
   baselines (input and cached tokens, cost, retries, `subtitle_metrics`, blind judge, spelling of
   names and terms), set each default, and decide whether F2 and F3 are still needed. Gate: the

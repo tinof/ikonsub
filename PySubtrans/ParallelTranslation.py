@@ -150,10 +150,12 @@ class ParallelTranslationMixin(TranslatorBase):
         """
         Queue every batch for translation.
 
-        With parallel_warmup the first batch is sent alone, and the others follow once
-        its response has started. Requests sent together cannot read each other's
-        prompt-cache entry, so without it every worker of the first wave pays for a
-        cache write.
+        With parallel_warmup or episode_context the first batch is sent alone, and the
+        others follow once its response has started. Requests sent together cannot read
+        each other's prompt-cache entry, so without it every worker of the first wave
+        pays for a cache write. Only the Claude client signals the start of a response;
+        for the others it is the end of the first request, because Google does not say
+        that its cache can be read earlier.
         """
 
         def submit(
@@ -166,7 +168,7 @@ class ParallelTranslationMixin(TranslatorBase):
         first, owner = submit(batches[0])
         futures = {first: owner}
 
-        if self.parallel_warmup and len(batches) > 1:
+        if (self.parallel_warmup or self.episode_context) and len(batches) > 1:
             started = self.client.response_started
             while not (first.done() or self.aborted or started.wait(0.05)):
                 pass
@@ -193,6 +195,11 @@ class ParallelTranslationMixin(TranslatorBase):
         logging.debug(
             f"Translating scene {batch.scene} batch {batch.number} with {len(originals)} lines..."
         )
+
+        if self.episode_context:
+            # The episode block already holds these lines. Dropped here and not earlier: a
+            # retranslation restores the history an earlier run saved on the batch.
+            context.pop("history", None)
 
         # Build context
         context["batch"] = f"Scene {batch.scene} batch {batch.number}"

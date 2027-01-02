@@ -479,7 +479,8 @@ class AnthropicClient(TranslationClient):
     ) -> MessageStreamManager[None] | BetaMessageStreamManager[None]:
         """
         Open a message stream. The system prompt is byte-stable across batches, so it
-        carries the cache breakpoint; the per-batch user message stays uncached.
+        carries a cache breakpoint, and so does the shared prefix of the user message
+        (the episode block) when there is one. The per-batch text stays uncached.
         """
         system: list[anthropic.types.TextBlockParam] = [
             {
@@ -489,12 +490,14 @@ class AnthropicClient(TranslationClient):
             }
         ]
 
+        messages = self._cacheable_messages(prompt)
+
         if self.uses_fallbacks:
             return client.beta.messages.stream(
                 model=self.model or "",
                 max_tokens=self.max_tokens,
                 system=system,
-                messages=prompt.content,  # ty: ignore[invalid-argument-type]
+                messages=messages,
                 thinking=self.thinking,  # ty: ignore[invalid-argument-type]
                 output_config=self.output_config,  # ty: ignore[invalid-argument-type]
                 speed=self.speed,
@@ -506,11 +509,37 @@ class AnthropicClient(TranslationClient):
             model=self.model or "",
             max_tokens=self.max_tokens,
             system=system,
-            messages=prompt.content,  # ty: ignore[invalid-argument-type]
+            messages=messages,
             thinking=self.thinking,
             output_config=self.output_config,
             speed=self.speed,
         )
+
+    @staticmethod
+    def _cacheable_messages(prompt: TranslationPrompt) -> Any:
+        """
+        The messages to send. A first message that opens with the shared prefix is split
+        into two text blocks, so the prefix can carry a cache breakpoint of its own. The
+        prompt itself is not changed: a retry builds on its plain text.
+        """
+        messages = prompt.content
+        prefix = prompt.shared_prefix
+        if not prefix or not isinstance(messages, list) or not messages:
+            return messages
+
+        first = messages[0]
+        if not isinstance(first, dict):
+            return messages
+
+        content = first["content"]
+        if not content.startswith(prefix) or content == prefix:
+            return messages
+
+        blocks = [
+            {"type": "text", "text": prefix, "cache_control": {"type": "ephemeral"}},
+            {"type": "text", "text": content.removeprefix(prefix)},
+        ]
+        return [{**first, "content": blocks}, *messages[1:]]
 
     def _wait_before_retry(self, retry: int, message: str, retry_after: float | None) -> None:
         """

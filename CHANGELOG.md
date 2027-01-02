@@ -4,6 +4,19 @@ Notable changes to ikonsub, in the [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+### Upgrade notes
+
+- Finish interrupted translations before you upgrade. A `.resume.json` from an older version starts over, even with the new setting off.
+
+### Added
+
+- **The model can now see the whole episode with every batch.** Set `EPISODE_CONTEXT=true` for `exsubs` or `transubs` to try it. It is off by default, and its effect on quality, speed and cost is not measured yet.
+  - Every request opens with the source text of the whole film or episode, marked as context that must not be translated.
+  - That opening is the same in every request, so a provider can cache it (reuse text it has already read). On Claude it gets its own cache marker.
+  - Parallel batches no longer get their separate excerpt of earlier source lines, because the episode text already holds them.
+  - In a parallel run the first batch goes ahead alone. On Claude the others follow once its response starts, and on other providers once it finishes.
+  - The setting is part of the resume fingerprint, so changing it translates a resumed file again.
+
 ## [0.1.0] - 2027-01-02
 
 **v0.1.0 - First numbered release, with measured speed, cost and readability**

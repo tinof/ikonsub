@@ -194,7 +194,7 @@ The order ignores your target language, so `exsubs` can pick a track that is alr
 | `-y`, `--yes` | Answer yes to the questions of `--setup-vertex` |
 | `--diagnose` | Run system diagnostics |
 
-In parallel mode a request no longer gets summaries of the translation so far. It gets earlier source lines as context, and streaming is off.
+In parallel mode a request no longer gets summaries of the translation so far. It gets earlier source lines as context, and streaming is off. With `EPISODE_CONTEXT=true` it gets the source text of the whole episode instead of those lines.
 
 ## `transubs`: translate subtitle files
 
@@ -307,6 +307,7 @@ export SCENE_THRESHOLD=300                # Start a new scene after a gap of mor
 export MAX_BATCH_SIZE=600                 # Most lines per request (600: Gemini, one request at a time)
 export MAX_RETRIES=5                      # Retries after a temporary provider error (default: 5)
 export REPAIR_LINES=true                  # Retry only the rejected lines when a few fail the checks (default: off)
+export EPISODE_CONTEXT=true               # Send the source text of the whole episode with every request (default: off)
 
 # transubs only: parallel requests
 export PARALLEL_BATCHES=false             # On by default for Gemini on Vertex AI (150 lines each) and Claude (80 lines each)

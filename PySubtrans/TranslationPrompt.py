@@ -60,6 +60,10 @@ class TranslationPrompt:
         self.max_single_line_length: int = 42
         self.target_cps: float = 15.0
 
+        # Text in front of the batch prompt, the same for every batch of a run, so that a
+        # provider can cache it. Not part of batch_prompt.
+        self.shared_prefix: str = ""
+
         self.system_prompt: str | None = None
         self.batch_prompt: str | None = None
         self.content: str | list[str] | list[dict[str, str]] | None = None
@@ -81,21 +85,22 @@ class TranslationPrompt:
         system_role = self.system_role if self.supports_system_messages else user_role
 
         self.batch_prompt = self.GenerateBatchPrompt(lines, context=context)
+        user_content = f"{self.shared_prefix}{self.batch_prompt}"
 
         if not instructions:
-            self.messages.append({"role": user_role, "content": self.batch_prompt})
+            self.messages.append({"role": user_role, "content": user_content})
         elif self.supports_system_prompt:
             self.system_prompt = instructions
-            self.messages.append({"role": user_role, "content": self.batch_prompt})
+            self.messages.append({"role": user_role, "content": user_content})
         elif self.supports_system_messages:
             self.messages.append({"role": system_role, "content": instructions})
-            self.messages.append({"role": user_role, "content": self.batch_prompt})
+            self.messages.append({"role": user_role, "content": user_content})
         else:
             user_instructions = self._wrap_system_message(instructions)
             self.messages.append(
                 {
                     "role": user_role,
-                    "content": f"{user_instructions}\n{self.batch_prompt}",
+                    "content": f"{user_instructions}\n{user_content}",
                 }
             )
 

@@ -5,6 +5,7 @@ from typing import Any
 
 from PySubtrans.BatchRetry import BatchRetryMixin
 from PySubtrans.Helpers.ContextHelpers import (
+    FormatEpisodeContext,
     GetBatchContext,
 )
 from PySubtrans.Helpers.Localization import _
@@ -83,6 +84,10 @@ class SubtitleTranslator(ParallelTranslationMixin, BatchRetryMixin, StreamingUpd
         self.max_parallel_workers = settings.get_int("max_parallel_workers", 4)
         self.parallel_warmup = settings.get_bool("parallel_warmup", False)
 
+        # The source of the whole episode ahead of every prompt, and the file it was built for
+        self.episode_context = settings.get_bool("episode_context", False)
+        self._episode_subtitles: Subtitles | None = None
+
         settings = Options(settings)
 
         self.instructions: Instructions = settings.GetInstructions()
@@ -154,6 +159,8 @@ class SubtitleTranslator(ParallelTranslationMixin, BatchRetryMixin, StreamingUpd
 
         self.events.preprocessed.send(self, scenes=subtitles.scenes)
 
+        self._prepare_episode_context(subtitles)
+
         # Use parallel translation if enabled
         if self.parallel_batches:
             self._translate_parallel(subtitles)
@@ -181,6 +188,21 @@ class SubtitleTranslator(ParallelTranslationMixin, BatchRetryMixin, StreamingUpd
 
         subtitles.originals = originals
         subtitles.translated = translations
+
+    def _prepare_episode_context(self, subtitles: Subtitles) -> None:
+        """
+        Give the client the episode block that opens every prompt for these subtitles.
+
+        Built once, before the first request: input substitutions edit the source lines
+        batch by batch, so a block built later would differ and miss the provider's cache.
+        """
+        if not self.episode_context:
+            return
+
+        self._episode_subtitles = subtitles
+        self.client.shared_prefix = FormatEpisodeContext(subtitles, self.substitutions)
+        # A new block is not in the cache yet, so a parallel run has to warm it up again
+        self.client.response_started.clear()
 
     def _translate_sequential(self, subtitles: Subtitles) -> None:
         """
@@ -228,6 +250,9 @@ class SubtitleTranslator(ParallelTranslationMixin, BatchRetryMixin, StreamingUpd
         """
         Send a scene for translation
         """
+        if self._episode_subtitles is not subtitles:
+            self._prepare_episode_context(subtitles)
+
         try:
             batches = (
                 [batch for batch in scene.batches if batch.number in batch_numbers]

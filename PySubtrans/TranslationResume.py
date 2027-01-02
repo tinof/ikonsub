@@ -48,6 +48,7 @@ FINGERPRINT_KEYS = (
     "max_context_history_tokens",
     "context_lines",
     "lookahead_lines",
+    "episode_context",
     "include_line_timings",
     "target_cps",
     "max_translation_cps",

@@ -3,6 +3,30 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2027-01-02: F8.7 The whole episode as shared context (PR #101)
+
+- [F8.7][desk] Send the whole episode's source once as a shared prefix before the per-batch text,
+  behind an `episode_context` setting (default off, in `Options.default_settings` and the resume
+  fingerprint). It replaces `<history>` in a parallel batch, and the first batch goes ahead on Gemini
+  too, so the others can read the cache. The block explains itself, so `instructions_fi.txt` stays
+  unchanged. Files: `PySubtrans/Helpers/ContextHelpers.py`, `PySubtrans/TranslationPrompt.py`,
+  `PySubtrans/Options.py`, `PySubtrans/TranslationResume.py`, `PySubtrans/ParallelTranslation.py` and
+  the Claude and Gemini clients. Gate: mocked-client tests that the prefix is identical in every
+  batch, that the parser takes no line from it and that default prompts are unchanged;
+  `make check && make test`.
+- Resolution: `EPISODE_CONTEXT=true` (`episode_context`, default off) opens every request with an
+  `<episode>` block that holds every source line. It is built once per run and kept on the client, so
+  batches, retries, split halves and line repairs share it. Claude gets a second cache breakpoint on it.
+  The Gemini client needed no change: its content starts with the block.
+- For F8.8: on Gemini the other batches wait for the end of the first answer, because Google does not
+  say that its cache can be read earlier. That adds the time of one batch. The first batch goes ahead
+  even with `PARALLEL_WARMUP=0`.
+- Evidence: `tests/PySubtransTests/test_EpisodeContext.py` (19 tests, mocked clients) covers the same
+  prefix in every batch, no parser match in it and unchanged default prompts. `make check`: 752 passed.
+  No live run. Built by Claude; cold reviews: CodeRabbit and Codex raised F1 (a test read the shell's
+  setting), Codex F2 (a parallel retranslation restored `<history>`) and F3 (a timed test), all FIXED;
+  the Neon extra pass said LGTM.
+
 ## 2027-01-02: Quality baseline ends as a priority (owner decision)
 
 - **Decided 2027-01-02 (owner):** priority 2, Quality baseline, ends. Not taken: keep it open for later

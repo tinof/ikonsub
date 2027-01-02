@@ -139,7 +139,7 @@ Several translation clients support streaming responses for real-time translatio
 
 **Supported Providers:**
 - **OpenAI (Reasoning Models)** (`OpenAIReasoningClient`) - Uses OpenAI's streaming API with event-based response handling
-- **Claude** (`AnthropicClient`) - Always streams; caches the system prompt; `CLAUDE_EFFORT` sets thinking effort; `CLAUDE_SPEED=fast` opts Opus 5.5 into fast mode at twice the price; server-side refusal fallback on Sonnet 5.5 and 5.6, Opus 5.x and Fable 5.x (`CLAUDE_FALLBACKS=False` turns it off)
+- **Claude** (`AnthropicClient`) - Always streams; caches the system prompt and, with `episode_context`, the episode text; `CLAUDE_EFFORT` sets thinking effort; `CLAUDE_SPEED=fast` opts Opus 5.5 into fast mode at twice the price; server-side refusal fallback on Sonnet 5.5 and 5.6, Opus 5.x and Fable 5.x (`CLAUDE_FALLBACKS=False` turns it off)
 - **Gemini** (`GeminiClient`) - Uses Google's streaming response format; parallel batches stream too, without progress updates
 
 **Streaming Architecture:**
@@ -171,6 +171,7 @@ The specific format for translation requests can vary by provider and responses 
 - User instructions and translation guidelines
 - Subtitle lines to be translated  
 - Scene/batch summaries and character information for context
+- The source text of the whole episode ahead of the batch, when `episode_context` is on (default off)
 - Configurable templates
 
 **`TranslationParser`** extracts translations from LLM responses:
