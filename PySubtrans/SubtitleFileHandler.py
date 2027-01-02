@@ -1,6 +1,6 @@
 import os
 from abc import ABC, abstractmethod
-from typing import TextIO
+from typing import ClassVar, TextIO
 
 from PySubtrans.SubtitleData import SubtitleData
 
@@ -16,7 +16,7 @@ class SubtitleFileHandler(ABC):
     Implementations handle format-specific operations while business logic remains format-agnostic.
     """
 
-    SUPPORTED_EXTENSIONS: dict[str, int] = {}
+    SUPPORTED_EXTENSIONS: ClassVar[dict[str, int]] = {}
 
     @abstractmethod
     def parse_file(self, file_obj: TextIO) -> SubtitleData:

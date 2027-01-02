@@ -1,8 +1,10 @@
+import contextlib
 import importlib.resources as resources
 import os
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
+from typing import ClassVar
 
 import regex
 
@@ -128,7 +130,7 @@ class MKVConfig:
     target_language: str = "Finnish"
     default_translation_mode: TranslationMode = TranslationMode.GEMINI
 
-    SUPPORTED_LANGUAGES = [
+    SUPPORTED_LANGUAGES: ClassVar[list[str]] = [
         "Finnish",
         "Greek",
         "German",
@@ -138,7 +140,7 @@ class MKVConfig:
         "English",
     ]
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         """Initialize configurable paths from environment or defaults"""
         if self.instruction_file is not None:
             return
@@ -164,12 +166,9 @@ class MKVConfig:
         lang_code = self.get_language_code(self.target_language)
         default_path = config_dir / f"instructions_{lang_code}.txt"
 
-        # Ensure directory exists
-        try:
+        # If the directory cannot be created, still set the intended path
+        with contextlib.suppress(Exception):
             os.makedirs(config_dir, exist_ok=True)
-        except Exception:
-            # If directory cannot be created, still set the intended path
-            pass
 
         # Attempt to seed from packaged resource if not already present
         # Primary request: use the repository file 'instructions/instructions_fi.txt' as default
@@ -180,11 +179,9 @@ class MKVConfig:
             if not default_path.exists() and traversable.is_file():
                 with resources.as_file(traversable) as src_path:
                     content = Path(src_path).read_text(encoding="utf-8")
-                    try:
+                    # If writing fails, ignore and fall back to non-existent path
+                    with contextlib.suppress(Exception):
                         default_path.write_text(content, encoding="utf-8")
-                    except Exception:
-                        # If writing fails, ignore and fall back to non-existent path
-                        pass
         except Exception:
             # If packaged resource is unavailable, continue silently
             pass

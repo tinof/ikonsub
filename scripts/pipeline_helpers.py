@@ -9,6 +9,7 @@ import subprocess
 import sys
 import threading
 from pathlib import Path
+from typing import Any, TextIO
 
 import regex
 from rich.console import Console
@@ -30,7 +31,9 @@ from PySubtrans.MKV.Config import (
     MODE_TO_ENV,
 )
 from PySubtrans.Options import Options, env_bool
+from PySubtrans.SubtitleBatch import SubtitleBatch
 from PySubtrans.SubtitleProject import SubtitleProject
+from PySubtrans.SubtitleScene import SubtitleScene
 from PySubtrans.SubtitleTranslator import SubtitleTranslator
 from PySubtrans.TranslationResume import PARTIAL_OUTPUT_SUFFIX
 
@@ -118,10 +121,7 @@ def _build_translated_output_path(subtitle_file: Path, lang_code: str) -> Path:
     filename = subtitle_file.name
     lang_code = lang_code.lower()
 
-    if extension:
-        base_name = filename[: -len(extension)]
-    else:
-        base_name = filename
+    base_name = filename[: -len(extension)] if extension else filename
 
     while True:
         dot_index = base_name.rfind(".")
@@ -305,7 +305,7 @@ def _fix_finnish_subtitles(
 class TranslationMetrics:
     """Collect batched translation statistics for user feedback."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._lock = threading.Lock()
         self._attached = False
         self._batch_count = 0
@@ -315,13 +315,13 @@ class TranslationMetrics:
         self._output_tokens: list[int] = []
         self._total_tokens: list[int] = []
 
-    def attach(self, translator):
+    def attach(self, translator: SubtitleTranslator) -> None:
         if self._attached:
             return
         translator.events.batch_translated.connect(self._on_batch_translated)
         self._attached = True
 
-    def detach(self, translator):
+    def detach(self, translator: SubtitleTranslator) -> None:
         if not self._attached:
             return
         translator.events.batch_translated.disconnect(self._on_batch_translated)
@@ -336,7 +336,7 @@ class TranslationMetrics:
         expected_lines: int,
         expected_batches: int,
         rate_limit: float | None,
-    ):
+    ) -> None:
         if not self.has_data():
             return
 
@@ -368,7 +368,7 @@ class TranslationMetrics:
         if rate_limit:
             console.print(f"Applied rate limit: {rate_limit:.0f} RPM")
 
-    def _on_batch_translated(self, _sender, batch) -> None:
+    def _on_batch_translated(self, _sender: object, batch: SubtitleBatch) -> None:
         with self._lock:
             line_count = batch.size or 0
             self._batch_count += 1
@@ -381,7 +381,7 @@ class TranslationMetrics:
                 self._append_token(self._output_tokens, translation.content.get("output_tokens"))
                 self._append_token(self._total_tokens, translation.content.get("total_tokens"))
 
-    def _append_token(self, bucket: list[int], value):
+    def _append_token(self, bucket: list[int], value: object) -> None:
         if isinstance(value, (int, float)):
             bucket.append(int(value))
 
@@ -389,7 +389,7 @@ class TranslationMetrics:
 class TranslationProgress:
     """Lightweight progress line updated on translation events."""
 
-    def __init__(self, stream=None):
+    def __init__(self, stream: TextIO | None = None) -> None:
         self.stream = stream or sys.stdout
         self._file: Path | None = None
         self._total_scenes = 0
@@ -400,14 +400,14 @@ class TranslationProgress:
         self._done_lines = 0
         self._last_len = 0
 
-    def attach(self, translator, file_path: Path, total_lines: int):
+    def attach(self, translator: SubtitleTranslator, file_path: Path, total_lines: int) -> None:
         self._file = file_path
         self._total_lines = total_lines
         translator.events.preprocessed.connect(self._on_pre)
         translator.events.batch_translated.connect(self._on_batch)
         translator.events.scene_translated.connect(self._on_scene)
 
-    def detach(self, translator, final: bool = False):
+    def detach(self, translator: SubtitleTranslator, final: bool = False) -> None:
         try:
             translator.events.preprocessed.disconnect(self._on_pre)
             translator.events.batch_translated.disconnect(self._on_batch)
@@ -416,22 +416,22 @@ class TranslationProgress:
             pass
         self._render(final=True)
 
-    def _on_pre(self, _s, scenes):
+    def _on_pre(self, _s: object, scenes: list[SubtitleScene]) -> None:
         self._total_scenes = len(scenes)
         self._total_batches = sum(len(sc.batches) for sc in scenes)
         self._render()
 
-    def _on_batch(self, _s, batch):
+    def _on_batch(self, _s: object, batch: SubtitleBatch) -> None:
         self._done_batches += 1
         self._done_lines += batch.size or 0
         self._render()
 
-    def _on_scene(self, _s, **kwargs):
+    def _on_scene(self, _s: object, **kwargs: Any) -> None:
         # Accept keyword argument 'scene' from signal
         self._done_scenes += 1
         self._render()
 
-    def _render(self, final: bool = False):
+    def _render(self, final: bool = False) -> None:
         if not self._file:
             return
         parts = [
@@ -603,7 +603,7 @@ def _env_default_mode(
     return None
 
 
-def verify_dependencies(lang_code: str | None = None):
+def verify_dependencies(lang_code: str | None = None) -> None:
     """Verify required command line tools are available before any API call"""
     for cmd in ("ffmpeg", "ffprobe"):
         if not shutil.which(cmd):
@@ -621,7 +621,7 @@ def verify_dependencies(lang_code: str | None = None):
         sys.exit(1)
 
 
-def verify_api_key(mode: TranslationMode):
+def verify_api_key(mode: TranslationMode) -> None:
     """Verify required API key is set based on translation mode"""
     if mode == TranslationMode.GEMINI and _using_vertex():
         return
@@ -638,7 +638,7 @@ def extract_subtitles(
     video_file: Path, subtitle_file: Path, interactive: bool, show_progress: bool
 ) -> bool:
     """Extract subtitles from MKV file using ffmpeg"""
-    if not video_file.suffix.lower() == ".mkv":
+    if video_file.suffix.lower() != ".mkv":
         logger.error(f"Only MKV files are supported, got: {video_file.suffix}")
         return False
 

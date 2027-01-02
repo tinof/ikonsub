@@ -38,7 +38,7 @@ class SubtitleBuilder:
     ... )
     """
 
-    def __init__(self, max_batch_size: int = 100, min_batch_size: int = 1):
+    def __init__(self, max_batch_size: int = 100, min_batch_size: int = 1) -> None:
         """
         Initialize SubtitleBuilder.
 

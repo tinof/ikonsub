@@ -23,7 +23,7 @@ class SettingsType(dict[str, SettingType]):
     Settings dictionary with restricted range of types allowed and type-safe getters
     """
 
-    def __init__(self, settings: Mapping[str, SettingType] | None = None):
+    def __init__(self, settings: Mapping[str, SettingType] | None = None) -> None:
         if not isinstance(settings, SettingsType):
             settings = dict(settings or {})
         super().__init__(settings)
@@ -44,7 +44,7 @@ class SettingsType(dict[str, SettingType]):
                 return False
 
         raise SettingsError(
-            f"Cannot convert setting '{key}' of type {type(value).__name__} with value {repr(value)} to bool"
+            f"Cannot convert setting '{key}' of type {type(value).__name__} with value {value!r} to bool"
         )
 
     def get_int(self, key: str, default: int | None = None) -> int | None:
@@ -62,7 +62,7 @@ class SettingsType(dict[str, SettingType]):
                 pass
 
         raise SettingsError(
-            f"Cannot convert setting '{key}' of type {type(value).__name__} with value {repr(value)} to int"
+            f"Cannot convert setting '{key}' of type {type(value).__name__} with value {value!r} to int"
         )
 
     def get_float(self, key: str, default: float | None = None) -> float | None:
@@ -80,7 +80,7 @@ class SettingsType(dict[str, SettingType]):
                 pass
 
         raise SettingsError(
-            f"Cannot convert setting '{key}' of type {type(value).__name__} with value {repr(value)} to float"
+            f"Cannot convert setting '{key}' of type {type(value).__name__} with value {value!r} to float"
         )
 
     def get_str(self, key: str, default: str | None = None) -> str | None:
@@ -173,7 +173,7 @@ class SettingsType(dict[str, SettingType]):
         """Set a setting in the settings dictionary"""
         self[setting] = value
 
-    def update(self, other=(), /, **kwds) -> None:
+    def update(self, other: Any = (), /, **kwds: Any) -> None:
         """Update settings, filtering out None values"""
         # Match dict.update signature: update([other,] **kwds)
         if hasattr(other, "items"):

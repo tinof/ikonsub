@@ -60,7 +60,7 @@ class TranslationParser:
     Extract translated subtitles from the AI translation response
     """
 
-    def __init__(self, task_type: str, options: Options):
+    def __init__(self, task_type: str, options: Options) -> None:
         self.options: Options = options
         self.text: str | None = None
         self.translations: dict[int | str, SubtitleLine] = {}
@@ -80,7 +80,7 @@ class TranslationParser:
         # Use the current default pattern, and fall back on alternative/older patterns if no matches are found
         patterns = [
             regex.compile(pattern.replace(DEFAULT_TASK_TYPE, task_type), regex.MULTILINE)
-            for pattern in [default_pattern] + fallback_patterns
+            for pattern in [default_pattern, *fallback_patterns]
         ]
         return patterns
 
@@ -115,7 +115,7 @@ class TranslationParser:
                 translation=translation,
             )
 
-        logging.debug(f"Matches: {str(matches)}")
+        logging.debug(f"Matches: {matches!s}")
 
         subs = [SubtitleLine(match) for match in matches]
         if line_numbers is not None:
@@ -136,7 +136,7 @@ class TranslationParser:
 
         return self.translated
 
-    def FindMatches(self, text, template) -> list[dict[str, str | None]]:
+    def FindMatches(self, text: str, template: regex.Pattern[str]) -> list[dict[str, str | None]]:
         """
         re.findall has some very unhelpful behaviour, so we use finditer instead.
 
@@ -300,7 +300,7 @@ class TranslationParser:
         validator = SubtitleValidator(self.options)
         return validator.ValidateTranslations(self.translated)
 
-    def _fix_unclosed_tags(self):
+    def _fix_unclosed_tags(self) -> None:
         """
         Check if the last line of the translation picked up a summary without a closing tag
         """

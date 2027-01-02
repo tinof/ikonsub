@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from datetime import timedelta
+from types import TracebackType
 from typing import Any
 
 from PySubtrans.Helpers.Localization import _
@@ -34,7 +35,12 @@ class SubtitleEditor:
 
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> None:
         if self._lock_acquired:
             self.subtitles.lock.release()
             self._lock_acquired = False
@@ -199,7 +205,7 @@ class SubtitleEditor:
             None,
         )
         if not scene:
-            raise ValueError(f"Scene {str(scene_number)} not found")
+            raise ValueError(f"Scene {scene_number!s} not found")
 
         scene.MergeBatches(batch_numbers)
 
@@ -234,11 +240,11 @@ class SubtitleEditor:
 
         split_index = self.subtitles.scenes.index(scene) + 1
         if split_index < len(self.subtitles.scenes):
-            self.subtitles.scenes = (
-                self.subtitles.scenes[:split_index]
-                + [new_scene]
-                + self.subtitles.scenes[split_index:]
-            )
+            self.subtitles.scenes = [
+                *self.subtitles.scenes[:split_index],
+                new_scene,
+                *self.subtitles.scenes[split_index:],
+            ]
         else:
             self.subtitles.scenes.append(new_scene)
 

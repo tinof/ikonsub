@@ -109,14 +109,14 @@ class TranslatorBase(ABC):
 
         return None
 
-    def _emit_error(self, message: str):
+    def _emit_error(self, message: str) -> None:
         """Emit an error event"""
         self.events.error.send(self, message=message)
 
-    def _emit_warning(self, message: str):
+    def _emit_warning(self, message: str) -> None:
         """Emit a warning event"""
         self.events.warning.send(self, message=message)
 
-    def _emit_info(self, message: str):
+    def _emit_info(self, message: str) -> None:
         """Emit an info event"""
         self.events.info.send(self, message=message)

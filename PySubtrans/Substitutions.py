@@ -17,7 +17,7 @@ class Substitutions:
         WholeWords = 1
         PartialWords = 2
 
-        def serialize(self):
+        def serialize(self) -> str:
             return self.name
 
     template_wholewords = r"\b{}\b"
@@ -26,7 +26,7 @@ class Substitutions:
 
     def __init__(
         self, substitutions: dict[str, Any] | list[Any] | str, mode: Mode | str = Mode.Auto
-    ):
+    ) -> None:
         self._patterns = None
         self._mode = self._parse_mode(mode)
         self.substitutions = substitutions
@@ -36,7 +36,7 @@ class Substitutions:
         return self._mode
 
     @mode.setter
-    def mode(self, mode: Mode | int | str):
+    def mode(self, mode: Mode | int | str) -> None:
         self._mode = self._parse_mode(mode)
         self._patterns = None
 
@@ -45,7 +45,7 @@ class Substitutions:
         return self._substitutions
 
     @substitutions.setter
-    def substitutions(self, substitutions: dict[str, Any] | list[Any] | str):
+    def substitutions(self, substitutions: dict[str, Any] | list[Any] | str) -> None:
         self._substitutions = Substitutions.Parse(substitutions) if substitutions else {}
         self._patterns = None
 
@@ -55,7 +55,7 @@ class Substitutions:
             self._patterns = self._compile_patterns()
         return self._patterns
 
-    def PerformSubstitutions(self, input: list[Any] | str):
+    def PerformSubstitutions(self, input: list[Any] | str) -> str:
         """
         Try to substitute all (before,after) pairs in an input string
 
@@ -94,7 +94,7 @@ class Substitutions:
 
         return patterns
 
-    def _get_template(self):
+    def _get_template(self) -> str:
         if self.mode == Substitutions.Mode.WholeWords:
             return self.template_wholewords
         elif self.mode == Substitutions.Mode.PartialWords:
@@ -102,7 +102,7 @@ class Substitutions:
         else:
             return self.template_automatic
 
-    def _parse_mode(self, mode):
+    def _parse_mode(self, mode: Mode | int | str) -> Mode:
         if isinstance(mode, self.Mode):
             return mode
 
@@ -116,7 +116,7 @@ class Substitutions:
 
     @classmethod
     def Parse(
-        cls, sub_list: str | list[Any] | dict[str, Any] | Any, separator="::"
+        cls, sub_list: str | list[Any] | dict[str, Any] | Any, separator: str = "::"
     ) -> dict[str, Any]:
         """
         Parse a list of (before,after) pairs from a string, dictionary or list of strings, or a file containing such pairs.

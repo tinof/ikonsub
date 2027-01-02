@@ -12,7 +12,9 @@ class TranslationRequest:
     Encapsulates a translation request with its prompt, callback, and tracking data
     """
 
-    def __init__(self, prompt: TranslationPrompt, streaming_callback: StreamingCallback = None):
+    def __init__(
+        self, prompt: TranslationPrompt, streaming_callback: StreamingCallback = None
+    ) -> None:
         self.prompt: TranslationPrompt = prompt
         self.streaming_callback: StreamingCallback = streaming_callback
 

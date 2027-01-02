@@ -159,9 +159,8 @@ class ChineseDinnerTests(SubtitleTestCase):
         with self.subTest("Non-existent line"):
             log_test_name("UpdateLine error: non-existent line")
 
-            with SubtitleEditor(subtitles) as editor:
-                with self.assertRaises(ValueError) as context:
-                    editor.UpdateLine(999, {"text": "Should fail"})
+            with SubtitleEditor(subtitles) as editor, self.assertRaises(ValueError) as context:
+                editor.UpdateLine(999, {"text": "Should fail"})
 
             error_message = str(context.exception)
             self.assertLoggedIn("Error mentions line not found", "not found", error_message.lower())
@@ -169,9 +168,8 @@ class ChineseDinnerTests(SubtitleTestCase):
         with self.subTest("Invalid timing"):
             log_test_name("UpdateLine error: invalid timing")
 
-            with SubtitleEditor(subtitles) as editor:
-                with self.assertRaises(ValueError) as context:
-                    editor.UpdateLine(1, {"start": "invalid time format"})
+            with SubtitleEditor(subtitles) as editor, self.assertRaises(ValueError) as context:
+                editor.UpdateLine(1, {"start": "invalid time format"})
 
             error_message = str(context.exception)
             self.assertLoggedIn("Error mentions invalid time", "invalid", error_message.lower())

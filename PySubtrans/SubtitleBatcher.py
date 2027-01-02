@@ -7,7 +7,7 @@ from PySubtrans.SubtitleScene import SubtitleScene
 
 
 class SubtitleBatcher:
-    def __init__(self, settings: SettingsType):
+    def __init__(self, settings: SettingsType) -> None:
         """Initialize a SubtitleBatcher helper class with settings"""
         self.large_context_mode: bool = settings.get_bool("large_context_mode", False)
 
@@ -41,10 +41,9 @@ class SubtitleBatcher:
 
             gap = line.start - last_endtime if last_endtime is not None else None
 
-            if gap is not None and gap > self.scene_threshold:
-                if current_lines:
-                    self.CreateNewScene(scenes, current_lines)
-                    current_lines = []
+            if gap is not None and gap > self.scene_threshold and current_lines:
+                self.CreateNewScene(scenes, current_lines)
+                current_lines = []
 
             current_lines.append(line)
             last_endtime = line.end
@@ -55,7 +54,9 @@ class SubtitleBatcher:
 
         return scenes
 
-    def CreateNewScene(self, scenes: list[SubtitleScene], current_lines: list[SubtitleLine]):
+    def CreateNewScene(
+        self, scenes: list[SubtitleScene], current_lines: list[SubtitleLine]
+    ) -> SubtitleScene:
         """
         Create a scene and add lines to it in batches
         """

@@ -16,7 +16,7 @@ class ChatGPTClient(OpenAIClient):
     Handles chat communication with OpenAI to request translations
     """
 
-    def __init__(self, settings: SettingsType):
+    def __init__(self, settings: SettingsType) -> None:
         settings.update({"supports_conversation": True, "supports_system_messages": True})
         super().__init__(settings)
 

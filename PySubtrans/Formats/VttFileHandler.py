@@ -1,5 +1,6 @@
+from collections.abc import Sequence
 from datetime import timedelta
-from typing import Any, TextIO
+from typing import Any, ClassVar, TextIO
 
 import regex
 
@@ -22,7 +23,7 @@ class VttFileHandler(SubtitleFileHandler):
     as metadata for round-trip preservation while focusing on translation workflow.
     """
 
-    SUPPORTED_EXTENSIONS = {".vtt": 10}
+    SUPPORTED_EXTENSIONS: ClassVar[dict[str, int]] = {".vtt": 10}
 
     # Regex patterns for VTT parsing
     _TIMESTAMP_PATTERN = regex.compile(
@@ -119,7 +120,7 @@ class VttFileHandler(SubtitleFileHandler):
 
         return "\n".join(output_lines)
 
-    def _parse_timestamp(self, time_parts) -> timedelta:
+    def _parse_timestamp(self, time_parts: Sequence[str | None]) -> timedelta:
         """Parse timestamp components into timedelta."""
         hours, minutes, seconds, milliseconds = [int(p or 0) for p in time_parts]
         return timedelta(hours=hours, minutes=minutes, seconds=seconds, milliseconds=milliseconds)
@@ -253,7 +254,7 @@ class VttFileHandler(SubtitleFileHandler):
 
         return f"{hours:02d}:{minutes:02d}:{seconds:02d}.{milliseconds:03d}"
 
-    def _parse_style_block(self, lines, start_idx):
+    def _parse_style_block(self, lines: list[str], start_idx: int) -> tuple[str | None, int]:
         """Parse a STYLE block and return (style_content, next_index)."""
         style_lines = []
         i = start_idx
@@ -273,7 +274,7 @@ class VttFileHandler(SubtitleFileHandler):
 
         return "\n".join(style_lines) if style_lines else None, i
 
-    def _parse_note_block(self, lines, start_idx):
+    def _parse_note_block(self, lines: list[str], start_idx: int) -> tuple[str, int]:
         """Parse a NOTE block and return (note_content, next_index)."""
         note_lines = [lines[start_idx]]
         i = start_idx + 1
@@ -328,7 +329,7 @@ class VttFileHandler(SubtitleFileHandler):
         speaker = metadata.get("speaker", "")
 
         if voice_classes or speaker:
-            tag_parts = ".".join(["v"] + voice_classes)
+            tag_parts = ".".join(["v", *voice_classes])
             speaker_part = f" {speaker}" if speaker else ""
             return f"<{tag_parts}{speaker_part}>{text}</v>"
         else:

@@ -8,7 +8,7 @@ from PySubtrans.SubtitleLine import SubtitleLine
 
 
 class SubtitleScene:
-    def __init__(self, dct: dict[str, Any] | None = None):
+    def __init__(self, dct: dict[str, Any] | None = None) -> None:
         dct = dct or {}
         self.number: int = dct.get("scene") or dct.get("number") or 0
         self.context: dict[str, Any] = dct.get("context", {})
@@ -76,11 +76,11 @@ class SubtitleScene:
         return self.GetContextString("summary")
 
     @summary.setter
-    def summary(self, value):
+    def summary(self, value: str | None) -> None:
         self.AddContext("summary", value)
 
     @batches.setter
-    def batches(self, value: list[SubtitleBatch]):
+    def batches(self, value: list[SubtitleBatch]) -> None:
         if not isinstance(value, list) or not all(isinstance(v, SubtitleBatch) for v in value):
             raise ValueError("Batches must be a list of SubtitleBatch")
 
@@ -93,7 +93,7 @@ class SubtitleScene:
 
         return None
 
-    def AddBatch(self, batch: SubtitleBatch):
+    def AddBatch(self, batch: SubtitleBatch) -> None:
         self._batches.append(batch)
 
     def AddNewBatch(self) -> SubtitleBatch:
@@ -101,7 +101,7 @@ class SubtitleScene:
         self._batches.append(batch)
         return self._batches[-1]
 
-    def AddContext(self, key: str, value: str | dict[str, str]):
+    def AddContext(self, key: str, value: str | dict[str, str] | None) -> None:
         if not self.context:
             self.context = {}
         self.context[key] = value
@@ -123,24 +123,24 @@ class SubtitleScene:
             self.context = {}
 
         updated = False
-        for key in update.keys():
+        for key in update:
             if update[key] != self.context.get(key):
                 self.context[key] = update[key]
                 updated = True
 
         return updated
 
-    def MergeScenes(self, merged_scenes: list[SubtitleScene]):
+    def MergeScenes(self, merged_scenes: list[SubtitleScene]) -> None:
         """
         Merge another scene into this scene
         """
-        scenes = [self] + merged_scenes
+        scenes = [self, *merged_scenes]
         self.summary = "\n".join(scene.summary for scene in scenes if scene.summary)
         self._batches = [batch for scene in scenes for batch in scene.batches]
 
         self._renumber_batches()
 
-    def MergeBatches(self, batch_numbers: list[int]):
+    def MergeBatches(self, batch_numbers: list[int]) -> None:
         """
         Merge several batches in the scene together
         """
@@ -150,7 +150,7 @@ class SubtitleScene:
 
         batches = [batch for batch in self.batches if batch.number in batch_numbers]
         if len(batches) != len(batch_numbers):
-            raise ValueError(f"Could not find batches {str(batch_numbers)} in scene {self.number}")
+            raise ValueError(f"Could not find batches {batch_numbers!s} in scene {self.number}")
 
         merged_batch = SubtitleBatch()
         merged_batch.number = batches[0].number
@@ -169,13 +169,17 @@ class SubtitleScene:
         start_index = self._batches.index(batches[0])
         end_index = self._batches.index(batches[-1])
 
-        self._batches = (
-            self._batches[:start_index] + [merged_batch] + self._batches[end_index + 1 :]
-        )
+        self._batches = [
+            *self._batches[:start_index],
+            merged_batch,
+            *self._batches[end_index + 1 :],
+        ]
 
         self._renumber_batches()
 
-    def SplitBatch(self, batch_number: int, line_number: int, translated_number: int | None = None):
+    def SplitBatch(
+        self, batch_number: int, line_number: int, translated_number: int | None = None
+    ) -> None:
         batch = self.GetBatch(batch_number)
         if not batch:
             raise ValueError("Invalid batch number")
@@ -225,13 +229,15 @@ class SubtitleScene:
                 batch.translated = []
 
         batch_index = self._batches.index(batch)
-        self._batches = (
-            self._batches[: batch_index + 1] + [new_batch] + self._batches[batch_index + 1 :]
-        )
+        self._batches = [
+            *self._batches[: batch_index + 1],
+            new_batch,
+            *self._batches[batch_index + 1 :],
+        ]
 
         self._renumber_batches()
 
-    def AutoSplitBatch(self, batch_number: int, min_size: int = 1):
+    def AutoSplitBatch(self, batch_number: int, min_size: int = 1) -> None:
         """
         Split a list of lines in two at the optimal split point
         """
@@ -261,7 +267,7 @@ class SubtitleScene:
             logging.info(f"Splitting batch {batch_number} at line {split_line}")
             self.SplitBatch(batch_number, split_line)
 
-    def _renumber_batches(self):
+    def _renumber_batches(self) -> None:
         for number, batch in enumerate(self._batches, start=1):
             batch.number = number
 

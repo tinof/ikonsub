@@ -92,7 +92,7 @@ class GeminiUsageLedger:
         }
         with self._lock:
             row = self._rows.setdefault(
-                (model, location), {"requests": 0, **{f: 0 for f in self._FIELDS}}
+                (model, location), {"requests": 0, **dict.fromkeys(self._FIELDS, 0)}
             )
             row["requests"] += 1
             for field, value in values.items():
@@ -201,7 +201,7 @@ class ClaudeUsageLedger:
             for index, (model, hop) in enumerate(hops):
                 row = self._rows.setdefault(
                     (model, is_fast(model, hop)),
-                    {"requests": 0, **{f: 0 for f in self._FIELDS}},
+                    {"requests": 0, **dict.fromkeys(self._FIELDS, 0)},
                 )
                 if index < len(hops) - 1:
                     hop_refused = True
@@ -216,7 +216,7 @@ class ClaudeUsageLedger:
                     getattr(hop, "cache_creation_input_tokens", 0) or 0
                 )
                 row["output_tokens"] += int(getattr(hop, "output_tokens", 0) or 0)
-            self._rows.setdefault(served, {"requests": 0, **{f: 0 for f in self._FIELDS}})[
+            self._rows.setdefault(served, {"requests": 0, **dict.fromkeys(self._FIELDS, 0)})[
                 "requests"
             ] += 1
         self._file.write()

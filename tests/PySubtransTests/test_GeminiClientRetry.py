@@ -98,9 +98,9 @@ class GeminiClientRetryTests(LoggedTestCase):
                 GeminiClient, "_get_gemini_response", side_effect=_api_error(404)
             ) as mock_response,
             patch("PySubtrans.Providers.Clients.GeminiClient.time.sleep") as mock_sleep,
+            self.assertRaises(TranslationImpossibleError),
         ):
-            with self.assertRaises(TranslationImpossibleError):
-                client._send_messages(self._make_request())
+            client._send_messages(self._make_request())
 
         self.assertLoggedEqual("attempts", 1, mock_response.call_count)
         self.assertLoggedEqual("sleep_count", 0, mock_sleep.call_count)
@@ -114,9 +114,9 @@ class GeminiClientRetryTests(LoggedTestCase):
                 GeminiClient, "_get_gemini_response", side_effect=_api_error(429)
             ) as mock_response,
             patch("PySubtrans.Providers.Clients.GeminiClient.time.sleep"),
+            self.assertRaises(TranslationImpossibleError),
         ):
-            with self.assertRaises(TranslationImpossibleError):
-                client._send_messages(self._make_request())
+            client._send_messages(self._make_request())
 
         self.assertLoggedEqual("attempts", 4, mock_response.call_count)
 

@@ -5,7 +5,7 @@ Provider settings view for type-safe mutable access to provider configurations.
 from __future__ import annotations
 
 import logging
-from collections.abc import MutableMapping
+from collections.abc import Iterator, MutableMapping
 from typing import Any
 
 from PySubtrans.Helpers.Localization import _
@@ -15,7 +15,7 @@ from PySubtrans.SettingsType import SettingsType, SettingType
 class ProviderSettingsView(MutableMapping[str, SettingsType]):
     """Type-safe mutable view of provider settings"""
 
-    def __init__(self, parent_dict: dict[str, SettingType], key: str = "provider_settings"):
+    def __init__(self, parent_dict: dict[str, SettingType], key: str = "provider_settings") -> None:
         self._parent = parent_dict
         self._key = key
         # Ensure the key exists and is a dict
@@ -68,7 +68,7 @@ class ProviderSettingsView(MutableMapping[str, SettingsType]):
             raise KeyError(provider)
         del provider_dict[provider]
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[str]:
         provider_dict = self._parent[self._key]
         if isinstance(provider_dict, dict):
             return iter(provider_dict)

@@ -139,7 +139,7 @@ class Options(SettingsType):
         self,
         settings: SettingsType | Mapping[str, SettingType] | None = None,
         **kwargs: SettingType,
-    ):
+    ) -> None:
         """Initialise the Options object with default options and any provided options."""
         super().__init__()
 
@@ -169,7 +169,7 @@ class Options(SettingsType):
         return self.get_str("provider")
 
     @provider.setter
-    def provider(self, value: str):
+    def provider(self, value: str) -> None:
         self["provider"] = value
 
     @property
@@ -349,7 +349,7 @@ class Options(SettingsType):
 
         return prompt.strip()
 
-    def InitialiseInstructions(self, instructions: Instructions | None = None):
+    def InitialiseInstructions(self, instructions: Instructions | None = None) -> None:
         """
         Apply instructions to options
         """
@@ -391,7 +391,7 @@ class Options(SettingsType):
             # provider_settings is always SettingsType, so we can update it directly
             provider_settings.update(settings_to_move)
 
-    def _update_version(self):
+    def _update_version(self) -> None:
         """
         Update settings from older versions of the application
         """

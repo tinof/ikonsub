@@ -99,7 +99,7 @@ def process_video_file(
     logger.info(f"Processing {video_file}")
 
     # Only process MKV files
-    if not video_file.suffix.lower() == ".mkv":
+    if video_file.suffix.lower() != ".mkv":
         logger.warning(f"Skipping {video_file} - only MKV files are supported")
         return False
 
@@ -247,7 +247,7 @@ def translate_subtitles(  # noqa: PLR0915 -- E5.6
     parallel_workers: int = 4,
     max_batch_size_arg: int | None = None,
     min_batch_size_arg: int | None = None,
-):
+) -> None:
     """Translate subtitles using PySubtrans API"""
     # Map mode to provider name
     provider_map = {
@@ -642,7 +642,7 @@ def _run_locked(args: argparse.Namespace, config: MKVConfig, mode: TranslationMo
             lock.release()
 
 
-def main():
+def main() -> int:
     args = build_parser().parse_args()
 
     # Load environment variables

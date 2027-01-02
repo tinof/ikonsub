@@ -43,7 +43,7 @@ class OpenAIReasoningClient(OpenAIClient):
     Handles chat communication with OpenAI to request translations using the Responses API
     """
 
-    def __init__(self, settings: SettingsType):
+    def __init__(self, settings: SettingsType) -> None:
         settings.update(
             {
                 "supports_system_messages": True,
@@ -129,7 +129,7 @@ class OpenAIReasoningClient(OpenAIClient):
 
         return response
 
-    def _get_client_response(self, request: TranslationRequest):
+    def _get_client_response(self, request: TranslationRequest) -> responses_types.Response | None:
         """
         Handle both streaming and non-streaming API calls
         """

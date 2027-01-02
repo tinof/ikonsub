@@ -6,7 +6,7 @@ import regex as re
 from rich.console import Console
 
 
-def run_diagnostics(console):
+def run_diagnostics(console: Console) -> None:
     """Run system diagnostics to identify potential bottlenecks"""
     console.print("\n[bold cyan]Running system diagnostics...[/bold cyan]")
 

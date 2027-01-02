@@ -26,7 +26,7 @@ class SubtitleValidator:
     def __init__(self, options: Options) -> None:
         self.options: Options = options
 
-    def ValidateBatch(self, batch: SubtitleBatch):
+    def ValidateBatch(self, batch: SubtitleBatch) -> None:
         """
         Check if the batch seems at least plausible
         """
@@ -146,9 +146,8 @@ class SubtitleValidator:
             seconds = line.duration.total_seconds() if line.duration else 0.0
             # Very short cues get a grace allowance, matching the prompt annotation
             # budget floor of 16 characters
-            if seconds > 0.0 and char_count > 16:
-                if char_count / seconds > max_translation_cps:
-                    too_fast.append(line)
+            if seconds > 0.0 and char_count > 16 and char_count / seconds > max_translation_cps:
+                too_fast.append(line)
 
         if not too_fast:
             return []

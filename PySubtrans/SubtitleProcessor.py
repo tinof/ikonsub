@@ -37,7 +37,7 @@ class SubtitleProcessor:
     Will split long lines, add line breaks and remove empty lines.
     """
 
-    def __init__(self, settings: SettingsType):
+    def __init__(self, settings: SettingsType) -> None:
         # Convert plain dict to SettingsType if needed for typed access
         if isinstance(settings, dict) and not isinstance(settings, SettingsType):
             settings = SettingsType(settings)
@@ -136,10 +136,10 @@ class SubtitleProcessor:
                 if len(split_lines) > 1:
                     new_line_text = "".join([str(split_line) for split_line in split_lines])
                     logging.debug(
-                        f"Split line {line.number} into {len(split_lines)} parts:\n{str(line)}-->\n{new_line_text}"
+                        f"Split line {line.number} into {len(split_lines)} parts:\n{line!s}-->\n{new_line_text}"
                     )
                 else:
-                    logging.debug(f"Failed to split line {line.number}:\n{str(line)}")
+                    logging.debug(f"Failed to split line {line.number}:\n{line!s}")
             else:
                 processed.append(line)
                 line_number += 1
@@ -162,7 +162,7 @@ class SubtitleProcessor:
 
         return processed
 
-    def _preprocess_line(self, line: SubtitleLine):
+    def _preprocess_line(self, line: SubtitleLine) -> None:
         """
         Split dialogs onto separate lines.
         Adjust line breaks to split at punctuation weighted by centrality
@@ -199,7 +199,7 @@ class SubtitleProcessor:
             logging.debug(f"Preprocessed line {line.number}:\n{line.text}\n-->\n{text}")
             line.text = text
 
-    def _postprocess_line(self, line: SubtitleLine):
+    def _postprocess_line(self, line: SubtitleLine) -> SubtitleLine:
         """
         Split dialogs onto separate lines.
         Normalise dialog markers.
@@ -447,15 +447,12 @@ class SubtitleProcessor:
 
         # Count what the viewer sees, so markup does not use up the two-line budget
         merged_text = _join_continuation(current_line.text_normalized, line.text_normalized)
-        if len(StripMarkup(merged_text)) > max_merged_length:
-            return False
-
-        return True
+        return len(StripMarkup(merged_text)) <= max_merged_length
 
     def _compile_split_sequences(self) -> list[regex.Pattern[str]]:
         return [regex.compile(seq) for seq in self.split_sequences]
 
-    def _compile_break_sequences(self):
+    def _compile_break_sequences(self) -> None:
         self._compiled_break_sequences = [regex.compile(seq) for seq in self.break_sequences]
 
 

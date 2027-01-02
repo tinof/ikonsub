@@ -124,7 +124,7 @@ class GeminiClient(TranslationClient):
     # 529 is Google's new overload status (google-genai 3.8)
     RETRYABLE_STATUS_CODES = frozenset({429, 500, 502, 503, 504, 529})
 
-    def __init__(self, settings: SettingsType):
+    def __init__(self, settings: SettingsType) -> None:
         super().__init__(settings)
 
         self._gemini_client: genai.Client | None = None
@@ -578,7 +578,7 @@ class GeminiClient(TranslationClient):
 
         return response
 
-    def _create_client(self, location: str | None = None):
+    def _create_client(self, location: str | None = None) -> genai.Client:
         # No SDK retries: _send_messages owns retries, backoff and fallbacks
         http_options = HttpOptions(timeout=int(self.request_timeout * 1000) or None)
         if self.use_vertex:

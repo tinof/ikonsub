@@ -91,9 +91,11 @@ class SubtitleEditorTests(SubtitleTestCase):
         """Test that exit callback receives failure flag when an exception occurs"""
         callback_results: list[bool] = []
 
-        with self.assertRaises(ValueError):
-            with SubtitleEditor(self.subtitles, lambda success: callback_results.append(success)):
-                raise ValueError("Test exception for callback")
+        with (
+            self.assertRaises(ValueError),
+            SubtitleEditor(self.subtitles, lambda success: callback_results.append(success)),
+        ):
+            raise ValueError("Test exception for callback")
 
         self.assertLoggedEqual("callback invoked on failure", 1, len(callback_results))
         self.assertLoggedFalse("callback failure flag", callback_results[0])
@@ -107,9 +109,8 @@ class SubtitleEditorTests(SubtitleTestCase):
 
         editor = SubtitleEditor(self.subtitles, failing_callback)
 
-        with self.assertRaises(RuntimeError):
-            with editor:
-                pass
+        with self.assertRaises(RuntimeError), editor:
+            pass
 
         self.assertLoggedFalse("lock released after callback failure", editor._lock_acquired)
 
@@ -444,7 +445,7 @@ class SubtitleEditorTests(SubtitleTestCase):
             for deletion in deletions:
                 self.assertLoggedEqual("deletion is tuple", tuple, type(deletion))
 
-                scene_num, batch_num, deleted_originals, deleted_translated = deletion
+                scene_num, batch_num, deleted_originals, _deleted_translated = deletion
                 self.assertLoggedGreater(
                     f"deleted originals from batch ({scene_num},{batch_num})",
                     len(deleted_originals),

@@ -70,7 +70,7 @@ def main() -> int:
         project.TranslateSubtitles(translator)
 
         if project.use_project_file:
-            logging.info(f"Writing project data to {str(project.projectfile)}")
+            logging.info(f"Writing project data to {project.projectfile!s}")
             project.SaveProjectFile()
 
         return 0

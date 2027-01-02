@@ -19,7 +19,7 @@ class StreamingUpdatesMixin(TranslatorBase):
         Create a streaming callback that processes partial translations and emits batch_updated events
         """
 
-        def streaming_callback(partial_translation: Translation):
+        def streaming_callback(partial_translation: Translation) -> None:
             if self.aborted or not partial_translation:
                 return
 
@@ -42,7 +42,7 @@ class StreamingUpdatesMixin(TranslatorBase):
         batch: SubtitleBatch,
         translation: Translation,
         line_numbers: list[int] | None,
-    ):
+    ) -> None:
         """
         Process a partial translation without validation (streaming updates only)
         """

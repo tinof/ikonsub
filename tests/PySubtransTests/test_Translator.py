@@ -82,9 +82,11 @@ class SubtitleTranslatorTests(SubtitleTestCase):
         translator = SubtitleTranslator(options, translation_provider=DummyProvider(data=data))
         refused = TranslationImpossibleError("Gemini request failed: 403 PERMISSION_DENIED")
 
-        with patch.object(translator.client, "RequestTranslation", side_effect=refused):
-            with self.assertRaises(TranslationImpossibleError):
-                translator.TranslateSubtitles(originals)
+        with (
+            patch.object(translator.client, "RequestTranslation", side_effect=refused),
+            self.assertRaises(TranslationImpossibleError),
+        ):
+            translator.TranslateSubtitles(originals)
 
         # Batches cancelled by the failure are not reported as errors of their own
         self.assertTrue(all(isinstance(e, TranslationImpossibleError) for e in translator.errors))

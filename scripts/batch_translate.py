@@ -44,8 +44,9 @@ import argparse
 import logging
 import pathlib
 import sys
+from collections.abc import Generator
 from contextlib import contextmanager
-from typing import Any
+from typing import TextIO
 
 from PySubtrans import (
     Options,
@@ -63,6 +64,8 @@ from PySubtrans import (
 from PySubtrans.Helpers import GetOutputPath
 from PySubtrans.MKV.Config import GEMINI_DEFAULT_MODEL, gemini_thinking_level
 from PySubtrans.SettingsType import redact_sensitive_values
+from PySubtrans.SubtitleBatch import SubtitleBatch
+from PySubtrans.SubtitleScene import SubtitleScene
 
 # Default configuration options for batch processing.
 # These can be overridden by command line arguments.
@@ -93,7 +96,7 @@ class BatchJobConfig:
     Container for batch translation configuration
     """
 
-    def __init__(self, options: Options):
+    def __init__(self, options: Options) -> None:
         """
         Initialize the batch job configuration with PySubtrans options.
         """
@@ -113,7 +116,7 @@ class BatchJobConfig:
 class BatchProcessor:
     """Coordinate discovery and translation of subtitle files."""
 
-    def __init__(self, config: BatchJobConfig):
+    def __init__(self, config: BatchJobConfig) -> None:
         self.config = config
         self.options = config.options
         self.logger = logging.getLogger(__name__)
@@ -434,7 +437,7 @@ class BatchStatistics:
         previewed_files: int = 0,
         skipped_files: int = 0,
         failed_files: int = 0,
-    ):
+    ) -> None:
         self.discovered_files = discovered_files
         self.translated_files = translated_files
         self.previewed_files = previewed_files
@@ -455,7 +458,7 @@ class BatchStatistics:
 class ProgressDisplay:
     """Render incremental translation progress on a single console line."""
 
-    def __init__(self, stream=None):
+    def __init__(self, stream: TextIO | None = None) -> None:
         self.stream = stream or sys.stdout
         self._current_file: pathlib.Path | None = None
         self._preview: bool = False
@@ -472,7 +475,9 @@ class ProgressDisplay:
         self._last_scene_summary: str = ""
 
     @contextmanager
-    def track(self, translator: SubtitleTranslator, file_path: pathlib.Path, preview: bool):
+    def track(
+        self, translator: SubtitleTranslator, file_path: pathlib.Path, preview: bool
+    ) -> Generator[None]:
         """Attach to translator events for the duration of one translation."""
         self._attach(translator, file_path, preview)
         try:
@@ -509,13 +514,13 @@ class ProgressDisplay:
         self._current_file = None
         self._preview = False
 
-    def _on_preprocessed(self, _sender, scenes: list[Any]) -> None:
+    def _on_preprocessed(self, _sender: object, scenes: list[SubtitleScene]) -> None:
         self._total_scenes = len(scenes)
         self._total_batches = sum(len(scene.batches) for scene in scenes)
         self._total_lines = sum(scene.linecount for scene in scenes)
         self._render()
 
-    def _on_batch_translated(self, _sender, batch) -> None:
+    def _on_batch_translated(self, _sender: object, batch: SubtitleBatch) -> None:
         self._completed_batches += 1
         self._processed_lines += batch.size
         self._last_batch_label = f"{batch.scene}.{batch.number}"
@@ -527,7 +532,7 @@ class ProgressDisplay:
         )
         self._render()
 
-    def _on_scene_translated(self, _sender, scene) -> None:
+    def _on_scene_translated(self, _sender: object, scene: SubtitleScene) -> None:
         self._completed_scenes += 1
         self._last_scene_label = str(scene.number)
         self._last_scene_summary = scene.summary or ""
@@ -597,7 +602,7 @@ def configure_logging(log_path: str, verbose: bool) -> None:
 
     # Add a filter to only show messages from the batch script logger
     class BatchScriptFilter(logging.Filter):
-        def filter(self, record):
+        def filter(self, record: logging.LogRecord) -> bool:
             # Only show messages from __main__ (this script) and errors
             return record.name == "__main__" or record.levelno >= logging.ERROR
 

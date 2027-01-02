@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import threading
+from typing import Any
 
 from PySubtrans.Helpers import GetOutputPath
 from PySubtrans.Helpers.Localization import _
@@ -9,6 +10,7 @@ from PySubtrans.Helpers.Parse import ParseNames
 from PySubtrans.Options import Options
 from PySubtrans.SettingsType import SettingsType
 from PySubtrans.Substitutions import Substitutions
+from PySubtrans.SubtitleBatch import SubtitleBatch
 from PySubtrans.SubtitleEditor import SubtitleEditor
 from PySubtrans.SubtitleError import SubtitleError, TranslationAbortedError
 from PySubtrans.SubtitleFormatRegistry import SubtitleFormatRegistry
@@ -47,7 +49,7 @@ class SubtitleProject:
         }
     )
 
-    def __init__(self, persistent: bool = False):
+    def __init__(self, persistent: bool = False) -> None:
         """
         A subtitle translation project.
 
@@ -108,7 +110,7 @@ class SubtitleProject:
         filepath: str,
         outputpath: str | None = None,
         reload_subtitles: bool = False,
-    ):
+    ) -> None:
         """
         Initialize the project by either loading an existing project file or creating a new one.
         Load the subtitles to be translated, either from the project file or the source file.
@@ -246,7 +248,7 @@ class SubtitleProject:
         self.subtitles.outputpath = outputpath
         self.subtitles.file_format = extension
 
-    def SaveOriginal(self, outputpath: str | None = None):
+    def SaveOriginal(self, outputpath: str | None = None) -> None:
         """
         Write the original subtitles to a file
         """
@@ -260,7 +262,7 @@ class SubtitleProject:
         except Exception as e:
             logging.error(_("Unable to save original subtitles: {}").format(e))
 
-    def SaveTranslation(self, outputpath: str | None = None):
+    def SaveTranslation(self, outputpath: str | None = None) -> None:
         """
         Write output file
         """
@@ -311,7 +313,7 @@ class SubtitleProject:
 
         return self.subtitles
 
-    def SaveProject(self):
+    def SaveProject(self) -> None:
         """
         Save the project file or translation file as needed
         """
@@ -421,12 +423,11 @@ class SubtitleProject:
         projectfile = os.path.normpath(projectfile)
         logging.info(_("Writing project data to {}").format(str(projectfile)))
 
-        with self.lock:
-            with open(projectfile, "w", encoding=default_encoding) as f:
-                project_json = json.dumps(
-                    self.subtitles, cls=encoder_class, ensure_ascii=False, indent=4
-                )
-                f.write(project_json)
+        with self.lock, open(projectfile, "w", encoding=default_encoding) as f:
+            project_json = json.dumps(
+                self.subtitles, cls=encoder_class, ensure_ascii=False, indent=4
+            )
+            f.write(project_json)
 
     def TranslateSubtitles(self, translator: SubtitleTranslator) -> None:
         """
@@ -513,7 +514,7 @@ class SubtitleProject:
             translator.events.batch_translated.disconnect(self._on_batch_translated)
             translator.events.disconnect_default_loggers()
 
-    def _set_project_setting(self, setting_name, value):
+    def _set_project_setting(self, setting_name: str, value: Any) -> None:
         """
         Set a project setting and mark the project as needing to be written if it changes
         """
@@ -555,16 +556,16 @@ class SubtitleProject:
                 "Partial Words" if settings.get("match_partial_words") else "Auto"
             )
 
-    def _on_preprocessed(self, sender, scenes) -> None:
+    def _on_preprocessed(self, sender: object, scenes: list[SubtitleScene]) -> None:
         logging.debug("Pre-processing finished")
         self.events.preprocessed.send(self, scenes=scenes)
 
-    def _on_batch_translated(self, sender, batch) -> None:
+    def _on_batch_translated(self, sender: object, batch: SubtitleBatch) -> None:
         logging.debug("Batch translated")
         self.needs_writing = self.use_project_file
         self.events.batch_translated.send(self, batch=batch)
 
-    def _on_scene_translated(self, sender, scene) -> None:
+    def _on_scene_translated(self, sender: object, scene: SubtitleScene) -> None:
         logging.debug("Scene translated")
         self.needs_writing = self.use_project_file
         self.events.scene_translated.send(self, scene=scene)

@@ -37,7 +37,7 @@ class SubtitleLine:
         line: SubtitleLine | str | dict[str, Any] | None = None,
         translation: str | None = None,
         original: str | None = None,
-    ):
+    ) -> None:
         # Core subtitle properties
         self._index: int | None = None
         self._start: timedelta | None = None
@@ -91,7 +91,7 @@ class SubtitleLine:
         )
 
     def __repr__(self) -> str:
-        return f"[Line {self.number}] {TimedeltaToText(self.start)}, {repr(self.text)}"
+        return f"[Line {self.number}] {TimedeltaToText(self.start)}, {self.text!r}"
 
     def __eq__(self, other: Any | SubtitleLine) -> bool:
         if not isinstance(other, SubtitleLine):
@@ -179,15 +179,15 @@ class SubtitleLine:
         )
 
     @number.setter
-    def number(self, value: int | str | None):
+    def number(self, value: int | str | None) -> None:
         self._index = int(value) if value is not None else None
 
     @text.setter
-    def text(self, text: str | None):
+    def text(self, text: str | None) -> None:
         self.content = str(text).strip() if text else None
 
     @start.setter
-    def start(self, time: timedelta | str):
+    def start(self, time: timedelta | str) -> None:
         """Set the start time, handling string conversion."""
         new_time = GetTimeDelta(time, raise_exception=False)
 
@@ -198,7 +198,7 @@ class SubtitleLine:
         self._duration = None
 
     @end.setter
-    def end(self, time: timedelta | str):
+    def end(self, time: timedelta | str) -> None:
         """Set the end time, handling string conversion."""
         new_time = GetTimeDelta(time, raise_exception=False)
 
@@ -209,7 +209,7 @@ class SubtitleLine:
         self._duration = None
 
     @duration.setter
-    def duration(self, duration: timedelta | str):
+    def duration(self, duration: timedelta | str) -> None:
         """Set the duration and update end time accordingly."""
         tdelta: timedelta | Exception | None = GetTimeDelta(duration)
         if isinstance(tdelta, Exception):
@@ -220,7 +220,7 @@ class SubtitleLine:
             self._end = self._start + self._duration
 
     @translated.setter
-    def translated(self, translated: SubtitleLine | str | None):
+    def translated(self, translated: SubtitleLine | str | None) -> None:
         self.translation = SubtitleLine(translated).text if translated else None
 
     def _parse_from_string(self, line_str: str) -> None:

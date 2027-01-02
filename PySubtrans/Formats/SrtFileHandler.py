@@ -1,6 +1,6 @@
 import logging
 from collections.abc import Iterator
-from typing import TextIO
+from typing import ClassVar, TextIO
 
 import srt
 
@@ -23,7 +23,7 @@ class SrtFileHandler(SubtitleFileHandler):
     SRT is a simple format with minimal metadata.
     """
 
-    SUPPORTED_EXTENSIONS = {".srt": 10}
+    SUPPORTED_EXTENSIONS: ClassVar[dict[str, int]] = {".srt": 10}
 
     def load_file(self, path: str) -> SubtitleData:
         try:
@@ -114,7 +114,7 @@ class SrtFileHandler(SubtitleFileHandler):
 
         return srt.compose(srt_items, reindex=False)
 
-    def _parse_srt_items(self, source) -> Iterator[SubtitleLine]:
+    def _parse_srt_items(self, source: str | TextIO) -> Iterator[SubtitleLine]:
         """
         Internal helper to parse SRT items from a file object or string and yield SubtitleLine objects.
         """

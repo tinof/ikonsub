@@ -117,7 +117,7 @@ class TestRepairLines(_RepairCase):
         self.assertLoggedNotIn("one neighbour per side", "Line 3 source", repair)
         self.assertLoggedNotIn("no retry instructions", "Fix the errors.", repair)
         self.assertLoggedEqual("no errors", [], batch.errors)
-        expected = {n: SHORT for n in range(1, 9)} | {5: "Lyhyt"}
+        expected = dict.fromkeys(range(1, 9), SHORT) | {5: "Lyhyt"}
         self.assertLoggedEqual("only #5 changed", expected, self._texts(batch))
         self.assertLoggedEqual("no kept-lines warning", [], self.warnings)
 
@@ -338,7 +338,7 @@ class TestRepairLines(_RepairCase):
 
     def test_parser_reads_nothing_from_the_block(self) -> None:
         batch = _eight_cues().scenes[0].batches[0]
-        batch.translated = [line for line in batch.originals]
+        batch.translated = list(batch.originals)
         batch.originals[4].text = "#5 Original> Translation> tricky"
         batch.errors = [ReadingSpeedError("fast: #5", lines=[batch.originals[4]])]
         repair = PlanLineRepair(batch)

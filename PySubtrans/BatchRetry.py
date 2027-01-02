@@ -17,6 +17,7 @@ from PySubtrans.SubtitleError import TranslationError, TranslationImpossibleErro
 from PySubtrans.SubtitleLine import SubtitleLine
 from PySubtrans.Translation import Translation
 from PySubtrans.TranslationPrompt import TranslationPrompt
+from PySubtrans.TranslationRequest import StreamingCallback
 from PySubtrans.TranslatorBase import TranslatorBase
 
 
@@ -30,7 +31,7 @@ class BatchRetryMixin(TranslatorBase):
         batch: SubtitleBatch,
         line_numbers: list[int] | None = None,
         context: dict[str, str] | None = None,
-    ):
+    ) -> None:
         """
         Ask the client to retranslate the input and correct errors
         """
@@ -101,7 +102,7 @@ class BatchRetryMixin(TranslatorBase):
         context: dict[str, Any],
         instructions: str,
         line_numbers: list[int] | None = None,
-        streaming_callback=None,
+        streaming_callback: StreamingCallback = None,
     ) -> None:
         """
         Translate a batch by splitting it into two halves at the midpoint.

@@ -284,7 +284,9 @@ class SubtitleTestCase(LoggedTestCase):
         project.UpdateProjectSettings(self.options)
         return project
 
-    def _assert_same_as_reference(self, subtitles: Subtitles, reference_subtitles: Subtitles):
+    def _assert_same_as_reference(
+        self, subtitles: Subtitles, reference_subtitles: Subtitles
+    ) -> None:
         """
         Assert that the current state of the subtitles is identical to the reference datamodel
         """
@@ -294,7 +296,9 @@ class SubtitleTestCase(LoggedTestCase):
 
             self._assert_same_as_reference_scene(scene, reference_scene)
 
-    def _assert_same_as_reference_scene(self, scene: SubtitleScene, reference_scene: SubtitleScene):
+    def _assert_same_as_reference_scene(
+        self, scene: SubtitleScene, reference_scene: SubtitleScene
+    ) -> None:
         self.assertEqual(scene.size, reference_scene.size)
         self.assertEqual(scene.linecount, reference_scene.linecount)
         self.assertEqual(scene.summary, reference_scene.summary)
@@ -307,7 +311,7 @@ class SubtitleTestCase(LoggedTestCase):
 
     def _assert_same_as_reference_batch(
         self, batch: SubtitleBatch | None, reference_batch: SubtitleBatch | None
-    ):
+    ) -> None:
         """
         Assert that the current state of the batch is identical to the reference batch
         """
@@ -357,7 +361,9 @@ def PrepareSubtitles(
     return subtitles
 
 
-def AddTranslations(subtitles: Subtitles, subtitle_data: dict[str, Any], key: str = "translated"):
+def AddTranslations(
+    subtitles: Subtitles, subtitle_data: dict[str, Any], key: str = "translated"
+) -> None:
     """
     Adds translations to the subtitles.
     """
@@ -383,7 +389,7 @@ def AddTranslations(subtitles: Subtitles, subtitle_data: dict[str, Any], key: st
                 line.translation = translated.text if translated else None
 
 
-def AddResponsesFromMap(subtitles: Subtitles, test_data: dict[str, Any]):
+def AddResponsesFromMap(subtitles: Subtitles, test_data: dict[str, Any]) -> None:
     """
     Add translator responses to the subtitles if test_data has a response map.
     """
@@ -528,7 +534,7 @@ def CreateDummyScene(
 class DummyProvider(TranslationProvider):
     name = "Dummy Provider"
 
-    def __init__(self, data: dict[str, Any]):
+    def __init__(self, data: dict[str, Any]) -> None:
         super().__init__(
             "Dummy Provider",
             SettingsType(
@@ -548,7 +554,7 @@ class DummyProvider(TranslationProvider):
 class DummyClaude(TranslationProvider):
     name = "Dummy Claude"
 
-    def __init__(self, data: dict[str, Any]):
+    def __init__(self, data: dict[str, Any]) -> None:
         super().__init__(
             "Dummy Claude",
             SettingsType(
@@ -563,7 +569,7 @@ class DummyClaude(TranslationProvider):
 class DummyGPT(TranslationProvider):
     name = "Dummy GPT"
 
-    def __init__(self, data: dict[str, Any]):
+    def __init__(self, data: dict[str, Any]) -> None:
         super().__init__(
             "Dummy GPT",
             SettingsType(
@@ -576,7 +582,7 @@ class DummyGPT(TranslationProvider):
 
 
 class DummyTranslationClient(TranslationClient):
-    def __init__(self, settings: SettingsType):
+    def __init__(self, settings: SettingsType) -> None:
         super().__init__(settings)
         self.data: dict[str, Any] = settings.get("data", {})  # ty: ignore[invalid-assignment]
         self.response_map: dict[str, str] = self.data.get("response_map", {})
@@ -606,7 +612,7 @@ class DummyTranslationClient(TranslationClient):
         if not context.get("description"):
             raise TranslationError("Translator did not receive description")
 
-        names = context.get("names", None)
+        names = context.get("names")
         if not names:
             raise TranslationError("Translator did not receive name list")
 
