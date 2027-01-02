@@ -3,6 +3,32 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2027-01-02: E2.3 The first release, 0.1.0 (PR #99)
+
+- [E2.3][owner] Tag `0.1.0` and add a `## Release` section to `.claude/workflow.md`. Gate:
+  `uv tool list` shows the tagged version. Needs: E2.2, E3.4.
+- Resolution: `CHANGELOG.md` has a `0.1.0` section with highlights, upgrade notes and the E3.4 numbers.
+  `## Release` in `.claude/workflow.md` holds the version rules. The tag is `v0.1.0`, on the merge
+  commit of PR #99, because the build ignores a tag without the `v`.
+- Evidence: with the tag in a throwaway clone, `uv tool install` from it and `uv tool list` showed
+  `ikonsub v0.1.0`, and `PySubtrans.__version__` was `0.1.0`. `make check`: 733 passed. Built by Claude;
+  cold reviews: CodeRabbit LGTM; Codex raised F1 (baseline file names in the public log), FIXED.
+
+### E2: Versioning and a changelog (moved from the roadmap)
+
+- **Status:** Open; the package reports its installed version and `CHANGELOG.md` is started
+  (E2.1, E2.2, in the log); the `0.1.0` tag waits for the owner (E2.3).
+- **Decided 2026-11-17 (owner):** the first ikonsub release is `0.1.0`.
+- **Decided 2026-11-26 (owner):** the resume fingerprint (`PySubtrans/TranslationResume.py:205`)
+  takes the package version, so a `.resume.json` from older code reruns in full after an upgrade. Not
+  taken: the pinned settings version.
+- **Decided 2026-11-17 (owner):** the settings-file version gets its own constant, pinned at
+  `v1.5.6` in `PySubtrans/Options.py` (`default_settings["version"]`, the check at `:248-251`), so a
+  saved `v1.5.6` file never looks newer than a `0.x` release. Not taken: settings follow the package
+  version.
+- **Decided 2027-01-02 (owner):** the `0.1.0` tag waits for the E3.4 baselines, so the first release
+  has measured quality numbers in its changelog. Not taken: tag now.
+
 ## 2027-01-02: E3.4 Baselines on the current models (PR #98)
 
 - [E3.4][live] Translate both reference episodes on `main` with Sonnet 5.6 low and with Gemini
@@ -18,24 +44,26 @@ evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
 | Episode, model | seconds | requests | batches retried | output tokens | cost | cues | > 15 cps | > 17 cps | > 20 cps | max cps |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Blue Lights, Sonnet 5.6 low | 94 | 19 | 1 of 18 (6%) | 45,481 | $0.64 | 803 | 25.5% | 10.5% | 3.7% | 25.4 |
-| Blue Lights, Helium low | 52 | 10 | 2 of 8 (25%) | 41,406 | $0.48 | 806 | 21.6% | 9.3% | 4.2% | 27.4 |
-| Cupertino, Sonnet 5.6 low | 128 | 24 | 8 of 16 (50%) | 66,250 | $0.94 | 785 | 22.9% | 11.2% | 3.8% | 25.3 |
-| Cupertino, Helium low | 74 | 14 | 5 of 9 (56%) | 53,096 | $0.64 | 791 | 26.5% | 14.8% | 5.9% | 24.3 |
+| Episode 1, Sonnet 5.6 low | 94 | 19 | 1 of 18 (6%) | 45,481 | $0.64 | 803 | 25.5% | 10.5% | 3.7% | 25.4 |
+| Episode 1, Helium low | 52 | 10 | 2 of 8 (25%) | 41,406 | $0.48 | 806 | 21.6% | 9.3% | 4.2% | 27.4 |
+| Episode 2, Sonnet 5.6 low | 128 | 24 | 8 of 16 (50%) | 66,250 | $0.94 | 785 | 22.9% | 11.2% | 3.8% | 25.3 |
+| Episode 2, Helium low | 74 | 14 | 5 of 9 (56%) | 53,096 | $0.64 | 791 | 26.5% | 14.8% | 5.9% | 24.3 |
 
 - Output tokens include thinking, which is 47 to 48% of them on Helium. Costs are list prices from the
-  add-on's `costs.py`. Cupertino on Sonnet read a cache that the Blue Lights run had written.
+  add-on's `costs.py`. Episode 2 on Sonnet read a cache that the episode 1 run had written.
 - Guard: all 16 retries were for reading speed (25 cps). Thirteen passed and three failed again on one
   line each. No reply was cut off and no request got a 429.
 - On Sonnet the guard sent 542 lines again for 10 rejected ones. On Helium, whose largest batches had
-  145 and 137 lines, it sent 728 again for 49; three Cupertino batches had 11 to 17 rejected lines
+  145 and 137 lines, it sent 728 again for 49; three episode 2 batches had 11 to 17 rejected lines
   each. F9.2 measures the repair of single lines.
-- The earlier `baseline.fi.srt` files do not hold the final F7.1 instructions, as E3.1 says. Cupertino
-  has 31.3% of its cues over 17 cps and cost $0.41, which is the draft F7.1 rejected (its final run:
-  24.2%, $0.467). F7.1 never ran its final wording on Blue Lights. Compare new runs with the files below.
-- Evidence: `baseline-sonnet-5-6-low.fi.srt` and `baseline-gemini-helium-low.fi.srt`, each with its
-  `.usage.json`, beside both old baselines in `/home/ubuntu/Github/ikonsub-reference/`. Logs and the
-  runner with the cost stop: `runs-2027-01-02-e34/` there. Metrics: `tools/subtitle_metrics.py`.
+- The earlier baselines do not hold the final F7.1 instructions, as E3.1 says. Episode 2 has 31.3% of
+  its cues over 17 cps and cost $0.41, which is the draft F7.1 rejected (its final run: 24.2%, $0.467).
+  F7.1 never ran its final wording on episode 1. Compare new runs with the new baselines.
+- Evidence: one Finnish file per episode and model with its token usage, the logs and the runner with
+  the cost stop, in the host's reference folder; its readme lists them. Metrics:
+  `tools/subtitle_metrics.py`.
+- **Decided 2027-01-02 (owner):** the new baseline files are listed only in the host's reference folder.
+  Not taken: name them in the contract's `## Material`.
 - Not run: a blind judge, and a second run per arm to show the spread. `make check`: 733 passed. Built
   by Claude; cold review Gemini Helium: LGTM, two notes.
 

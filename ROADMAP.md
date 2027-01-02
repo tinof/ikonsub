@@ -60,11 +60,8 @@ same item stay startable. `/ship:roadmap-next` reads this list; remove an entry 
 - **D3.2, F2.2, F3.1, F4.2, F7.2, F8.8, F9.2: paid live runs.** Run them, or approve a scope and
   a budget for an agent run; `/ship:roadmap-batch` never starts them. F7.2, F8.8 and F9.2 compare
   against the E3.4 baselines of 2027-01-02 (in the log).
-- **E2.3: tag the first release (`0.1.0`).** It pushes a tag and adds `## Release` to
-  `.claude/workflow.md`. The E3.4 baselines it waited for are in the log.
-- **E3: name the new baselines in the contract's `## Material`?** Options: list the four new files and
-  correct the note on the old ones; leave it. Recommended: list them, because the contract still names
-  only the old files, which do not hold the final F7.1 instructions. Also decide whether priority 2 ends.
+- **E3: does priority 2 end?** It has no open step. Options: end it; keep it for later quality tools.
+  Recommended: end it, because its gate is met.
 
 ## Priorities
 
@@ -89,7 +86,7 @@ moved to translation quality: F8.8 decides whether F2 and F3 are built.
    setting until measured. Outcome: Names stay spelled the same through an episode, each change
    proven on the baseline before it becomes the default. Gate: `subtitle_metrics` on the E3 baseline
    no worse, and the targeted metric better.
-5. **Throughput and release** (F4, E2). Parallel Gemini batches on an API key, and versioned
+5. **Throughput and release** (F4). Parallel Gemini batches on an API key, and versioned
    releases with a changelog. Outcome: An API-key user gets the fastest safe batch mode by default,
    and installs a numbered release with a changelog. Gate: a measured default for F4, and a tagged release.
 
@@ -197,23 +194,6 @@ context is the only startable code on that path.
   the measurement and the decisions in the log. Needs: F9.1, E3.4.
 
 ## Engineering backlog
-
-### E2: Versioning and a changelog
-
-- **Status:** Open; the package reports its installed version and `CHANGELOG.md` is started
-  (E2.1, E2.2, in the log); the `0.1.0` tag waits for the owner (E2.3).
-- **Decided 2026-11-17 (owner):** the first ikonsub release is `0.1.0`.
-- **Decided 2026-11-26 (owner):** the resume fingerprint (`PySubtrans/TranslationResume.py:205`)
-  takes the package version, so a `.resume.json` from older code reruns in full after an upgrade. Not
-  taken: the pinned settings version.
-- **Decided 2026-11-17 (owner):** the settings-file version gets its own constant, pinned at
-  `v1.5.6` in `PySubtrans/Options.py` (`default_settings["version"]`, the check at `:248-251`), so a
-  saved `v1.5.6` file never looks newer than a `0.x` release. Not taken: settings follow the package
-  version.
-- **Decided 2027-01-02 (owner):** the `0.1.0` tag waits for the E3.4 baselines, so the first release
-  has measured quality numbers in its changelog. Not taken: tag now.
-- [E2.3][owner] Tag `0.1.0` and add a `## Release` section to `.claude/workflow.md`. Gate:
-  `uv tool list` shows the tagged version. Needs: E2.2, E3.4.
 
 ### E3: Translation-quality baseline
 
