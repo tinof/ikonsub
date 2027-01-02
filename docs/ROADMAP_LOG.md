@@ -3,8 +3,15 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
-## 2027-01-02: E3.4 Baselines on the current models
+## 2027-01-02: E3.4 Baselines on the current models (PR #98)
 
+- [E3.4][live] Translate both reference episodes on `main` with Sonnet 5.6 low and with Gemini
+  Helium low (title and description from `context.json`), so a comparison measures the change and
+  not the model or the guard. Record the share of batches the guard retries, also on Gemini's
+  150-line batches (from F8.6). Gate: one `.fi.srt` per episode and model beside the `## Material`
+  baselines, with their `subtitle_metrics`, cost and retries in the log. Needs: D6.1.
+- **Decided 2027-01-02 (owner):** E3.4 runs as an agent run: four translations (two episodes, two
+  models) on `main`, stopped at $5 in total. Not taken: the owner runs it; not this week.
 - Resolution: both reference episodes translated on `main` at 3a7d947 with Sonnet 5.6 low and Gemini
   Helium low, with the title and description from `context.json` and the default settings of
   `transubs`. One run per arm, in the add-on container, $2.70 of the approved $5 in total.
@@ -29,7 +36,8 @@ evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 - Evidence: `baseline-sonnet-5-6-low.fi.srt` and `baseline-gemini-helium-low.fi.srt`, each with its
   `.usage.json`, beside both old baselines in `/home/ubuntu/Github/ikonsub-reference/`. Logs and the
   runner with the cost stop: `runs-2027-01-02-e34/` there. Metrics: `tools/subtitle_metrics.py`.
-- Not run: a blind judge, and a second run per arm to show the spread.
+- Not run: a blind judge, and a second run per arm to show the spread. `make check`: 733 passed. Built
+  by Claude; cold review Gemini Helium: LGTM, two notes.
 
 ## 2027-01-02: E4.2 Other languages keep the source timings (steering)
 
