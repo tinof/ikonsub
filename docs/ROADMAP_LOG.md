@@ -3,6 +3,22 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2027-01-02: E5.5 Split translate_srt_file by phase (PR #104)
+
+- [E5.5][desk] Split `translate_srt_file` (176 statements, `scripts/transubs.py:100`) by phase. Its
+  batch-size rules differ from `_resolve_batch_sizes` for parallel runs outside large-context mode
+  (Gemini 180 or 220 lines and OpenAI 100, not 150), so calling that helper changes behaviour. Gate:
+  `make check && make test`, behaviour unchanged. Needs: E5.3.
+- Resolution: `translate_srt_file` calls `_resolve_run_settings`, `_build_translation_settings`,
+  `_print_configuration`, `_use_proofread_instructions`, `_prepare_project` and `_translate_project`.
+  The batch-size, rate-limit and Vertex rules are in `scripts/transubs_helpers.py`, apart from
+  `_resolve_batch_sizes`: `transubs` keeps its larger parallel batches and never lowers an explicit
+  `MIN_BATCH_SIZE`. The `PLR0915` marker is gone.
+- Evidence: `make check`: 758 passed, six tests new. Old and new code gave identical settings,
+  environment, console output and errors in 15,876 combinations of provider, model and environment
+  variables. No live run. Plan check Gemini 4 Neon: concerns, applied. Cold review CodeRabbit, Codex
+  and Gemini 4 Neon: LGTM.
+
 ## 2027-01-02: F8.7 The whole episode as shared context (PR #101)
 
 - [F8.7][desk] Send the whole episode's source once as a shared prefix before the per-batch text,
