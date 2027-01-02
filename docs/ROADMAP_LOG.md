@@ -3,6 +3,32 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2027-01-02: E2.3 The first release, 0.1.0 (PR #99)
+
+- [E2.3][owner] Tag `0.1.0` and add a `## Release` section to `.claude/workflow.md`. Gate:
+  `uv tool list` shows the tagged version. Needs: E2.2, E3.4.
+- Resolution: `CHANGELOG.md` has a `0.1.0` section with highlights, upgrade notes and the E3.4 numbers.
+  `## Release` in `.claude/workflow.md` holds the version rules. The tag is `v0.1.0`, on the merge
+  commit of PR #99, because the build ignores a tag without the `v`.
+- Evidence: with the tag in a throwaway clone, `uv tool install` from it and `uv tool list` showed
+  `ikonsub v0.1.0`, and `PySubtrans.__version__` was `0.1.0`. `make check`: 733 passed. Built by Claude;
+  cold reviews: CodeRabbit LGTM; Codex raised F1 (baseline file names in the public log), FIXED.
+
+### E2: Versioning and a changelog (moved from the roadmap)
+
+- **Status:** Open; the package reports its installed version and `CHANGELOG.md` is started
+  (E2.1, E2.2, in the log); the `0.1.0` tag waits for the owner (E2.3).
+- **Decided 2026-11-17 (owner):** the first ikonsub release is `0.1.0`.
+- **Decided 2026-11-26 (owner):** the resume fingerprint (`PySubtrans/TranslationResume.py:205`)
+  takes the package version, so a `.resume.json` from older code reruns in full after an upgrade. Not
+  taken: the pinned settings version.
+- **Decided 2026-11-17 (owner):** the settings-file version gets its own constant, pinned at
+  `v1.5.6` in `PySubtrans/Options.py` (`default_settings["version"]`, the check at `:248-251`), so a
+  saved `v1.5.6` file never looks newer than a `0.x` release. Not taken: settings follow the package
+  version.
+- **Decided 2027-01-02 (owner):** the `0.1.0` tag waits for the E3.4 baselines, so the first release
+  has measured quality numbers in its changelog. Not taken: tag now.
+
 ## 2027-01-02: E3.4 Baselines on the current models (PR #98)
 
 - [E3.4][live] Translate both reference episodes on `main` with Sonnet 5.6 low and with Gemini
