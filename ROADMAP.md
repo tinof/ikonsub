@@ -44,9 +44,9 @@ run re-check only what changed since that commit.
 ### Next up (checked 2027-01-01 at main@c57c70f)
 <!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=ba8e54916d14 -->
 
-1. **E5.5 Split `translate_srt_file` by phase** (priority 3). Gate: `make check && make test`, behaviour
+1. **E5.5 Split `translate_srt_file` by phase** (priority 2). Gate: `make check && make test`, behaviour
    unchanged. Why: the longest function left (176 statements). Branch `refactor/e5-5-split-translate-srt-file`.
-2. **E5.6 Split `translate_subtitles` by phase** (priority 3). Gate: `make check && make test`, behaviour
+2. **E5.6 Split `translate_subtitles` by phase** (priority 2). Gate: `make check && make test`, behaviour
    unchanged. Why: the same work in `exsubs`. Branch `refactor/e5-6-split-translate-subtitles`.
 
 **Reassess:** owner-decision (steering 2027-01-02): the Focus is E3.4 and F8.7, E3.4 may run as an
@@ -60,8 +60,6 @@ same item stay startable. `/ship:roadmap-next` reads this list; remove an entry 
 - **D3.2, F2.2, F3.1, F4.2, F7.2, F8.8, F9.2: paid live runs.** Run them, or approve a scope and
   a budget for an agent run; `/ship:roadmap-batch` never starts them. F7.2, F8.8 and F9.2 compare
   against the E3.4 baselines of 2027-01-02 (in the log).
-- **E3: does priority 2 end?** It has no open step. Options: end it; keep it for later quality tools.
-  Recommended: end it, because its gate is met.
 
 ## Priorities
 
@@ -69,24 +67,22 @@ Order (2026-11-05, owner's choice): failures that end or silently degrade a run 
 measurement every quality change needs, then maintainability, then translation-quality features,
 then throughput and releases. Configuration consistency (D4) ended on 2026-11-27 (owner): one
 default per provider and one boolean parser shipped (in the log). On 2027-01-02 (owner) F7 and F8
-moved to translation quality: F8.8 decides whether F2 and F3 are built.
+moved to translation quality: F8.8 decides whether F2 and F3 are built. Quality baseline (E3) ended
+on 2027-01-02 (owner): its gate is met (in the log).
 
 1. **Run reliability** (D3). A transient provider error or an API change must not end a
    run, and a failed run must not start over from zero. Outcome: A dropped connection or a provider
    API change no longer ends a translation, and a failed run picks up where it stopped. Gate: each item's tests, plus one live run per
    provider path that D1 and D3 touch.
-2. **Quality baseline** (E3). A repeatable before/after comparison on named reference episodes.
-   Outcome: Any prompt or batching change is judged in one command against the same reference
-   episodes. Gate: `tools/` compares a new translation with the baseline in one command.
-3. **Maintainability** (E5). One copy of the shared pipeline code, files and functions within
+2. **Maintainability** (E5). One copy of the shared pipeline code, files and functions within
    the size limits, no orphan TODOs. Outcome: The pipeline code exists once, files and functions fit
    the size limits, and no unexplained TODO remains. Gate: `make check` with PLR0915 on and no markers left.
-4. **Translation quality** (F8, F7, F2, F3, F9). Whole-episode context, a global glossary and smarter
+3. **Translation quality** (F8, F7, F2, F3, F9). Whole-episode context, a global glossary and smarter
    batching, each behind a
    setting until measured. Outcome: Names stay spelled the same through an episode, each change
-   proven on the baseline before it becomes the default. Gate: `subtitle_metrics` on the E3 baseline
+   proven on the baseline before it becomes the default. Gate: `subtitle_metrics` on the E3.4 baselines
    no worse, and the targeted metric better.
-5. **Throughput and release** (F4). Parallel Gemini batches on an API key, and versioned
+4. **Throughput and release** (F4). Parallel Gemini batches on an API key, and versioned
    releases with a changelog. Outcome: An API-key user gets the fastest safe batch mode by default,
    and installs a numbered release with a changelog. Gate: a measured default for F4, and a tagged release.
 
@@ -194,12 +190,6 @@ context is the only startable code on that path.
   the measurement and the decisions in the log. Needs: F9.1, E3.4.
 
 ## Engineering backlog
-
-### E3: Translation-quality baseline
-
-- **Status:** Core complete; the reference episodes, the metrics comparison, the blind judge and the
-  baselines on Sonnet 5.6 and Gemini Helium are in the log (E3.1 to E3.4). No step is open; the item
-  stays until the owner decides whether priority 2 ends.
 
 ### E5: Code size
 
