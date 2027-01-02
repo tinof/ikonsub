@@ -81,12 +81,12 @@ bump = true
 packages = ["PySubtrans", "scripts", "instructions"]
 
 [tool.hatch.build.targets.sdist]
-# An allowlist, so local files and repository tooling stay out of the package.
+# An allowlist, so local files and repository tooling stay out of the package. The tests stay
+# out too: they need tools/ and the repository's own configuration files.
 include = [
     "/PySubtrans",
     "/scripts",
     "/instructions",
-    "/tests",
     "/docs",
     "/CHANGELOG.md",
     "/LICENSE",

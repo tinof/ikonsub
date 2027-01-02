@@ -49,3 +49,9 @@ class ToolchainConfigTests(LoggedTestCase):
             _match(r"^CODESPELL_PATHS := (.*)$", _read("Makefile")),
             _match(r"--locked codespell (.*)$", _read(".github/workflows/ci.yml")),
         )
+
+    def test_source_package_leaves_out_the_tests(self) -> None:
+        """The tests import tools/ and read repository files that the package does not hold."""
+        project = tomllib.loads(_read("pyproject.toml"))
+        sdist = project["tool"]["hatch"]["build"]["targets"]["sdist"]
+        self.assertLoggedNotIn("source package", "/tests", sdist["include"])
