@@ -35,9 +35,7 @@ class ParallelTranslationMixin(TranslatorBase):
             return
 
         self._emit_info(
-            _("Translating {count} batches in parallel").format(
-                count=len(batches_to_translate)
-            )
+            _("Translating {count} batches in parallel").format(count=len(batches_to_translate))
         )
 
         self._run_parallel_batches(batches_to_translate)
@@ -49,9 +47,7 @@ class ParallelTranslationMixin(TranslatorBase):
         all_contexts: dict[tuple[int, int], dict[str, Any]],
     ) -> list[tuple[SubtitleScene, SubtitleBatch, dict[str, Any]]]:
         """Collect untranslated batches and look up their pre-computed context."""
-        batches_to_translate: list[
-            tuple[SubtitleScene, SubtitleBatch, dict[str, Any]]
-        ] = []
+        batches_to_translate: list[tuple[SubtitleScene, SubtitleBatch, dict[str, Any]]] = []
 
         for scene in subtitles.scenes:
             if self.resume and scene.all_translated:
@@ -81,9 +77,7 @@ class ParallelTranslationMixin(TranslatorBase):
         # returning a partial translation.
         impossible: TranslationImpossibleError | None = None
         with ThreadPoolExecutor(max_workers=self.max_parallel_workers) as executor:
-            future_to_batch = self._submit_parallel_batches(
-                executor, batches_to_translate
-            )
+            future_to_batch = self._submit_parallel_batches(executor, batches_to_translate)
 
             def cancel_pending() -> None:
                 # Future.cancel, not shutdown(cancel_futures=True): a future removed from
@@ -113,9 +107,9 @@ class ParallelTranslationMixin(TranslatorBase):
                     cancel_pending()
                 except TranslationError as e:
                     self._emit_warning(
-                        _(
-                            "Error translating scene {scene} batch {batch}: {error}"
-                        ).format(scene=batch.scene, batch=batch.number, error=str(e))
+                        _("Error translating scene {scene} batch {batch}: {error}").format(
+                            scene=batch.scene, batch=batch.number, error=str(e)
+                        )
                     )
                     batch.errors.append(e)
                     self.errors.append(e)
@@ -176,9 +170,7 @@ class ParallelTranslationMixin(TranslatorBase):
             started = self.client.response_started
             while not (first.done() or self.aborted or started.wait(0.05)):
                 pass
-            if first.done() and isinstance(
-                first.exception(), TranslationImpossibleError
-            ):
+            if first.done() and isinstance(first.exception(), TranslationImpossibleError):
                 # The provider refused or cannot be reached: the caller ends the run
                 return futures
 
@@ -209,9 +201,7 @@ class ParallelTranslationMixin(TranslatorBase):
 
         instructions = self.instructions.instructions
         if not instructions:
-            raise TranslationImpossibleError(
-                _("No instructions provided for translation")
-            )
+            raise TranslationImpossibleError(_("No instructions provided for translation"))
 
         batch.prompt = self.client.BuildTranslationPrompt(
             self.user_prompt, instructions, originals, context

@@ -17,9 +17,7 @@ class ChatGPTClient(OpenAIClient):
     """
 
     def __init__(self, settings: SettingsType):
-        settings.update(
-            {"supports_conversation": True, "supports_system_messages": True}
-        )
+        settings.update({"supports_conversation": True, "supports_system_messages": True})
         super().__init__(settings)
 
     def _send_messages(

@@ -61,9 +61,7 @@ class LoggedTestCase(unittest.TestCase):
         msg: str | None = None,
         input_value: Any | None = None,
     ) -> None:
-        self.log_expected_result(
-            expected, actual, description=description, input_value=input_value
-        )
+        self.log_expected_result(expected, actual, description=description, input_value=input_value)
         self.assertEqual(actual, expected, msg)
 
     def assertLoggedSequenceEqual(
@@ -74,9 +72,7 @@ class LoggedTestCase(unittest.TestCase):
         msg: str | None = None,
         input_value: Any | None = None,
     ) -> None:
-        self.log_expected_result(
-            expected, actual, description=description, input_value=input_value
-        )
+        self.log_expected_result(expected, actual, description=description, input_value=input_value)
         self.assertSequenceEqual(actual, expected, msg)
 
     def assertLoggedIsNone(
@@ -86,9 +82,7 @@ class LoggedTestCase(unittest.TestCase):
         msg: str | None = None,
         input_value: Any | None = None,
     ) -> None:
-        self.log_expected_result(
-            None, value, description=description, input_value=input_value
-        )
+        self.log_expected_result(None, value, description=description, input_value=input_value)
         self.assertIsNone(value, msg)
 
     def assertLoggedIsNotNone(
@@ -110,9 +104,7 @@ class LoggedTestCase(unittest.TestCase):
         msg: str | None = None,
         input_value: Any | None = None,
     ) -> None:
-        self.log_expected_result(
-            True, condition, description=description, input_value=input_value
-        )
+        self.log_expected_result(True, condition, description=description, input_value=input_value)
         self.assertTrue(condition, msg)
 
     def assertLoggedFalse(
@@ -122,9 +114,7 @@ class LoggedTestCase(unittest.TestCase):
         msg: str | None = None,
         input_value: Any | None = None,
     ) -> None:
-        self.log_expected_result(
-            False, condition, description=description, input_value=input_value
-        )
+        self.log_expected_result(False, condition, description=description, input_value=input_value)
         self.assertFalse(condition, msg)
 
     def assertLoggedIn(
@@ -161,9 +151,7 @@ class LoggedTestCase(unittest.TestCase):
         msg: str | None = None,
         input_value: Any | None = None,
     ) -> None:
-        self.log_expected_result(
-            expected, actual, description=description, input_value=input_value
-        )
+        self.log_expected_result(expected, actual, description=description, input_value=input_value)
         self.assertIs(actual, expected, msg)
 
     def assertLoggedIsNot(
@@ -249,9 +237,7 @@ class LoggedTestCase(unittest.TestCase):
 
 
 class SubtitleTestCase(LoggedTestCase):
-    def __init__(
-        self, methodName: str = "runTest", custom_options: dict | None = None
-    ) -> None:
+    def __init__(self, methodName: str = "runTest", custom_options: dict | None = None) -> None:
         super().__init__(methodName)
 
         options = SettingsType(
@@ -288,9 +274,7 @@ class SubtitleTestCase(LoggedTestCase):
     def setUp(self) -> None:
         super().setUp()
 
-    def create_subtitle_project(
-        self, subtitles: Subtitles | None = None
-    ) -> SubtitleProject:
+    def create_subtitle_project(self, subtitles: Subtitles | None = None) -> SubtitleProject:
         """Create a SubtitleProject populated with the provided subtitles."""
         project = SubtitleProject(persistent=self.options.use_project_file)
         project.write_translation = False
@@ -298,9 +282,7 @@ class SubtitleTestCase(LoggedTestCase):
         project.UpdateProjectSettings(self.options)
         return project
 
-    def _assert_same_as_reference(
-        self, subtitles: Subtitles, reference_subtitles: Subtitles
-    ):
+    def _assert_same_as_reference(self, subtitles: Subtitles, reference_subtitles: Subtitles):
         """
         Assert that the current state of the subtitles is identical to the reference datamodel
         """
@@ -310,9 +292,7 @@ class SubtitleTestCase(LoggedTestCase):
 
             self._assert_same_as_reference_scene(scene, reference_scene)
 
-    def _assert_same_as_reference_scene(
-        self, scene: SubtitleScene, reference_scene: SubtitleScene
-    ):
+    def _assert_same_as_reference_scene(self, scene: SubtitleScene, reference_scene: SubtitleScene):
         self.assertEqual(scene.size, reference_scene.size)
         self.assertEqual(scene.linecount, reference_scene.linecount)
         self.assertEqual(scene.summary, reference_scene.summary)
@@ -407,9 +387,7 @@ def AddResponsesFromMap(subtitles: Subtitles, test_data: dict):
     """
     for prompt, response_text in test_data.get("response_map", []).items():
         # Find scene and batch number from the prompt, e.g. "Translate scene 1 batch 1"
-        re_match: regex.Match | None = regex.match(
-            r"Translate scene (\d+) batch (\d+)", prompt
-        )
+        re_match: regex.Match | None = regex.match(r"Translate scene (\d+) batch (\d+)", prompt)
         if not re_match:
             raise ValueError(f"Invalid prompt format: {prompt}")
         scene_number = int(re_match.group(1))
@@ -529,9 +507,7 @@ def CreateDummyScene(
     current_time = start_time
 
     for batch_index, line_count in enumerate(batch_line_counts, start=1):
-        batch = CreateDummyBatch(
-            scene_number, batch_index, line_count, line_number, current_time
-        )
+        batch = CreateDummyBatch(scene_number, batch_index, line_count, line_number, current_time)
         batches.append(batch)
         line_number += line_count
         current_time += timedelta(seconds=line_count * 2)
@@ -632,9 +608,7 @@ class DummyTranslationClient(TranslationClient):
 
         expected_names = self.data.get("names", [])
         if len(names) < len(expected_names):
-            raise TranslationError(
-                "Translator did not receive the expected number of names"
-            )
+            raise TranslationError("Translator did not receive the expected number of names")
 
         scene_number = context.get("scene_number")
         batch_number = context.get("batch_number")

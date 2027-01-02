@@ -248,9 +248,7 @@ class OpenAIReasoningClient(OpenAIClient):
         Convert message content to properly typed ResponseInputParam
         """
         if not isinstance(content, list):
-            raise TranslationImpossibleError(
-                _("Content must be a list for Responses API")
-            )
+            raise TranslationImpossibleError(_("Content must be a list for Responses API"))
 
         # Content should always be a list of dictionaries for this client
         if content and isinstance(content[0], str):
@@ -283,9 +281,7 @@ class OpenAIReasoningClient(OpenAIClient):
             typed_role = cast(Literal["user", "system", "developer", "assistant"], role)
 
             input_params.append(
-                EasyInputMessageParam(
-                    content=msg_content, role=typed_role, type="message"
-                )
+                EasyInputMessageParam(content=msg_content, role=typed_role, type="message")
             )
 
         # ResponseInputParam is a List union type, so we cast our list to match
@@ -332,9 +328,7 @@ class OpenAIReasoningClient(OpenAIClient):
             _("No text content found in response"), response=openai_response
         )
 
-    def _extract_usage_info(
-        self, openai_response: responses_types.Response
-    ) -> dict[str, Any]:
+    def _extract_usage_info(self, openai_response: responses_types.Response) -> dict[str, Any]:
         """Extract token usage information with proper type safety"""
         usage = openai_response.usage
         if not usage:
@@ -385,10 +379,7 @@ class OpenAIReasoningClient(OpenAIClient):
             error_message = body.get("message", error_message)
 
         if isinstance(error, BadRequestError):
-            if (
-                "reasoning.effort" in error_message
-                or "reasoning" in error_message.lower()
-            ):
+            if "reasoning.effort" in error_message or "reasoning" in error_message.lower():
                 raise TranslationImpossibleError(
                     _(
                         "Unsupported reasoning effort: {error}. Choose a different reasoning effort or model."
@@ -396,9 +387,7 @@ class OpenAIReasoningClient(OpenAIClient):
                 ) from error
             else:
                 raise TranslationImpossibleError(
-                    _("API could not process the request: {error}.").format(
-                        error=error_message
-                    )
+                    _("API could not process the request: {error}.").format(error=error_message)
                 ) from error
 
         if isinstance(error, AuthenticationError):
@@ -420,9 +409,7 @@ class OpenAIReasoningClient(OpenAIClient):
 
         if isinstance(error, UnprocessableEntityError):
             raise TranslationImpossibleError(
-                _("API could not process the request: {error}").format(
-                    error=error_message
-                )
+                _("API could not process the request: {error}").format(error=error_message)
             ) from error
 
         raise error

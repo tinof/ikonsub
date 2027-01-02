@@ -10,9 +10,7 @@ if not importlib.util.find_spec("google"):
     from PySubtrans.Helpers.Localization import _
 
     logging.debug(
-        _(
-            "Google SDK (google-genai) is not installed. Gemini provider will not be available"
-        )
+        _("Google SDK (google-genai) is not installed. Gemini provider will not be available")
     )
 else:
     try:
@@ -63,10 +61,8 @@ else:
                     self.name,
                     SettingsType(
                         {
-                            "api_key": settings.get_str("api_key")
-                            or os.getenv("GEMINI_API_KEY"),
-                            "model": settings.get_str("model")
-                            or os.getenv("GEMINI_MODEL"),
+                            "api_key": settings.get_str("api_key") or os.getenv("GEMINI_API_KEY"),
+                            "model": settings.get_str("model") or os.getenv("GEMINI_MODEL"),
                             "stream_responses": settings.get_bool(
                                 "stream_responses",
                                 env_bool("GEMINI_STREAM_RESPONSES", True),
@@ -79,9 +75,7 @@ else:
                                 "large_context_mode",
                                 env_bool("GEMINI_LARGE_CONTEXT_MODE", True),
                             ),
-                            "thinking_budget": -1
-                            if thinking_budget is None
-                            else thinking_budget,
+                            "thinking_budget": -1 if thinking_budget is None else thinking_budget,
                             "thinking_level": settings.get_str("thinking_level")
                             or os.getenv("GEMINI_THINKING_LEVEL"),
                             "rate_limit": settings.get_float(
@@ -177,9 +171,7 @@ else:
                 # Treat model listing failures as non-fatal for CLI use.
                 if not self.GetAvailableModels():
                     logging.warning(
-                        _(
-                            "Unable to retrieve Gemini model list; proceeding with configured model"
-                        )
+                        _("Unable to retrieve Gemini model list; proceeding with configured model")
                     )
                     return True
 
@@ -224,8 +216,7 @@ else:
                     generate_models = [
                         m
                         for m in all_models
-                        if m.supported_actions
-                        and "generateContent" in m.supported_actions
+                        if m.supported_actions and "generateContent" in m.supported_actions
                     ]
                     text_models = [
                         m
@@ -239,9 +230,7 @@ else:
 
                 except Exception as e:
                     logging.error(
-                        _("Unable to retrieve Gemini model list: {error}").format(
-                            error=str(e)
-                        )
+                        _("Unable to retrieve Gemini model list: {error}").format(error=str(e))
                     )
                     return []
 
@@ -288,11 +277,7 @@ else:
                 # Select best model for each display name
                 selected_models = [
                     latest_models[0]
-                    if (
-                        latest_models := [
-                            m for m in models if m.name.endswith("-latest")
-                        ]
-                    )
+                    if (latest_models := [m for m in models if m.name.endswith("-latest")])
                     else min(models, key=lambda m: len(m.name))
                     for models in model_groups.values()
                 ]

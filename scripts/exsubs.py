@@ -177,9 +177,7 @@ def _extract_source(
         extraction_source = temp_file
 
     try:
-        return extract_subtitles(
-            extraction_source, subtitle_file, interactive, show_progress
-        )
+        return extract_subtitles(extraction_source, subtitle_file, interactive, show_progress)
     finally:
         if temp_file and temp_file.exists():
             temp_file.unlink()
@@ -199,16 +197,12 @@ def _copy_to_local_temp(video_file: Path) -> Path | None:
         file_size = video_file.stat().st_size
         size_gb = file_size / (1024 * 1024 * 1024)
 
-        console.print(
-            f"[blue]Copying to local temp ({size_gb:.1f} GB):[/blue] {temp_file}"
-        )
+        console.print(f"[blue]Copying to local temp ({size_gb:.1f} GB):[/blue] {temp_file}")
         start_copy = time.perf_counter()
         shutil.copy2(video_file, temp_file)
         copy_time = time.perf_counter() - start_copy
         speed_mb = (file_size / (1024 * 1024)) / copy_time
-        console.print(
-            f"[green]✓ Copied in {copy_time:.1f}s ({speed_mb:.1f} MB/s)[/green]"
-        )
+        console.print(f"[green]✓ Copied in {copy_time:.1f}s ({speed_mb:.1f} MB/s)[/green]")
         return temp_file
 
     except Exception as e:
@@ -315,9 +309,7 @@ def translate_subtitles(  # noqa: PLR0915 -- E5.6
         max_context_summaries = int(os.getenv("MAX_CONTEXT_SUMMARIES") or 6)
         settings_vertex = {}
         try:
-            base_rate = os.getenv("OPENAI_RATE_LIMIT") or MODE_TO_RATE_LIMIT.get(
-                mode, ""
-            )
+            base_rate = os.getenv("OPENAI_RATE_LIMIT") or MODE_TO_RATE_LIMIT.get(mode, "")
             rate_limit = float(base_rate) if base_rate else None
         except ValueError:
             rate_limit = None
@@ -426,11 +418,7 @@ def translate_subtitles(  # noqa: PLR0915 -- E5.6
     # Translate
     translator = init_translator(options)
     resume.Attach(translator)
-    metrics = (
-        TranslationMetrics()
-        if (show_metrics and mode == TranslationMode.GEMINI)
-        else None
-    )
+    metrics = TranslationMetrics() if (show_metrics and mode == TranslationMode.GEMINI) else None
     progress = TranslationProgress() if show_progress else None
     start_time = time.perf_counter()
     planned_output = Path(
@@ -452,10 +440,7 @@ def translate_subtitles(  # noqa: PLR0915 -- E5.6
         # A file this run did not write (an earlier, finished translation) stays where it is.
         saved_path = project.subtitles.outputpath if project.subtitles else None
         partial_path = Path(saved_path) if saved_path else out_file
-        if (
-            partial_path != planned_output
-            or _output_signature(partial_path) != output_before
-        ):
+        if partial_path != planned_output or _output_signature(partial_path) != output_before:
             _set_aside_partial_output(partial_path)
         resume.Save(project.subtitles)
         raise
@@ -559,9 +544,7 @@ def _load_config(language: str | None) -> MKVConfig:
     if language:
         if language not in MKVConfig.SUPPORTED_LANGUAGES:
             logger.error(f"Unsupported language: {language}")
-            logger.info(
-                f"Supported languages: {', '.join(MKVConfig.SUPPORTED_LANGUAGES)}"
-            )
+            logger.info(f"Supported languages: {', '.join(MKVConfig.SUPPORTED_LANGUAGES)}")
             sys.exit(1)
         return MKVConfig(target_language=language)
     return MKVConfig()
@@ -582,18 +565,14 @@ def _apply_parallel_defaults(args: argparse.Namespace, mode: TranslationMode) ->
     # translate_subtitles, below explicit --max-batch-size and MAX_BATCH_SIZE.
     if args.parallel and args.parallel_workers is None:
         # Claude: the measured count (F8.1). Others: high-concurrency models (Gemini 3)
-        args.parallel_workers = (
-            CLAUDE_PARALLEL_WORKERS if mode == TranslationMode.CLAUDE else 8
-        )
+        args.parallel_workers = CLAUDE_PARALLEL_WORKERS if mode == TranslationMode.CLAUDE else 8
 
     # Fallback default for workers if not parallel or not set
     if args.parallel_workers is None:
         args.parallel_workers = 4
 
 
-def _dispatch(
-    args: argparse.Namespace, config: MKVConfig, mode: TranslationMode
-) -> int:
+def _dispatch(args: argparse.Namespace, config: MKVConfig, mode: TranslationMode) -> int:
     """Process the given file, or every MKV file in the current directory."""
     # Create processor with progress control
     show_progress = not args.no_progress
@@ -635,9 +614,7 @@ def _dispatch(
     )
 
 
-def _run_locked(
-    args: argparse.Namespace, config: MKVConfig, mode: TranslationMode
-) -> int:
+def _run_locked(args: argparse.Namespace, config: MKVConfig, mode: TranslationMode) -> int:
     """Run _dispatch under the exsubs file lock, turning errors into exit code 1."""
     # Use file lock with proper error handling
     lock_dir = os.path.expanduser("~/.cache")

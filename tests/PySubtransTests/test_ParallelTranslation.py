@@ -22,21 +22,15 @@ from PySubtrans.TranslationPrompt import TranslationPrompt
 LINE_NUMBER = regex.compile(r"^#(\d+)", regex.MULTILINE)
 
 
-def _build_subtitles(
-    scene_batch_counts: list[int], lines_per_batch: int = 3
-) -> Subtitles:
+def _build_subtitles(scene_batch_counts: list[int], lines_per_batch: int = 3) -> Subtitles:
     """Build subtitles with the given batch counts per scene."""
-    builder = SubtitleBuilder(
-        max_batch_size=lines_per_batch, min_batch_size=lines_per_batch
-    )
+    builder = SubtitleBuilder(max_batch_size=lines_per_batch, min_batch_size=lines_per_batch)
     line_index = 1
     for batch_count in scene_batch_counts:
         builder.AddScene()
         for _ in range(batch_count * lines_per_batch):
             start = timedelta(seconds=line_index * 3)
-            builder.BuildLine(
-                start, start + timedelta(seconds=2), f"English {line_index}"
-            )
+            builder.BuildLine(start, start + timedelta(seconds=2), f"English {line_index}")
             line_index += 1
     return builder.Build()
 
@@ -159,9 +153,7 @@ class TestParallelTranslation(SubtitleTestCase):
         """An unexpected exception records a TranslationError and continues."""
         subtitles = _build_subtitles([4])
         expected_starts = [
-            batch.first_line_number
-            for scene in subtitles.scenes
-            for batch in scene.batches
+            batch.first_line_number for scene in subtitles.scenes for batch in scene.batches
         ]
         lock = threading.Lock()
         requests: list[int] = []
@@ -191,9 +183,7 @@ class TestParallelTranslation(SubtitleTestCase):
 
         translator.TranslateSubtitles(subtitles)
 
-        self.assertLoggedEqual(
-            "all batches requested", expected_starts, sorted(requests)
-        )
+        self.assertLoggedEqual("all batches requested", expected_starts, sorted(requests))
         self.assertLoggedEqual(
             "remaining batches translated",
             len(expected_starts) - 1,
@@ -316,6 +306,4 @@ class TestParallelTranslation(SubtitleTestCase):
             sorted(batch_events),
         )
         self.assertLoggedEqual("scene events in order", [1, 2, 3], scene_events)
-        self.assertLoggedEqual(
-            "all lines translated", 18, len(subtitles.translated or [])
-        )
+        self.assertLoggedEqual("all lines translated", 18, len(subtitles.translated or []))

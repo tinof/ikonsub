@@ -29,9 +29,7 @@ FINNISH_PIPELINE_FILES = [
 def _section(name: str) -> str:
     """Return the body of a `## <name>` section of the workflow contract."""
     text = CONTRACT.read_text(encoding="utf-8")
-    match = regex.search(
-        rf"^## {regex.escape(name)}\n(.*?)(?=^## |\Z)", text, regex.M | regex.S
-    )
+    match = regex.search(rf"^## {regex.escape(name)}\n(.*?)(?=^## |\Z)", text, regex.M | regex.S)
     if match is None:
         raise AssertionError(f"workflow contract has no ## {name} section")
     return match.group(1)
@@ -65,12 +63,8 @@ class WorkflowContractTests(LoggedTestCase):
         reviewer, so a missing tools/check_pure_move.py must make the command exit non-zero.
         """
         gate = _unattended_value("move-gate")
-        missing = gate.replace(
-            "tools/check_pure_move.py", "tools/__missing_move_checker__.py"
-        )
-        self.assertLoggedIn(
-            "checker path substituted", "__missing_move_checker__", missing
-        )
+        missing = gate.replace("tools/check_pure_move.py", "tools/__missing_move_checker__.py")
+        self.assertLoggedIn("checker path substituted", "__missing_move_checker__", missing)
 
         result = subprocess.run(
             ["bash", "-c", f"{missing} --step E5.2"],
@@ -80,9 +74,7 @@ class WorkflowContractTests(LoggedTestCase):
             timeout=120,
         )
 
-        self.assertLoggedTrue(
-            f"move gate fails (exit {result.returncode})", result.returncode != 0
-        )
+        self.assertLoggedTrue(f"move gate fails (exit {result.returncode})", result.returncode != 0)
 
     def test_tier2_paths_cover_the_finnish_pipeline_files(self) -> None:
         """Every file of the Finnish readability contract matches a Tier 2 glob.

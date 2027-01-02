@@ -97,9 +97,7 @@ def _resolve_thinking(
     return None, budget
 
 
-def _effective_thinking(
-    level: str | None, budget: int | None
-) -> tuple[str | None, int | None]:
+def _effective_thinking(level: str | None, budget: int | None) -> tuple[str | None, int | None]:
     """What a request asks for: a level wins over a budget, and budget -1 is the default"""
     if level:
         return level, None
@@ -134,9 +132,7 @@ class GeminiClient(TranslationClient):
         self._client_lock = threading.Lock()
 
         self._emit_info(
-            _("Translating with Gemini {model} model").format(
-                model=self.model or _("default")
-            )
+            _("Translating with Gemini {model} model").format(model=self.model or _("default"))
         )
 
         if self.use_vertex:
@@ -197,12 +193,8 @@ class GeminiClient(TranslationClient):
         self._thinking_configs: dict[str, ThinkingConfig | None] = {}
         for target_model, _location in self._targets():
             if target_model not in self._thinking_configs:
-                self._thinking_configs[target_model] = self._build_thinking_config(
-                    target_model
-                )
-        self.thinking_config: ThinkingConfig | None = self._thinking_configs[
-            self.model or ""
-        ]
+                self._thinking_configs[target_model] = self._build_thinking_config(target_model)
+        self.thinking_config: ThinkingConfig | None = self._thinking_configs[self.model or ""]
 
     @property
     def api_key(self) -> str | None:
@@ -241,9 +233,7 @@ class GeminiClient(TranslationClient):
         The configured model and location, then each "model@location" fallback in order.
         A fallback without "@" keeps the configured location; one without a model keeps the model.
         """
-        targets: list[tuple[str, str | None]] = [
-            (self.model or "", self.vertex_location)
-        ]
+        targets: list[tuple[str, str | None]] = [(self.model or "", self.vertex_location)]
         for item in (self.settings.get_str("fallbacks") or "").split(","):
             item = item.strip()
             if not item:
@@ -262,15 +252,11 @@ class GeminiClient(TranslationClient):
         The thinking config for a model, with a warning when the model needs another
         setting than the one requested
         """
-        level, budget = _resolve_thinking(
-            model, self._thinking_level, self._thinking_budget
-        )
+        level, budget = _resolve_thinking(model, self._thinking_level, self._thinking_budget)
         requested = _effective_thinking(self._thinking_level, self._thinking_budget)
         if _effective_thinking(level, budget) != requested:
             self._emit_warning(
-                _(
-                    "Gemini {model} does not accept thinking {requested}; using {used}"
-                ).format(
+                _("Gemini {model} does not accept thinking {requested}; using {used}").format(
                     model=model,
                     requested=_describe_thinking(*requested),
                     used=_describe_thinking(level, budget),
@@ -360,9 +346,9 @@ class GeminiClient(TranslationClient):
 
                 if retry == self.max_retries:
                     raise TranslationImpossibleError(
-                        _(
-                            "Failed to communicate with provider after {max_retries} retries"
-                        ).format(max_retries=self.max_retries)
+                        _("Failed to communicate with provider after {max_retries} retries").format(
+                            max_retries=self.max_retries
+                        )
                     ) from e
 
                 if not self.aborted:
@@ -370,9 +356,7 @@ class GeminiClient(TranslationClient):
                     # The backoff restarts on each target: a fallback is another capacity pool.
                     attempt_on_target = retry - index * self.attempts_per_target
                     base_delay = min(self.backoff_time * 2.0**attempt_on_target, 60.0)
-                    sleep_time = round(
-                        base_delay + random.uniform(0.0, base_delay * 0.5), 1
-                    )
+                    sleep_time = round(base_delay + random.uniform(0.0, base_delay * 0.5), 1)
                     self._emit_warning(
                         _(
                             "Gemini request failure {error}, retrying in {sleep_time} seconds..."
@@ -419,11 +403,7 @@ class GeminiClient(TranslationClient):
                 config=config,
             )
 
-            return (
-                self._process_gemini_response(gcr, model, location)
-                if not self.aborted
-                else None
-            )
+            return self._process_gemini_response(gcr, model, location) if not self.aborted else None
 
         # A retried request starts from scratch, not after the failed attempt's text
         request.ResetStreamingProgress()
@@ -439,9 +419,7 @@ class GeminiClient(TranslationClient):
         finish_reason: FinishReason | None = None
         safety_ratings = None
         last_usage: GenerateContentResponseUsageMetadata | None = None
-        first_prompt_feedback = (
-            None  # when blocked, this can be set only on the first chunk
-        )
+        first_prompt_feedback = None  # when blocked, this can be set only on the first chunk
         accumulated_thoughts = ""
 
         for chunk in stream:
@@ -472,9 +450,7 @@ class GeminiClient(TranslationClient):
         if finish_reason is None and not blocked and not self.aborted:
             # A dropped connection can end the stream without an error. Every finished
             # stream carries a finish reason, so retry instead of keeping partial text.
-            USAGE_LEDGER.record(
-                model, location or self.vertex_location or "", last_usage
-            )
+            USAGE_LEDGER.record(model, location or self.vertex_location or "", last_usage)
             raise TranslationResponseError(
                 _("Gemini stream ended without a finish reason"), response=None
             )
@@ -500,9 +476,7 @@ class GeminiClient(TranslationClient):
         )
 
         return (
-            self._process_gemini_response(response, model, location)
-            if not self.aborted
-            else None
+            self._process_gemini_response(response, model, location) if not self.aborted else None
         )
 
     def _process_gemini_response(
@@ -529,9 +503,7 @@ class GeminiClient(TranslationClient):
         if gcr.prompt_feedback and gcr.prompt_feedback.block_reason:
             block_info = self._extract_block_info(gcr)
             raise TranslationImpossibleError(
-                _("Request was blocked by Gemini: {block_info}").format(
-                    block_info=block_info
-                )
+                _("Request was blocked by Gemini: {block_info}").format(block_info=block_info)
             )
 
         # Try to find a validate candidate
@@ -541,9 +513,7 @@ class GeminiClient(TranslationClient):
             else []
         )
         candidates = [
-            candidate
-            for candidate in candidates
-            if candidate.finish_reason == FinishReason.STOP
+            candidate for candidate in candidates if candidate.finish_reason == FinishReason.STOP
         ] or candidates
 
         if not candidates:
@@ -577,9 +547,7 @@ class GeminiClient(TranslationClient):
             or finish_reason == FinishReason.FINISH_REASON_UNSPECIFIED
         ):
             response["finish_reason"] = "unspecified"
-            raise TranslationResponseError(
-                _("Gemini response was incomplete"), response=candidate
-            )
+            raise TranslationResponseError(_("Gemini response was incomplete"), response=candidate)
         else:
             # Probably a failure
             response["finish_reason"] = finish_reason
@@ -595,14 +563,10 @@ class GeminiClient(TranslationClient):
                 _("Gemini response has no valid content parts"), response=candidate
             )
 
-        response_text = "\n".join(
-            part.text for part in candidate.content.parts if part.text
-        )
+        response_text = "\n".join(part.text for part in candidate.content.parts if part.text)
 
         if not response_text:
-            raise TranslationResponseError(
-                _("Gemini response is empty"), response=candidate
-            )
+            raise TranslationResponseError(_("Gemini response is empty"), response=candidate)
 
         response["text"] = response_text
 
@@ -666,9 +630,7 @@ class GeminiClient(TranslationClient):
 
             # Add block reason message if available
             if gcr.prompt_feedback.block_reason_message:
-                info_parts.append(
-                    f"Message: {gcr.prompt_feedback.block_reason_message}"
-                )
+                info_parts.append(f"Message: {gcr.prompt_feedback.block_reason_message}")
                 has_additional_info = True
 
         # Add safety ratings if available

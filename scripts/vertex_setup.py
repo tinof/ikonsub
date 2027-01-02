@@ -104,9 +104,7 @@ def setup_vertex(yes: bool = False) -> int:
     do_write = yes
     if not do_write:
         choice = (
-            console.input("Write these to your shell profile to persist? [y/N]: ")
-            .strip()
-            .lower()
+            console.input("Write these to your shell profile to persist? [y/N]: ").strip().lower()
         )
         do_write = choice in {"y", "yes"}
 

@@ -124,9 +124,7 @@ class TestRemoveCapsSoundLines(LoggedTestCase):
             self.assertLoggedIn("kept", kept, result)
 
     def test_leaves_an_all_caps_file_alone(self):
-        removed, _ = self._run(
-            "WE NEED MORE RESOURCES", "WHY THERE WAS A CAR", "TOOK OFF"
-        )
+        removed, _ = self._run("WE NEED MORE RESOURCES", "WHY THERE WAS A CAR", "TOOK OFF")
 
         self.assertLoggedEqual("lines removed", 0, removed)
 

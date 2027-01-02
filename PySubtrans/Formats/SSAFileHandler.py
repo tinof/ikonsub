@@ -68,16 +68,12 @@ class SSAFileHandler(SubtitleFileHandler):
             )
             return self._parse_subs(subs)
         except UnicodeDecodeError:
-            subs = pysubs2.SSAFile.load(
-                path, encoding=fallback_encoding, format_=format_hint
-            )
+            subs = pysubs2.SSAFile.load(path, encoding=fallback_encoding, format_=format_hint)
             return self._parse_subs(subs)
         except SubtitleParseError:
             raise
         except Exception as e:
-            raise SubtitleParseError(
-                _("Failed to parse subtitles: {}").format(str(e)), e
-            ) from e
+            raise SubtitleParseError(_("Failed to parse subtitles: {}").format(str(e)), e) from e
 
     def parse_file(self, file_obj: TextIO) -> SubtitleData:
         """
@@ -90,9 +86,7 @@ class SSAFileHandler(SubtitleFileHandler):
         except UnicodeDecodeError:
             raise  # Re-raise UnicodeDecodeError for fallback handling
         except Exception as e:
-            raise SubtitleParseError(
-                _("Failed to parse file: {}").format(str(e)), e
-            ) from e
+            raise SubtitleParseError(_("Failed to parse file: {}").format(str(e)), e) from e
 
     def parse_string(self, content: str) -> SubtitleData:
         """
@@ -103,9 +97,7 @@ class SSAFileHandler(SubtitleFileHandler):
             return self._parse_subs(subs)
 
         except Exception as e:
-            raise SubtitleParseError(
-                _("Failed to parse content: {}").format(str(e)), e
-            ) from e
+            raise SubtitleParseError(_("Failed to parse content: {}").format(str(e)), e) from e
 
     def compose(self, data: SubtitleData) -> str:
         """
@@ -149,18 +141,12 @@ class SSAFileHandler(SubtitleFileHandler):
 
             detected_format: str = pysubs2.formats.get_file_extension(file_format)
 
-            return SubtitleData(
-                lines=lines, metadata=metadata, detected_format=detected_format
-            )
+            return SubtitleData(lines=lines, metadata=metadata, detected_format=detected_format)
 
         except Exception as e:
-            raise SubtitleParseError(
-                _("Failed to parse subtitles: {}").format(str(e)), e
-            ) from e
+            raise SubtitleParseError(_("Failed to parse subtitles: {}").format(str(e)), e) from e
 
-    def _pysubs2_to_subtitle_line(
-        self, pysubs2_line: pysubs2.SSAEvent, index: int
-    ) -> SubtitleLine:
+    def _pysubs2_to_subtitle_line(self, pysubs2_line: pysubs2.SSAEvent, index: int) -> SubtitleLine:
         """Convert pysubs2 SSAEvent to SubtitleLine with metadata preservation."""
 
         start = timedelta(milliseconds=pysubs2_line.start)
@@ -281,9 +267,7 @@ class SSAFileHandler(SubtitleFileHandler):
 
                 for field, value in style_data.items():
                     if isinstance(value, Color):
-                        style_data[field] = pysubs2.Color(
-                            value.r, value.g, value.b, value.a
-                        )
+                        style_data[field] = pysubs2.Color(value.r, value.g, value.b, value.a)
 
                 style = pysubs2.SSAStyle(**style_data)
                 subs.styles[style_name] = style
@@ -366,9 +350,7 @@ class SSAFileHandler(SubtitleFileHandler):
             if _STANDALONE_BASIC_TAG_PATTERN.match(block):
                 rebuilt.append(block)
             else:
-                basic_tags = [
-                    "{" + m.group(0) + "}" for m in _BASIC_TAG_PATTERN.finditer(block)
-                ]
+                basic_tags = ["{" + m.group(0) + "}" for m in _BASIC_TAG_PATTERN.finditer(block)]
                 cleaned = _BASIC_TAG_PATTERN.sub("", block)
                 if cleaned != "{}":
                     rebuilt.append(cleaned)

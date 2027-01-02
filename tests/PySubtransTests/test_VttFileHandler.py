@@ -75,13 +75,9 @@ Third subtitle line with <i>formatting</i>
         data = self.handler.parse_string(self.sample_vtt_content)
         lines = data.lines
 
-        self.assertLoggedEqual(
-            "Parsed line count", len(self.expected_lines), len(lines)
-        )
+        self.assertLoggedEqual("Parsed line count", len(self.expected_lines), len(lines))
 
-        for i, (expected, actual) in enumerate(
-            zip(self.expected_lines, lines, strict=True)
-        ):
+        for i, (expected, actual) in enumerate(zip(self.expected_lines, lines, strict=True)):
             with self.subTest(line_number=i + 1):
                 self.assertEqual(actual.number, expected.number)
                 self.assertEqual(actual.start, expected.start)
@@ -91,9 +87,7 @@ Third subtitle line with <i>formatting</i>
     def test_load_file(self):
         """Test parsing from file path."""
 
-        with tempfile.NamedTemporaryFile(
-            "w", delete=False, suffix=".vtt", encoding="utf-8"
-        ) as f:
+        with tempfile.NamedTemporaryFile("w", delete=False, suffix=".vtt", encoding="utf-8") as f:
             f.write(self.sample_vtt_content)
             temp_path = f.name
 
@@ -241,9 +235,7 @@ Third subtitle line with <i>formatting</i>
         round_trip_data = self.handler.parse_string(composed)
         round_trip_lines = round_trip_data.lines
 
-        self.assertLoggedEqual(
-            "Original lines", len(original_lines), len(round_trip_lines)
-        )
+        self.assertLoggedEqual("Original lines", len(original_lines), len(round_trip_lines))
 
         # Validate metadata preservation
         self.assertLoggedEqual(
@@ -426,9 +418,7 @@ Where did he go?
 
                     if "first_cue_id" in case:
                         cue_id = lines[0].metadata.get("cue_id")
-                        self.assertLoggedEqual(
-                            case["first_cue_id"], case["first_cue_id"], cue_id
-                        )
+                        self.assertLoggedEqual(case["first_cue_id"], case["first_cue_id"], cue_id)
 
                     if "first_settings" in case:
                         settings = lines[0].metadata.get("vtt_settings")
@@ -508,9 +498,7 @@ I think he went down this lane.
             first_settings,
             round_trip_lines[0].metadata.get("vtt_settings"),
         )
-        self.assertEqual(
-            round_trip_lines[1].metadata.get("vtt_settings"), second_settings
-        )
+        self.assertEqual(round_trip_lines[1].metadata.get("vtt_settings"), second_settings)
 
     def test_style_blocks_preservation(self):
         """Test that STYLE blocks are preserved in file metadata."""
@@ -697,11 +685,7 @@ Styled subtitle
         self.assertLoggedEqual(
             "Round-trip metadata",
             expected_first,
-            {
-                k: v
-                for k, v in first_metadata.items()
-                if k in ["voice_classes", "speaker"]
-            },
+            {k: v for k, v in first_metadata.items() if k in ["voice_classes", "speaker"]},
         )
         self.assertEqual(first_metadata.get("speaker"), "Mary")
 

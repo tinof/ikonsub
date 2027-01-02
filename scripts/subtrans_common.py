@@ -160,9 +160,7 @@ def CreateArgParser(description: str) -> ArgumentParser:
         default=None,
         help="A name to use verbatim in the translation",
     )
-    parser.add_argument(
-        "--names", type=str, default=None, help="A list of names to use verbatim"
-    )
+    parser.add_argument("--names", type=str, default=None, help="A list of names to use verbatim")
     parser.add_argument(
         "--postprocess",
         action="store_true",
@@ -258,8 +256,7 @@ def CreateOptions(args: Namespace, provider: str, **kwargs) -> Options:
         "max_context_summaries": args.maxsummaries,
         "max_lines": args.maxlines,
         "min_batch_size": args.minbatchsize,
-        "movie_name": args.moviename
-        or os.path.splitext(os.path.basename(args.input))[0],
+        "movie_name": args.moviename or os.path.splitext(os.path.basename(args.input))[0],
         "names": ParseNames(args.names or args.name),
         "postprocess_translation": args.postprocess,
         "preprocess_subtitles": args.preprocess,
@@ -320,9 +317,7 @@ def CreateProject(options: Options, args: Namespace) -> SubtitleProject:
     ]
 
     if missing_params:
-        raise ValueError(
-            f"The following parameter(s) must be defined: {', '.join(missing_params)}"
-        )
+        raise ValueError(f"The following parameter(s) must be defined: {', '.join(missing_params)}")
 
     if scene_threshold and min_batch_size and max_batch_size:
         batch_subtitles(
@@ -337,9 +332,7 @@ def CreateProject(options: Options, args: Namespace) -> SubtitleProject:
         raise ValueError(_("No scenes were created from the subtitles"))
 
     batch_count = sum(len(scene.batches) for scene in subtitles.scenes)
-    logging.info(
-        f"Created {scene_count} scenes and {batch_count} batches for translation"
-    )
+    logging.info(f"Created {scene_count} scenes and {batch_count} batches for translation")
 
     if not args.output:
         output_path = GetOutputPath(

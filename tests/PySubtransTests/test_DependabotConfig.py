@@ -13,9 +13,7 @@ def _groups() -> dict[str, str]:
     text = CONFIG.read_text(encoding="utf-8")
     return {
         match.group(1): match.group(2)
-        for match in regex.finditer(
-            r"^ {6}([\w-]+):\n((?:^ {8,}\S.*\n?)+)", text, regex.M
-        )
+        for match in regex.finditer(r"^ {6}([\w-]+):\n((?:^ {8,}\S.*\n?)+)", text, regex.M)
     }
 
 

@@ -95,9 +95,7 @@ class Translation:
         if self.synopsis:
             self.content["synopsis"] = substitutions.PerformSubstitutions(self.synopsis)
 
-    def ParseTranslation(
-        self, text: str
-    ) -> tuple[str, dict[str, str | list[str] | None]]:
+    def ParseTranslation(self, text: str) -> tuple[str, dict[str, str | list[str] | None]]:
         """
         Extract tags from text body
         """

@@ -28,9 +28,7 @@ class TestSubtitleValidator(LoggedTestCase):
         line_no_number = SubtitleLine(
             {"start": "00:00:00,000", "end": "00:00:01,000", "text": "valid"}
         )
-        line_no_text = SubtitleLine(
-            {"number": 1, "start": "00:00:00,000", "end": "00:00:01,000"}
-        )
+        line_no_text = SubtitleLine({"number": 1, "start": "00:00:00,000", "end": "00:00:01,000"})
         line_too_long = SubtitleLine(
             {
                 "number": 2,
@@ -94,9 +92,7 @@ class TestSubtitleValidator(LoggedTestCase):
 
         validator.ValidateBatch(batch)
         self.assertLoggedEqual("error_count", 1, len(batch.errors))
-        self.assertLoggedIsInstance(
-            "error type", batch.errors[0], UntranslatedLinesError
-        )
+        self.assertLoggedIsInstance("error type", batch.errors[0], UntranslatedLinesError)
 
     def test_ValidateBatch_includes_translation_errors(self):
         options = Options({"max_characters": 10})
@@ -173,9 +169,7 @@ class TestSubtitleValidator(LoggedTestCase):
             }
         )
 
-        errors = validator.ValidateTranslations(
-            [line_too_fast, line_ok, line_short_grace]
-        )
+        errors = validator.ValidateTranslations([line_too_fast, line_ok, line_short_grace])
         self.assertLoggedEqual("error_count", 1, len(errors))
         self.assertLoggedIsInstance("error type", errors[0], ReadingSpeedError)
         error = errors[0]

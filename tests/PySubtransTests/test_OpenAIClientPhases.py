@@ -203,9 +203,7 @@ class OpenAIClientPhasesTests(LoggedTestCase):
     def test_rate_limit_prefers_reset_requests_header(self) -> None:
         """x-ratelimit-reset-requests takes precedence over Retry-After."""
         expected = {"text": "Moi"}
-        err = _rate_limit_error(
-            {"x-ratelimit-reset-requests": "3s", "Retry-After": "9s"}
-        )
+        err = _rate_limit_error({"x-ratelimit-reset-requests": "3s", "Retry-After": "9s"})
         result, client, sleeps, logged = self._run_try_send([err, expected])
         self.assertLoggedEqual("result", expected, result)
         self.assertLoggedEqual("send calls", 2, client.send_calls)
@@ -245,9 +243,7 @@ class OpenAIClientPhasesTests(LoggedTestCase):
     def test_rate_limit_without_headers_raises_quota_error(self) -> None:
         """RateLimitError without retry headers raises quota error immediately."""
         err = _rate_limit_error()
-        exc, client, sleeps, logged = self._run_try_send_raising(
-            [err], TranslationImpossibleError
-        )
+        exc, client, sleeps, logged = self._run_try_send_raising([err], TranslationImpossibleError)
         self.assertLoggedEqual(
             "error message",
             "Account quota reached, please upgrade your plan",
@@ -387,9 +383,7 @@ class OpenAIClientPhasesTests(LoggedTestCase):
         for should_abort in (False, True):
             with self.subTest(aborted=should_abort):
 
-                def raise_boom(
-                    stub: _StubOpenAIClient, abort_flag: bool = should_abort
-                ) -> None:
+                def raise_boom(stub: _StubOpenAIClient, abort_flag: bool = should_abort) -> None:
                     if abort_flag:
                         stub.aborted = True
                     raise boom

@@ -15,9 +15,7 @@ from PySubtrans.SettingsType import SettingsType, SettingType
 class ProviderSettingsView(MutableMapping[str, SettingsType]):
     """Type-safe mutable view of provider settings"""
 
-    def __init__(
-        self, parent_dict: dict[str, SettingType], key: str = "provider_settings"
-    ):
+    def __init__(self, parent_dict: dict[str, SettingType], key: str = "provider_settings"):
         self._parent = parent_dict
         self._key = key
         # Ensure the key exists and is a dict
@@ -41,13 +39,9 @@ class ProviderSettingsView(MutableMapping[str, SettingsType]):
             provider_dict[provider] = settings_type
             return settings_type
         else:
-            raise ValueError(
-                f"Invalid provider settings type for {provider}: {type(settings)}"
-            )
+            raise ValueError(f"Invalid provider settings type for {provider}: {type(settings)}")
 
-    def __setitem__(
-        self, provider: str, settings: SettingsType | dict[str, Any]
-    ) -> None:
+    def __setitem__(self, provider: str, settings: SettingsType | dict[str, Any]) -> None:
         provider_dict = self._parent[self._key]
         if not isinstance(provider_dict, dict):
             self._parent[self._key] = SettingsType()

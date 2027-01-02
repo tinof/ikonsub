@@ -29,9 +29,7 @@ class ProviderError(SubtitleError):
 
 
 class TranslationError(SubtitleError):
-    def __init__(
-        self, message: str, translation: Any = None, error: Exception | None = None
-    ):
+    def __init__(self, message: str, translation: Any = None, error: Exception | None = None):
         super().__init__(message)
         self.translation = translation
         self.error = error

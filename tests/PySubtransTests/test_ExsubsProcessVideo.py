@@ -96,9 +96,7 @@ class TestExsubsProcessVideo(LoggedTestCase):
             "calls",
             [
                 call.logger.info(f"Processing {self.video}"),
-                call.logger.info(
-                    f"Skipping {self.video} - translated subtitle already exists"
-                ),
+                call.logger.info(f"Skipping {self.video} - translated subtitle already exists"),
             ],
             self.calls.mock_calls,
         )
@@ -203,9 +201,7 @@ class TestExsubsProcessVideo(LoggedTestCase):
         self.extract_result = False
         result = self._run()
         self.assertLoggedFalse("result", result)
-        self.assertLoggedEqual(
-            "calls", ["logger.info", "extract_subtitles"], self._call_names()
-        )
+        self.assertLoggedEqual("calls", ["logger.info", "extract_subtitles"], self._call_names())
 
     def test_missing_output_returns_false_and_keeps_source(self):
         self.srt.write_text(SOURCE_SRT)
@@ -242,9 +238,7 @@ class TestExsubsProcessVideo(LoggedTestCase):
         result = self._run(config=config)
         self.assertLoggedTrue("result", result)
         self.assertLoggedNotIn("no fixer", "_fix_finnish_subtitles", self._call_names())
-        self.assertLoggedTrue(
-            "german output", (self.directory / "Show.S01E01.de.srt").exists()
-        )
+        self.assertLoggedTrue("german output", (self.directory / "Show.S01E01.de.srt").exists())
         self.assertLoggedFalse("extracted source removed", self.srt.exists())
 
     def test_translation_error_is_logged_and_raised(self):
@@ -317,9 +311,7 @@ class TestExsubsProcessVideo(LoggedTestCase):
             f"[blue]Copying to local temp (0.0 GB):[/blue] {temp}",
             prints[0],
         )
-        self.assertLoggedTrue(
-            "copied message", prints[1].startswith("[green]✓ Copied in ")
-        )
+        self.assertLoggedTrue("copied message", prints[1].startswith("[green]✓ Copied in "))
         self.assertLoggedEqual(
             "removed message", f"[dim]Removed temp file: {temp}[/dim]", prints[2]
         )
@@ -328,12 +320,8 @@ class TestExsubsProcessVideo(LoggedTestCase):
             call.extract_subtitles(temp, self.srt, False, True),
             self.calls.mock_calls[5],
         )
-        self.assertLoggedEqual(
-            "copy", call.copy2(self.video, temp), self.calls.mock_calls[3]
-        )
-        self.assertLoggedEqual(
-            "temp suffix", call.mkstemp(suffix=".mkv"), self.calls.mock_calls[1]
-        )
+        self.assertLoggedEqual("copy", call.copy2(self.video, temp), self.calls.mock_calls[3])
+        self.assertLoggedEqual("temp suffix", call.mkstemp(suffix=".mkv"), self.calls.mock_calls[1])
 
     def test_copy_local_failure_removes_temp_and_returns_false(self):
         result, temp = self._copy_local(OSError("disk full"))

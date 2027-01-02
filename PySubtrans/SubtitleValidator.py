@@ -90,9 +90,7 @@ class SubtitleValidator:
 
         if no_text:
             errors.append(
-                EmptyLinesError(
-                    f"{len(no_text)} translations returned a blank line", lines=no_text
-                )
+                EmptyLinesError(f"{len(no_text)} translations returned a blank line", lines=no_text)
             )
 
         if too_long:
@@ -124,9 +122,7 @@ class SubtitleValidator:
 
         return errors
 
-    def ValidateReadingSpeed(
-        self, translated: list[SubtitleLine]
-    ) -> list[ReadingSpeedError]:
+    def ValidateReadingSpeed(self, translated: list[SubtitleLine]) -> list[ReadingSpeedError]:
         """
         Find translations too long to read in their display time (max_translation_cps).
 
@@ -134,9 +130,7 @@ class SubtitleValidator:
         MatchTranslations copies the source timings, so SubtitleTranslator calls this
         again once a batch is matched.
         """
-        max_translation_cps: float = (
-            self.options.get_float("max_translation_cps") or 0.0
-        )
+        max_translation_cps: float = self.options.get_float("max_translation_cps") or 0.0
         if max_translation_cps <= 0.0:
             return []
 

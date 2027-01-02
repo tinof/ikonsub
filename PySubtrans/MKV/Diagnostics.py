@@ -23,9 +23,7 @@ def _check_tools(console: Console) -> dict[str, bool]:
     tools = ["ionice", "iostat", "iotop", "dd"]
     available_tools = {}
     for tool in tools:
-        available_tools[tool] = (
-            subprocess.run(["which", tool], capture_output=True).returncode == 0
-        )
+        available_tools[tool] = subprocess.run(["which", tool], capture_output=True).returncode == 0
 
     console.print("\n[bold]Available system tools:[/bold]")
     for tool, available in available_tools.items():
@@ -94,9 +92,7 @@ def _show_filesystem_info(console: Console) -> None:
     """Report the filesystem type of the current directory"""
     console.print("\n[bold]Filesystem information:[/bold]")
     try:
-        result = subprocess.run(
-            ["df", "-T", "."], capture_output=True, text=True, check=True
-        )
+        result = subprocess.run(["df", "-T", "."], capture_output=True, text=True, check=True)
         lines = result.stdout.strip().split("\n")
         if len(lines) >= 2:
             fields = lines[1].split()
@@ -105,9 +101,7 @@ def _show_filesystem_info(console: Console) -> None:
 
             # Warn about network filesystems
             if fs_type in ["nfs", "cifs", "sshfs"]:
-                console.print(
-                    "  [yellow]⚠ Network filesystem detected - this can be slow[/yellow]"
-                )
+                console.print("  [yellow]⚠ Network filesystem detected - this can be slow[/yellow]")
     except Exception as e:
         console.print(f"  [red]Could not get filesystem info: {e}[/red]")
 
@@ -136,9 +130,7 @@ def _show_memory_info(console: Console) -> None:
                 swap_mb = int(swap_total.group(1)) // 1024
                 console.print(f"  Swap: [cyan]{swap_mb} MB[/cyan]")
         else:
-            console.print(
-                "  [yellow]/proc/meminfo not available (non-Linux system)[/yellow]"
-            )
+            console.print("  [yellow]/proc/meminfo not available (non-Linux system)[/yellow]")
 
     except Exception as e:
         console.print(f"  [red]Could not get memory info: {e}[/red]")
@@ -159,9 +151,7 @@ def _show_io_stats(console: Console, available_tools: dict[str, bool]) -> None:
                     fields = line.split()
                     if len(fields) >= 10:
                         device = fields[0]
-                        util = (
-                            fields[-1] if fields[-1].replace(".", "").isdigit() else "0"
-                        )
+                        util = fields[-1] if fields[-1].replace(".", "").isdigit() else "0"
                         console.print(f"  {device}: [cyan]{util}% utilization[/cyan]")
         except Exception as e:
             console.print(f"  [red]Could not get I/O stats: {e}[/red]")
@@ -170,9 +160,7 @@ def _show_io_stats(console: Console, available_tools: dict[str, bool]) -> None:
 def _show_recommendations(console: Console) -> None:
     """Print general advice for slow extraction"""
     console.print("\n[bold]Optimization recommendations:[/bold]")
-    console.print(
-        "1. If using network/cloud storage, consider moving files to local SSD"
-    )
+    console.print("1. If using network/cloud storage, consider moving files to local SSD")
     console.print("2. Use 'iotop -ao' during extraction to monitor I/O usage")
     console.print("3. Consider processing files in batches or using faster storage")
     console.print("4. For cloud VPS: check if you can upgrade to SSD storage")

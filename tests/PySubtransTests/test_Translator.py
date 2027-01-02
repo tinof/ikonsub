@@ -54,19 +54,17 @@ class SubtitleTranslatorTests(SubtitleTestCase):
 
             for i in range(len(originals.scenes)):
                 self.assertEqual(originals.scenes[i].size, reference.scenes[i].size)
-                self.assertEqual(
-                    originals.scenes[i].linecount, reference.scenes[i].linecount
-                )
+                self.assertEqual(originals.scenes[i].linecount, reference.scenes[i].linecount)
 
             translator = SubtitleTranslator(self.options, translation_provider=provider)
             translator.events.batch_translated.connect(
-                lambda sender, batch, original=originals, reference=reference: (
-                    self.validate_batch(batch, original=original, reference=reference)
+                lambda sender, batch, original=originals, reference=reference: self.validate_batch(
+                    batch, original=original, reference=reference
                 ),
             )
             translator.events.scene_translated.connect(
-                lambda sender, scene, original=originals, reference=reference: (
-                    self.validate_scene(scene, original=original, reference=reference)
+                lambda sender, scene, original=originals, reference=reference: self.validate_scene(
+                    scene, original=original, reference=reference
                 ),
             )
 
@@ -77,27 +75,19 @@ class SubtitleTranslatorTests(SubtitleTestCase):
         data = chinese_dinner_data
         originals: Subtitles = PrepareSubtitles(data, "original")
         options = deepcopy(self.options)
-        options.update(
-            {"parallel_batches": True, "max_parallel_workers": 2, "max_batch_size": 20}
-        )
+        options.update({"parallel_batches": True, "max_parallel_workers": 2, "max_batch_size": 20})
         with SubtitleEditor(originals) as editor:
             editor.AutoBatch(SubtitleBatcher(options))
 
-        translator = SubtitleTranslator(
-            options, translation_provider=DummyProvider(data=data)
-        )
-        refused = TranslationImpossibleError(
-            "Gemini request failed: 403 PERMISSION_DENIED"
-        )
+        translator = SubtitleTranslator(options, translation_provider=DummyProvider(data=data))
+        refused = TranslationImpossibleError("Gemini request failed: 403 PERMISSION_DENIED")
 
         with patch.object(translator.client, "RequestTranslation", side_effect=refused):
             with self.assertRaises(TranslationImpossibleError):
                 translator.TranslateSubtitles(originals)
 
         # Batches cancelled by the failure are not reported as errors of their own
-        self.assertTrue(
-            all(isinstance(e, TranslationImpossibleError) for e in translator.errors)
-        )
+        self.assertTrue(all(isinstance(e, TranslationImpossibleError) for e in translator.errors))
 
     def test_parallel_stop_on_error_cancels_queued_batches(self):
         """With stop_on_error, a failed batch cancels the batches still in the queue."""
@@ -118,9 +108,7 @@ class SubtitleTranslatorTests(SubtitleTestCase):
         total_batches = sum(len(scene.batches) for scene in originals.scenes)
         self.assertGreater(total_batches, 4)
 
-        translator = SubtitleTranslator(
-            options, translation_provider=DummyProvider(data=data)
-        )
+        translator = SubtitleTranslator(options, translation_provider=DummyProvider(data=data))
         calls: list[int] = []
         calls_lock = threading.Lock()
 
@@ -132,9 +120,7 @@ class SubtitleTranslatorTests(SubtitleTestCase):
                 time.sleep(0.2)  # later batches are still running when the first fails
             raise TranslationError("provider error")
 
-        with patch.object(
-            translator.client, "RequestTranslation", side_effect=failing_request
-        ):
+        with patch.object(translator.client, "RequestTranslation", side_effect=failing_request):
             translator.TranslateSubtitles(originals)
 
         # The two running batches finish, and at most one more starts before the cancel
@@ -144,9 +130,7 @@ class SubtitleTranslatorTests(SubtitleTestCase):
             input_value=(len(calls), total_batches),
         )
 
-    def validate_batch(
-        self, batch: SubtitleBatch, original: Subtitles, reference: Subtitles
-    ):
+    def validate_batch(self, batch: SubtitleBatch, original: Subtitles, reference: Subtitles):
         log_info(f"Validating scene {batch.scene} batch {batch.number}")
         log_info(f"Summary: {batch.summary}")
         self.assertIsNotNone(batch.summary)
@@ -154,12 +138,8 @@ class SubtitleTranslatorTests(SubtitleTestCase):
         log_info(f"Scene: {batch.context.get('scene')}")
         self.assertIsNotNone(batch.context.get("scene"))
 
-        self.assertEqual(
-            batch.context.get("movie_name"), original.settings.get_str("movie_name")
-        )
-        self.assertEqual(
-            batch.context.get("description"), original.settings.get_str("description")
-        )
+        self.assertEqual(batch.context.get("movie_name"), original.settings.get_str("movie_name"))
+        self.assertEqual(batch.context.get("description"), original.settings.get_str("description"))
         batch_names = ParseNames(batch.context.get("names"))
         original_names = ParseNames(original.settings.get("names"))
         self.assertSequenceEqual(batch_names, original_names)
@@ -178,9 +158,7 @@ class SubtitleTranslatorTests(SubtitleTestCase):
             self.assertEqual(original_batch.originals[i], batch.originals[i])
             self.assertEqual(reference_batch.originals[i], batch.translated[i])
 
-    def validate_scene(
-        self, scene: SubtitleScene, original: Subtitles, reference: Subtitles
-    ):
+    def validate_scene(self, scene: SubtitleScene, original: Subtitles, reference: Subtitles):
         log_info(f"Validating scene {scene.number}")
         log_info(f"Summary: {scene.summary}")
         self.assertIsNotNone(scene.summary)
@@ -219,11 +197,7 @@ class SubtitleTranslatorTests(SubtitleTestCase):
             self.assertIsNotNone(originals.originals)
             self.assertIsNotNone(originals.translated)
 
-            if (
-                not reference.originals
-                or not originals.originals
-                or not originals.translated
-            ):
+            if not reference.originals or not originals.originals or not originals.translated:
                 raise Exception("No subtitles to compare")
 
             differences = sum(
@@ -283,7 +257,5 @@ class TranslationEventsTests(SubtitleTestCase):
         # Verify signals were received correctly
         self.assertLoggedEqual("Messages received", 3, len(received_messages))
         self.assertLoggedEqual("Error message", "Test error", received_messages[0][1])
-        self.assertLoggedEqual(
-            "Warning message", "Test warning", received_messages[1][1]
-        )
+        self.assertLoggedEqual("Warning message", "Test warning", received_messages[1][1])
         self.assertLoggedEqual("Info message", "Test info", received_messages[2][1])

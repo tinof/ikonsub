@@ -7,9 +7,7 @@ from PySubtrans.Options import env_bool, env_float, env_int
 from PySubtrans.SettingsType import SettingsType
 
 if not importlib.util.find_spec("anthropic"):
-    logging.debug(
-        _("Anthropic SDK is not installed. Claude provider will not be available")
-    )
+    logging.debug(_("Anthropic SDK is not installed. Claude provider will not be available"))
 else:
     try:
         import os
@@ -54,8 +52,7 @@ else:
                             "effort": settings.get_str("effort")
                             or os.getenv("CLAUDE_EFFORT", DEFAULT_EFFORT),
                             # "fast" opts in to fast mode (twice the token price)
-                            "speed": settings.get_str("speed")
-                            or os.getenv("CLAUDE_SPEED"),
+                            "speed": settings.get_str("speed") or os.getenv("CLAUDE_SPEED"),
                             # Server-side refusal fallback on models that support it
                             "fallbacks": settings.get_bool(
                                 "fallbacks",
@@ -63,15 +60,12 @@ else:
                             ),
                             "max_tokens": settings.get_int("max_tokens")
                             or env_int("CLAUDE_MAX_TOKENS", DEFAULT_MAX_TOKENS),
-                            "max_thinking_tokens": settings.get_int(
-                                "max_thinking_tokens"
-                            )
+                            "max_thinking_tokens": settings.get_int("max_thinking_tokens")
                             or env_int("CLAUDE_MAX_THINKING_TOKENS", 1024),
                             "rate_limit": settings.get_float(
                                 "rate_limit", env_float("CLAUDE_RATE_LIMIT", 10.0)
                             ),
-                            "proxy": settings.get_str("proxy")
-                            or os.getenv("CLAUDE_PROXY"),
+                            "proxy": settings.get_str("proxy") or os.getenv("CLAUDE_PROXY"),
                         }
                     ),
                 )
@@ -123,9 +117,7 @@ else:
 
                 try:
                     proxy = self.settings.get_str("proxy")
-                    http_client = (
-                        anthropic.DefaultHttpxClient(proxy=proxy) if proxy else None
-                    )
+                    http_client = anthropic.DefaultHttpxClient(proxy=proxy) if proxy else None
                     with anthropic.Anthropic(
                         api_key=self.api_key,
                         http_client=http_client,
@@ -134,9 +126,7 @@ else:
 
                 except Exception as e:
                     logging.error(
-                        _("Unable to retrieve Claude model list: {error}").format(
-                            error=str(e)
-                        )
+                        _("Unable to retrieve Claude model list: {error}").format(error=str(e))
                     )
                     return []
 
@@ -159,8 +149,4 @@ else:
                 return name
 
     except ImportError:
-        logging.info(
-            _(
-                "Unable to initialise Anthropic SDK. Claude provider will not be available"
-            )
-        )
+        logging.info(_("Unable to initialise Anthropic SDK. Claude provider will not be available"))

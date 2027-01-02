@@ -50,9 +50,7 @@ def CaptureExsubsSettings(
     captured: dict[str, Any] = {}
     with (
         patch.dict(os.environ, {**BASE_ENV, **(env or {})}, clear=True),
-        patch.object(
-            exsubs, "init_options", side_effect=_capture_init_options(captured)
-        ),
+        patch.object(exsubs, "init_options", side_effect=_capture_init_options(captured)),
     ):
         try:
             exsubs.translate_subtitles(
@@ -76,9 +74,7 @@ def CaptureTransubsSettings(
     captured: dict[str, Any] = {}
     with (
         patch.dict(os.environ, {**BASE_ENV, **(env or {})}, clear=True),
-        patch.object(
-            transubs, "init_options", side_effect=_capture_init_options(captured)
-        ),
+        patch.object(transubs, "init_options", side_effect=_capture_init_options(captured)),
         patch.object(transubs, "preprocess_timecodes"),
         patch.object(transubs, "filter_subtitles"),
         patch.object(transubs, "postprocess_timecodes"),
@@ -169,9 +165,7 @@ class TestExsubsBatchSizePrecedence(LoggedTestCase):
         self.assertLoggedEqual("max batch size", 300, settings["max_batch_size"])
 
     def test_env_min_batch_size_beats_mode_default(self):
-        settings = CaptureExsubsSettings(
-            TranslationMode.GEMINI, {"MIN_BATCH_SIZE": "20"}
-        )
+        settings = CaptureExsubsSettings(TranslationMode.GEMINI, {"MIN_BATCH_SIZE": "20"})
         self.assertLoggedEqual("min batch size", 20, settings["min_batch_size"])
 
     def test_explicit_max_below_default_min_clamps_min(self):
@@ -196,18 +190,12 @@ class TestFinnishPipelineSettings(LoggedTestCase):
     """The settings contract from CLAUDE.md, as passed to init_options by both scripts."""
 
     def _assert_contract(self, settings: dict[str, Any]) -> None:
-        self.assertLoggedTrue(
-            "postprocess_translation", settings["postprocess_translation"]
-        )
+        self.assertLoggedTrue("postprocess_translation", settings["postprocess_translation"])
         self.assertLoggedEqual(
             "merge_continuation_duration", 1.5, settings["merge_continuation_duration"]
         )
-        self.assertLoggedEqual(
-            "merge_continuation_gap", 0.3, settings["merge_continuation_gap"]
-        )
-        self.assertLoggedEqual(
-            "max_translation_cps", 25.0, settings["max_translation_cps"]
-        )
+        self.assertLoggedEqual("merge_continuation_gap", 0.3, settings["merge_continuation_gap"])
+        self.assertLoggedEqual("max_translation_cps", 25.0, settings["max_translation_cps"])
         self.assertLoggedTrue("include_line_timings", settings["include_line_timings"])
         self.assertLoggedEqual("target_cps", 15.0, settings["target_cps"])
         self.assertLoggedEqual("max_line_duration", 0.0, settings["max_line_duration"])
@@ -255,9 +243,7 @@ class TestClaudeParallelDefaults(LoggedTestCase):
         self.assertLoggedEqual(f"{label} batch sizes", (80, 30), _batch_sizes(settings))
         self.assertLoggedEqual(f"{label} scenes", 120.0, settings["scene_threshold"])
         self.assertLoggedEqual(f"{label} workers", 4, settings["max_parallel_workers"])
-        self.assertLoggedEqual(
-            f"{label} history", 1500, settings["max_context_history_tokens"]
-        )
+        self.assertLoggedEqual(f"{label} history", 1500, settings["max_context_history_tokens"])
         self.assertLoggedTrue(f"{label} warm-up", settings["parallel_warmup"])
 
     def _assert_sequential(self, label: str, settings: dict[str, Any]) -> None:
@@ -265,9 +251,7 @@ class TestClaudeParallelDefaults(LoggedTestCase):
         self.assertLoggedEqual(f"{label} batch sizes", (50, 10), _batch_sizes(settings))
         self.assertLoggedEqual(f"{label} scenes", 60.0, settings["scene_threshold"])
         self.assertLoggedNotIn(f"{label} warm-up", "parallel_warmup", settings)
-        self.assertLoggedNotIn(
-            f"{label} history", "max_context_history_tokens", settings
-        )
+        self.assertLoggedNotIn(f"{label} history", "max_context_history_tokens", settings)
 
     def test_transubs_claude_is_parallel(self):
         self._assert_parallel("transubs", CaptureTransubsSettings("claude"))
@@ -307,9 +291,7 @@ class TestClaudeParallelDefaults(LoggedTestCase):
         explicit = CaptureTransubsSettings(
             "claude", {"MAX_BATCH_SIZE": "20", "MIN_BATCH_SIZE": "25"}
         )
-        self.assertLoggedEqual(
-            "explicit minimum kept", (20, 25), _batch_sizes(explicit)
-        )
+        self.assertLoggedEqual("explicit minimum kept", (20, 25), _batch_sizes(explicit))
 
     def test_exsubs_claude_parallel_and_sequential(self):
         self._assert_parallel(
@@ -343,12 +325,8 @@ class TestClaudeParallelDefaults(LoggedTestCase):
         openai = CaptureTransubsSettings("gpt")
         self.assertLoggedFalse("openai sequential", openai["parallel_batches"])
         self.assertLoggedEqual("openai sizes", (100, 30), _batch_sizes(openai))
-        exsubs_gemini = CaptureExsubsSettings(
-            TranslationMode.GEMINI, parallel_batches=True
-        )
-        self.assertLoggedNotIn(
-            "exsubs gemini warm-up", "parallel_warmup", exsubs_gemini
-        )
+        exsubs_gemini = CaptureExsubsSettings(TranslationMode.GEMINI, parallel_batches=True)
+        self.assertLoggedNotIn("exsubs gemini warm-up", "parallel_warmup", exsubs_gemini)
 
 
 class TestTransubsTitleAndDescription(LoggedTestCase):
@@ -360,9 +338,7 @@ class TestTransubsTitleAndDescription(LoggedTestCase):
             title="Blue Lights S04E05",
             description="Poliisidraamaa Belfastista.",
         )
-        self.assertLoggedEqual(
-            "title", "Blue Lights S04E05", settings.get("movie_name")
-        )
+        self.assertLoggedEqual("title", "Blue Lights S04E05", settings.get("movie_name"))
         self.assertLoggedEqual(
             "description", "Poliisidraamaa Belfastista.", settings.get("description")
         )
@@ -391,23 +367,15 @@ class TestTransubsTitleAndDescription(LoggedTestCase):
     def test_a_title_that_starts_with_a_dash_is_a_value(self):
         with (
             patch.object(transubs, "translate_srt_file", return_value=True) as run,
-            patch.object(
-                transubs.shutil, "which", return_value="/usr/bin/fix-finnish-subs"
-            ),
+            patch.object(transubs.shutil, "which", return_value="/usr/bin/fix-finnish-subs"),
             tempfile.TemporaryDirectory() as directory,
         ):
             source = Path(directory) / "episode.srt"
-            source.write_text(
-                "1\n00:00:01,000 --> 00:00:02,000\nHi.\n", encoding="utf-8"
-            )
-            code = self._main(
-                "--title=-30- S01E01", "--description=-alku-", str(source)
-            )
+            source.write_text("1\n00:00:01,000 --> 00:00:02,000\nHi.\n", encoding="utf-8")
+            code = self._main("--title=-30- S01E01", "--description=-alku-", str(source))
         self.assertLoggedEqual("exit code", 0, code)
         self.assertLoggedEqual("title", "-30- S01E01", run.call_args.kwargs["title"])
-        self.assertLoggedEqual(
-            "description", "-alku-", run.call_args.kwargs["description"]
-        )
+        self.assertLoggedEqual("description", "-alku-", run.call_args.kwargs["description"])
 
     def test_help_lists_both_flags(self):
         with self.assertRaises(SystemExit), patch("sys.stdout") as stdout:
@@ -432,9 +400,7 @@ class TestPromptLine(LoggedTestCase):
             target_language="Finnish",
             movie_name="Blue Lights S04E05",
         )
-        without = self._options(
-            "instructions/instructions_fi.txt", target_language="Finnish"
-        )
+        without = self._options("instructions/instructions_fi.txt", target_language="Finnish")
         self.assertLoggedEqual(
             "with title",
             "Translate the following English subtitles for Blue Lights S04E05 into "
@@ -448,9 +414,7 @@ class TestPromptLine(LoggedTestCase):
         )
 
     def test_the_cached_system_prompt_does_not_vary_per_episode(self):
-        plain = self._options(
-            "instructions/instructions_fi.txt", target_language="Finnish"
-        )
+        plain = self._options("instructions/instructions_fi.txt", target_language="Finnish")
         episode = self._options(
             "instructions/instructions_fi.txt",
             target_language="Finnish",
@@ -472,9 +436,7 @@ class TestPromptLine(LoggedTestCase):
 class TestOutputPaths(LoggedTestCase):
     def test_build_translated_output_path_replaces_language_suffix(self):
         for module in (exsubs, transubs):
-            result = module._build_translated_output_path(
-                Path("/m/Show.S01E02.en.srt"), "FI"
-            )
+            result = module._build_translated_output_path(Path("/m/Show.S01E02.en.srt"), "FI")
             self.assertLoggedEqual(
                 f"{module.__name__} output path", Path("/m/Show.S01E02.fi.srt"), result
             )
@@ -484,12 +446,8 @@ class TestOutputPaths(LoggedTestCase):
             with tempfile.TemporaryDirectory() as directory:
                 source = Path(directory) / "Show.srt"
                 desired = Path(directory) / "Show.fi.srt"
-                (Path(directory) / "Show.translated.srt").write_text(
-                    "x", encoding="utf-8"
-                )
-                result = module._normalise_translated_output(
-                    source, desired, "Finnish", "fi"
-                )
+                (Path(directory) / "Show.translated.srt").write_text("x", encoding="utf-8")
+                result = module._normalise_translated_output(source, desired, "Finnish", "fi")
                 self.assertLoggedEqual(f"{module.__name__} result", desired, result)
                 self.assertLoggedTrue("desired exists", desired.exists())
 
@@ -523,9 +481,7 @@ class FakeProject:
 
     def TranslateSubtitles(self, _translator: Any) -> None:
         if self.writes_output:
-            Path(self.subtitles.outputpath).write_text(
-                "1\n00:00:01,000 --> 00:00:02,000\nHei\n"
-            )
+            Path(self.subtitles.outputpath).write_text("1\n00:00:01,000 --> 00:00:02,000\nHei\n")
         if self.error:
             raise self.error
 
@@ -650,12 +606,8 @@ class TestPartialTranslations(LoggedTestCase):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
         out_file = directory / "Show.S01E01.fi.srt"
         out_file.write_text("1\n00:00:01,000 --> 00:00:02,000\nValmis\n")
-        project = FakeProject(
-            error=RuntimeError("401 unauthorized"), writes_output=False
-        )
-        p1, p2, p3, p4, p5, p6 = _pipeline_patches(
-            transubs, project, _fake_translator()
-        )
+        project = FakeProject(error=RuntimeError("401 unauthorized"), writes_output=False)
+        p1, p2, p3, p4, p5, p6 = _pipeline_patches(transubs, project, _fake_translator())
         with (
             p1,
             p2,
@@ -681,9 +633,7 @@ class TestPartialTranslations(LoggedTestCase):
         )
 
     def test_transubs_complete_runs_fixer_once_and_reports_it(self):
-        with patch.object(
-            transubs, "_fix_finnish_subtitles", return_value=False
-        ) as fixer:
+        with patch.object(transubs, "_fix_finnish_subtitles", return_value=False) as fixer:
             result = self._run_transubs(FakeProject(), _fake_translator())
         self.assertLoggedEqual("fixer calls", 1, fixer.call_count)
         self.assertLoggedFalse("fixer failure is reported", result)
@@ -707,13 +657,9 @@ class TestPartialTranslations(LoggedTestCase):
             patch.object(exsubs, "_fix_finnish_subtitles") as fixer,
             self.assertRaises(exsubs.IncompleteTranslationError),
         ):
-            exsubs.process_video_file(
-                video, MKVConfig(), TranslationMode.GEMINI, False, False
-            )
+            exsubs.process_video_file(video, MKVConfig(), TranslationMode.GEMINI, False, False)
         self.assertLoggedEqual("fixer calls", 0, fixer.call_count)
-        self.assertLoggedTrue(
-            "extracted source kept", video.with_suffix(".srt").exists()
-        )
+        self.assertLoggedTrue("extracted source kept", video.with_suffix(".srt").exists())
 
 
 class TestExsubsExitCodes(LoggedTestCase):
@@ -747,16 +693,12 @@ class TestExsubsExitCodes(LoggedTestCase):
 
     def test_directory_exception_returns_non_zero(self):
         self._make_videos("Show.S01E01.mkv")
-        code, _process = self._process_directory(
-            [exsubs.IncompleteTranslationError("x")]
-        )
+        code, _process = self._process_directory([exsubs.IncompleteTranslationError("x")])
         self.assertLoggedEqual("exit code", 1, code)
 
     def test_directory_success_returns_zero_and_skips_done(self):
         directory = self._make_videos("Show.S01E01.mkv", "Show.S01E02.mkv")
-        (directory / "Show.S01E01.fi.srt").write_text(
-            "1\n00:00:01,000 --> 00:00:02,000\nHei\n"
-        )
+        (directory / "Show.S01E01.fi.srt").write_text("1\n00:00:01,000 --> 00:00:02,000\nHei\n")
         code, process = self._process_directory([True])
         self.assertLoggedEqual("exit code", 0, code)
         self.assertLoggedEqual("files processed", 1, process.call_count)
@@ -808,18 +750,12 @@ class TestExsubsExitCodes(LoggedTestCase):
         self.assertLoggedEqual("claude workers", 4, kwargs["parallel_workers"])
 
         process = MagicMock(return_value=True)
-        self._run_main(
-            ["--claude", "--no-parallel", "x.mkv"], process_video_file=process
-        )
-        self.assertLoggedFalse(
-            "--no-parallel wins", process.call_args.kwargs["parallel_batches"]
-        )
+        self._run_main(["--claude", "--no-parallel", "x.mkv"], process_video_file=process)
+        self.assertLoggedFalse("--no-parallel wins", process.call_args.kwargs["parallel_batches"])
 
         process = MagicMock(return_value=True)
         self._run_main(["x.mkv"], process_video_file=process)
-        self.assertLoggedEqual(
-            "gemini workers", 8, process.call_args.kwargs["parallel_workers"]
-        )
+        self.assertLoggedEqual("gemini workers", 8, process.call_args.kwargs["parallel_workers"])
 
     def test_main_leaves_parallel_batch_size_to_translate_subtitles(self):
         process = MagicMock(return_value=True)
@@ -877,9 +813,7 @@ class TestTransubsExitCodes(LoggedTestCase):
     def test_single_file_fixer_failure_returns_non_zero(self):
         with tempfile.NamedTemporaryFile(suffix=".srt") as source:
             translate = MagicMock(return_value=False)
-            code = self._run_main(
-                [source.name, "--no-progress"], translate_srt_file=translate
-            )
+            code = self._run_main([source.name, "--no-progress"], translate_srt_file=translate)
         self.assertLoggedEqual("exit code", 1, code)
         self.assertLoggedFalse(
             "--no-progress reaches the file",
@@ -890,18 +824,14 @@ class TestTransubsExitCodes(LoggedTestCase):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
         for name in ("Show.S01E01.srt", "Show.S01E02.srt", "Show.S01E03.srt"):
             (directory / name).write_text("x")
-        (directory / "Show.S01E01.fi.srt").write_text(
-            "1\n00:00:01,000 --> 00:00:02,000\nHei\n"
-        )
+        (directory / "Show.S01E01.fi.srt").write_text("1\n00:00:01,000 --> 00:00:02,000\nHei\n")
         (directory / "Show.S01E02.fi.srt").write_text("")
         (directory / "Show.S01E03.fi.srt.partial").write_text("x")
         (directory / "Show.S01E03.fi.srt.resume.json").write_text("{}")
         self.enterContext(_chdir(directory))
         with (
             patch.dict(os.environ, BASE_ENV, clear=True),
-            patch.object(
-                transubs, "translate_srt_file", side_effect=[True, False]
-            ) as translate,
+            patch.object(transubs, "translate_srt_file", side_effect=[True, False]) as translate,
         ):
             code = transubs.process_directory(None, "gemini", show_progress=False)
         translated = [call.args[0].name for call in translate.call_args_list]

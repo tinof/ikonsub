@@ -47,8 +47,7 @@ fallback_patterns = [
     + r"(?:[\s\r\n]+Original[>:][\s\r\n]+(?P<original>[\s\S]*?))?[\s\r\n]*Translation[>:][\s\r\n]+(?P<body>[\s\S]*?)(?=(?:\n{2,}#)|\Z)",
     line_number_pattern
     + r"(?:[\s\r\n]*Original[>:][\s\r\n]*(?P<original>[\s\S]*?))?[\s\r\n]*Translation[>:][\s\r\n]*(?P<body>[\s\S]*?)(?=(?:\n{2,}#)|\Z)",
-    line_number_pattern
-    + r"[\s\r\n]+Translation[>:][\s\r\n]+(?P<body>[\s\S]*?)(?=(?:\n{2,}#)|\Z)",
+    line_number_pattern + r"[\s\r\n]+Translation[>:][\s\r\n]+(?P<body>[\s\S]*?)(?=(?:\n{2,}#)|\Z)",
     # Just the number and translation - deliberately NOT relaxed, since anything after the
     # number on the same line is the only translation this pattern can rescue.
     r"#(?P<number>\d+)(?:[\s\r\n]+(?P<body>[\s\S]*?))?(?:(?=\n{2,})|\Z)",
@@ -69,9 +68,7 @@ class TranslationParser:
         self.warnings: list[str] = []
         self.metatags: list[str] = ["summary", "scene"]
         self.task_type: str = task_type
-        self.regex_patterns: list[regex.Pattern[Any]] = (
-            self.GetRegularExpressionPatterns(task_type)
-        )
+        self.regex_patterns: list[regex.Pattern[Any]] = self.GetRegularExpressionPatterns(task_type)
 
     def GetRegularExpressionPatterns(
         self, task_type: str = DEFAULT_TASK_TYPE
@@ -81,9 +78,7 @@ class TranslationParser:
         """
         # Use the current default pattern, and fall back on alternative/older patterns if no matches are found
         patterns = [
-            regex.compile(
-                pattern.replace(DEFAULT_TASK_TYPE, task_type), regex.MULTILINE
-            )
+            regex.compile(pattern.replace(DEFAULT_TASK_TYPE, task_type), regex.MULTILINE)
             for pattern in [default_pattern] + fallback_patterns
         ]
         return patterns
@@ -100,16 +95,10 @@ class TranslationParser:
         if the match fails.
         With line_numbers, lines the reply adds beyond them are dropped before validation.
         """
-        self.text = (
-            translation.text
-            if isinstance(translation, Translation)
-            else str(translation)
-        )
+        self.text = translation.text if isinstance(translation, Translation) else str(translation)
 
         if not self.text:
-            raise TranslationError(
-                "No translated text provided", translation=translation
-            )
+            raise TranslationError("No translated text provided", translation=translation)
 
         matches: list[dict[str, str | None]] = []
 
@@ -135,9 +124,7 @@ class TranslationParser:
         if not self.translations:
             return None
 
-        self.translated = MergeTranslations(
-            self.translated, list(self.translations.values())
-        )
+        self.translated = MergeTranslations(self.translated, list(self.translations.values()))
 
         if validate:
             self.errors = self.ValidateTranslations()
@@ -208,17 +195,11 @@ class TranslationParser:
                     # The tag is never subtitle text, whether or not the merge can be applied.
                     # A dialog dash written before the tag is kept unless the text repeats it.
                     merged_text = merge_match.group("text")
-                    if merge_match.group("dash") and not merged_text.startswith(
-                        ("-", "–", "—")
-                    ):
+                    if merge_match.group("dash") and not merged_text.startswith(("-", "–", "—")):
                         merged_text = merge_match.group("dash") + merged_text
                     translation.text = merged_text
 
-                    if (
-                        start_id == item.number
-                        and end_id in original_map
-                        and end_id > start_id
-                    ):
+                    if start_id == item.number and end_id in original_map and end_id > start_id:
                         merge_applied = True
                         # Calculate new end time
                         end_line = original_map[end_id]
@@ -240,9 +221,7 @@ class TranslationParser:
 
                 # A tag anywhere else (a second dialog line, inside italics) cannot apply a merge
                 if translation.text and "[MERGE" in translation.text:
-                    translation.text = merge_tag_pattern.sub(
-                        "", translation.text
-                    ).strip()
+                    translation.text = merge_tag_pattern.sub("", translation.text).strip()
 
                 translation.number = item.number
                 translation.start = item.start or timedelta(seconds=0)
@@ -252,9 +231,7 @@ class TranslationParser:
 
                 translation.metadata = item.metadata
 
-                if translation.original and IsTextContentEqual(
-                    translation.text, item.text
-                ):
+                if translation.original and IsTextContentEqual(translation.text, item.text):
                     # Check for swapped original & translation
                     translation.text = translation.original
                     translation.original = item.text
@@ -337,8 +314,6 @@ class TranslationParser:
         for match in re_opening.finditer(last_line.text):
             tag = match.group(1)
             if not regex.search(rf"</{tag}>", last_line.text):
-                self.warnings.append(
-                    _("Found unclosed tag {tag} in translation").format(tag=tag)
-                )
+                self.warnings.append(_("Found unclosed tag {tag} in translation").format(tag=tag))
                 last_line.text = last_line.text[: match.start()]
                 break

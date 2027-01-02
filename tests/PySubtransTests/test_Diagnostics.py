@@ -106,9 +106,7 @@ class TestRunDiagnostics(LoggedTestCase):
         if open_error:
             fake_open.side_effect = OSError("permission denied")
         with (
-            patch.object(
-                Diagnostics.subprocess, "run", side_effect=system.run
-            ) as fake_run,
+            patch.object(Diagnostics.subprocess, "run", side_effect=system.run) as fake_run,
             patch.object(Diagnostics, "time") as fake_time,
             patch.object(Diagnostics, "Path") as fake_path,
             patch("PySubtrans.MKV.Diagnostics.open", fake_open, create=True),
@@ -126,9 +124,7 @@ class TestRunDiagnostics(LoggedTestCase):
 
     def test_all_tools_fast_disk(self):
         system = FakeSystem(ALL_TOOLS)
-        console, fake_run, fake_path = self._run(
-            system, [0.0, 0.5, 1.0, 1.25], MEMINFO_FULL
-        )
+        console, fake_run, fake_path = self._run(system, [0.0, 0.5, 1.0, 1.25], MEMINFO_FULL)
         self._assertPrinted(console, EXPECTED_ALL_TOOLS_FAST_DISK)
         self.assertLoggedEqual(
             "commands run",

@@ -24,9 +24,7 @@ class MockStreamingTranslationClient(DummyTranslationClient):
         # Ensure streaming support is enabled in settings
         settings.setdefault("supports_streaming", True)
         super().__init__(settings)
-        self.streaming_responses: dict[str, list[str]] = settings.get_dict(
-            "streaming_responses"
-        )  # type: ignore
+        self.streaming_responses: dict[str, list[str]] = settings.get_dict("streaming_responses")  # type: ignore
         self.network_error_on_delta: int | None = (
             settings.get_int("network_error_on_delta")
             if settings.get("network_error_on_delta") is not None
@@ -249,12 +247,8 @@ class StreamingTests(SubtitleTestCase):
         final_response = request.accumulated_text
         contains_first = "As usual, don't let anyone in" in final_response
         contains_second = "Hoshino, ordering the usual" in final_response
-        self.assertLoggedTrue(
-            "contains first text", contains_first, input_value=final_response
-        )
-        self.assertLoggedTrue(
-            "contains second text", contains_second, input_value=final_response
-        )
+        self.assertLoggedTrue("contains first text", contains_first, input_value=final_response)
+        self.assertLoggedTrue("contains second text", contains_second, input_value=final_response)
         self.assertIn("As usual, don't let anyone in", final_response)
         self.assertIn("Hoshino, ordering the usual", final_response)
 
@@ -377,9 +371,7 @@ class StreamingTests(SubtitleTestCase):
         # Verify the error message contains our simulated error
         error_messages = [str(error) for error in translator.errors]
         found_api_error = any("API error" in msg for msg in error_messages)
-        self.assertLoggedTrue(
-            "contains API error", found_api_error, input_value=error_messages
-        )
+        self.assertLoggedTrue("contains API error", found_api_error, input_value=error_messages)
 
     def test_concurrent_streaming_requests(self):
         """Test handling of multiple concurrent streaming requests"""
@@ -427,9 +419,7 @@ class StreamingTests(SubtitleTestCase):
 
         # Create exactly 3 translators
         num_threads = 3
-        translators_and_subtitles = [
-            create_streaming_translator(i) for i in range(num_threads)
-        ]
+        translators_and_subtitles = [create_streaming_translator(i) for i in range(num_threads)]
 
         results = []
         threads = []
@@ -443,9 +433,7 @@ class StreamingTests(SubtitleTestCase):
 
         # Start concurrent translations
         for i, (translator, subtitles) in enumerate(translators_and_subtitles):
-            thread = threading.Thread(
-                target=run_translation, args=(translator, subtitles, i)
-            )
+            thread = threading.Thread(target=run_translation, args=(translator, subtitles, i))
             threads.append(thread)
             thread.start()
 
@@ -454,9 +442,7 @@ class StreamingTests(SubtitleTestCase):
             thread.join(timeout=5.0)  # 5 second timeout
 
         # Validate exactly 3 results as expected
-        self.assertLoggedEqual(
-            "concurrent translation results", num_threads, len(results)
-        )
+        self.assertLoggedEqual("concurrent translation results", num_threads, len(results))
 
         # Validate all succeeded
         success_count = sum(1 for _, success, _ in results if success)
@@ -480,8 +466,7 @@ class StreamingTests(SubtitleTestCase):
                 start = timedelta(seconds=number * 4)
                 builder.BuildLine(start, start + timedelta(seconds=2), f"Line {number}")
                 chunks.append(
-                    f"#{number}\nOriginal>\nLine {number}\n"
-                    f"Translation>\nRivi {number}\n\n"
+                    f"#{number}\nOriginal>\nLine {number}\nTranslation>\nRivi {number}\n\n"
                 )
             streaming_responses[f"Translate scene {scene} batch 1"] = chunks
         subtitles = builder.Build()
@@ -491,8 +476,7 @@ class StreamingTests(SubtitleTestCase):
             "description": "Test which thread merges streamed lines",
             "names": ["TestChar"],
             "response_map": {
-                prompt: "".join(chunks)
-                for prompt, chunks in streaming_responses.items()
+                prompt: "".join(chunks) for prompt, chunks in streaming_responses.items()
             },
         }
         subtitles.UpdateSettings(SettingsType(test_data))
@@ -518,15 +502,11 @@ class StreamingTests(SubtitleTestCase):
         threads, batches = self._translate_two_streamed_batches()
 
         self.assertLoggedEqual("streaming threads", {threading.get_ident()}, threads)
-        self.assertLoggedEqual(
-            "translated lines", [2, 2], [len(b.translated) for b in batches]
-        )
+        self.assertLoggedEqual("translated lines", [2, 2], [len(b.translated) for b in batches])
 
     def test_parallel_batches_do_not_stream(self):
         """Parallel workers never merge partial translations into a batch"""
         threads, batches = self._translate_two_streamed_batches(parallel_batches=True)
 
         self.assertLoggedEqual("streaming threads", set(), threads)
-        self.assertLoggedEqual(
-            "translated lines", [2, 2], [len(b.translated) for b in batches]
-        )
+        self.assertLoggedEqual("translated lines", [2, 2], [len(b.translated) for b in batches])

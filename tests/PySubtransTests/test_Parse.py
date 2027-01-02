@@ -87,9 +87,7 @@ class TestParseValues(LoggedTestCase):
         for value, expected in self.get_value_name_cases:
             with self.subTest(value=value):
                 result = GetValueName(value)
-                self.assertLoggedEqual(
-                    f"name for {value}", expected, result, input_value=value
-                )
+                self.assertLoggedEqual(f"name for {value}", expected, result, input_value=value)
 
     get_value_from_name_cases = [
         (
@@ -159,9 +157,7 @@ class TestTranslationLinePatterns(LoggedTestCase):
             with self.subTest(case=name):
                 matches = [
                     (match.group("number"), match.group("body"))
-                    for match in regex.finditer(
-                        default_pattern, response, regex.MULTILINE
-                    )
+                    for match in regex.finditer(default_pattern, response, regex.MULTILINE)
                 ]
                 self.assertLoggedSequenceEqual(
                     f"default_pattern matches for {name}",
@@ -212,16 +208,12 @@ class TestTranslationParserSanitisation(LoggedTestCase):
             "Translation>\n[2.0s, max 29 chars]\nMuut lääkärit kuolivat -\n"
         )
         translations = self._parse(response)
-        self.assertLoggedEqual(
-            "sanitised body", "Muut lääkärit kuolivat -", translations[123]
-        )
+        self.assertLoggedEqual("sanitised body", "Muut lääkärit kuolivat -", translations[123])
 
     def test_annotation_without_markers(self):
         response = "#123\n[2.0s, max 29 chars]\nMuut lääkärit kuolivat -\n"
         translations = self._parse(response)
-        self.assertLoggedEqual(
-            "sanitised body", "Muut lääkärit kuolivat -", translations[123]
-        )
+        self.assertLoggedEqual("sanitised body", "Muut lääkärit kuolivat -", translations[123])
 
     def test_annotation_inline_with_text(self):
         response = "#7\nTranslation>\n[2.7s, max 40 chars] ja joudun\n"
@@ -243,12 +235,12 @@ class TestTranslationParserSanitisation(LoggedTestCase):
         self.assertLoggedEqual("unaffected body", "Hei maailma.", translations[7])
 
     def test_repeated_translation_marker_is_removed(self):
-        response = "#142\nTranslation>\nÄlä yritä.\nTranslation>\n\n#143\nTranslation>\nÄlä teeskentele.\n"
+        response = (
+            "#142\nTranslation>\nÄlä yritä.\nTranslation>\n\n#143\nTranslation>\nÄlä teeskentele.\n"
+        )
         translations = self._parse(response)
         self.assertLoggedEqual("marker line removed", "Älä yritä.", translations[142])
-        self.assertLoggedEqual(
-            "next line intact", "Älä teeskentele.", translations[143]
-        )
+        self.assertLoggedEqual("next line intact", "Älä teeskentele.", translations[143])
 
 
 class TestMergeTagMatching(LoggedTestCase):
@@ -278,28 +270,20 @@ class TestMergeTagMatching(LoggedTestCase):
 
     def test_merge_that_cannot_apply_keeps_own_timing(self):
         result = self._match("#11\nTranslation>\n[MERGE 14+15] Väärä tunniste\n")
-        self.assertLoggedEqual(
-            "tag stripped, own end kept", ("Väärä tunniste", 23.5), result[11]
-        )
+        self.assertLoggedEqual("tag stripped, own end kept", ("Väärä tunniste", 23.5), result[11])
 
     def test_merge_beyond_batch_keeps_own_timing(self):
         result = self._match("#13\nTranslation>\n[MERGE 13+14] Viimeinen\n")
-        self.assertLoggedEqual(
-            "tag stripped, own end kept", ("Viimeinen", 27.5), result[13]
-        )
+        self.assertLoggedEqual("tag stripped, own end kept", ("Viimeinen", 27.5), result[13])
 
     def test_marker_only_body_is_unmatched_not_a_crash(self):
-        result = self._match(
-            "#11\nTranslation>\nTranslation>\n\n#12\nTranslation>\nToka\n"
-        )
+        result = self._match("#11\nTranslation>\nTranslation>\n\n#12\nTranslation>\nToka\n")
         self.assertLoggedFalse("empty line left unmatched", 11 in result)
         self.assertLoggedEqual("next line intact", "Toka", result[12][0])
 
     def test_tag_not_at_start_is_stripped(self):
         result = self._match("#11\nTranslation>\n- Kuka?\n- [MERGE 11+12] Niin.\n")
-        self.assertLoggedEqual(
-            "second-line tag removed", "- Kuka?\n- Niin.", result[11][0]
-        )
+        self.assertLoggedEqual("second-line tag removed", "- Kuka?\n- Niin.", result[11][0])
         result = self._match("#11\nTranslation>\n<i>[MERGE 11+12] Niin.</i>\n")
         self.assertLoggedEqual("italic tag removed", "<i>Niin.</i>", result[11][0])
 
@@ -308,16 +292,10 @@ class TestMergeTagMatching(LoggedTestCase):
         self.assertLoggedEqual("merged with dash", ("– Niin.", 25.5), result[11])
 
     def test_dash_before_tag_is_kept_once(self):
-        result = self._match(
-            "#11\nTranslation>\n- [MERGE 11+12] Arvostettiin?\n- Niin.\n"
-        )
+        result = self._match("#11\nTranslation>\n- [MERGE 11+12] Arvostettiin?\n- Niin.\n")
         self.assertLoggedEqual("dash kept", "- Arvostettiin?\n- Niin.", result[11][0])
-        result = self._match(
-            "#11\nTranslation>\n- [MERGE 11+12] - Arvostettiin?\n- Niin.\n"
-        )
-        self.assertLoggedEqual(
-            "dash not doubled", "- Arvostettiin?\n- Niin.", result[11][0]
-        )
+        result = self._match("#11\nTranslation>\n- [MERGE 11+12] - Arvostettiin?\n- Niin.\n")
+        self.assertLoggedEqual("dash not doubled", "- Arvostettiin?\n- Niin.", result[11][0])
 
 
 if __name__ == "__main__":

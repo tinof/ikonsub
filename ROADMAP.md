@@ -160,7 +160,7 @@ the baseline tools judge every quality change in one command.
   112,240 output tokens took 20 minutes. Batch size does not change that; concurrency does.
 - F8.2 fixed the three flaws parallel Claude runs had: the history is capped at 1,500 tokens
   (`PySubtrans/MKV/Config.py:99`), `parallel_warmup` lets one batch write the cache
-  (`PySubtrans/ParallelTranslation.py:175`), and `instructions/instructions_fi.txt:12` describes
+  (`PySubtrans/ParallelTranslation.py:169`), and `instructions/instructions_fi.txt:12` describes
   `<history>` for both modes.
 - Each parallel batch gets its own uncached slice of earlier source lines: about 1,500 tokens on
   Claude, up to 10,000 on Gemini (`PySubtrans/ParallelTranslation.py:30`). None sees the lines after
@@ -200,11 +200,11 @@ the baseline tools judge every quality change in one command.
 - **Status:** Open; the package reports its installed version and `CHANGELOG.md` is started
   (E2.1, E2.2, in the log); the `0.1.0` tag waits for the owner (E2.3).
 - **Decided 2026-11-17 (owner):** the first ikonsub release is `0.1.0`.
-- **Decided 2026-11-26 (owner):** the resume fingerprint (`PySubtrans/TranslationResume.py:214`)
+- **Decided 2026-11-26 (owner):** the resume fingerprint (`PySubtrans/TranslationResume.py:205`)
   takes the package version, so a `.resume.json` from older code reruns in full after an upgrade. Not
   taken: the pinned settings version.
 - **Decided 2026-11-17 (owner):** the settings-file version gets its own constant, pinned at
-  `v1.5.6` in `PySubtrans/Options.py` (`default_settings["version"]`, the check at `:250-253`), so a
+  `v1.5.6` in `PySubtrans/Options.py` (`default_settings["version"]`, the check at `:248-251`), so a
   saved `v1.5.6` file never looks newer than a `0.x` release. Not taken: settings follow the package
   version.
 - [E2.3][owner] Tag `0.1.0` and add a `## Release` section to `.claude/workflow.md`. Gate:
@@ -243,7 +243,7 @@ the baseline tools judge every quality change in one command.
   batch-size rules differ from `_resolve_batch_sizes` for parallel runs outside large-context mode
   (Gemini 180 or 220 lines and OpenAI 100, not 150), so calling that helper changes behaviour. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.3.
-- [E5.6][desk] Split `translate_subtitles` (123 statements, `scripts/exsubs.py:245`) by phase. Gate:
+- [E5.6][desk] Split `translate_subtitles` (123 statements, `scripts/exsubs.py:239`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.2.
 - [E5.17][owner] Decide whether `BatchRetry.py`, `ParallelTranslation.py`,
   `StreamingUpdates.py` and `TranslatorBase.py` (E5.4) join the Tier 2 paths in `.claude/workflow.md`

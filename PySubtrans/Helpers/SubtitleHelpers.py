@@ -44,15 +44,11 @@ def MergeSubtitles(merged_lines: list[SubtitleLine]) -> SubtitleLine:
     merged_number: int = first_line.number or 1
     merged_start: timedelta = first_line.start or timedelta(seconds=0)
     merged_end: timedelta = last_line.end or timedelta(seconds=0)
-    merged_content: str = "\n".join(
-        line.text or "Missing text" for line in merged_lines
-    )
+    merged_content: str = "\n".join(line.text or "Missing text" for line in merged_lines)
     merged_translation: str = "\n".join(
         line.translation for line in merged_lines if line.translation
     )
-    merged_original: str = "\n".join(
-        line.original for line in merged_lines if line.original
-    )
+    merged_original: str = "\n".join(line.original for line in merged_lines if line.original)
 
     # Create merged SubtitleLine directly
     merged_line = SubtitleLine.Construct(
@@ -73,23 +69,17 @@ def MergeTranslations(
     """
     Replace lines with corresponding lines in translated
     """
-    line_dict: dict[int | str, SubtitleLine] = {
-        item.key: item for item in lines if item.key
-    }
+    line_dict: dict[int | str, SubtitleLine] = {item.key: item for item in lines if item.key}
 
     for item in translated:
         line_dict[item.key] = item
 
-    out_lines: list[SubtitleLine] = sorted(
-        line_dict.values(), key=lambda item: item.key
-    )
+    out_lines: list[SubtitleLine] = sorted(line_dict.values(), key=lambda item: item.key)
 
     return out_lines
 
 
-def AbsorbedLineNumbers(
-    originals: list[SubtitleLine], translated: list[SubtitleLine]
-) -> set[int]:
+def AbsorbedLineNumbers(originals: list[SubtitleLine], translated: list[SubtitleLine]) -> set[int]:
     """
     Numbers of the source lines that a [MERGE] line in translated now covers.
 
@@ -100,10 +90,7 @@ def AbsorbedLineNumbers(
     return {
         line.number
         for line in absorbed
-        if any(
-            merged.number < line.number and line.end <= merged.end
-            for merged in translated
-        )
+        if any(merged.number < line.number and line.end <= merged.end for merged in translated)
     }
 
 
@@ -146,9 +133,7 @@ def RestoreOmittedTranslations(
     return restored
 
 
-def ResyncTranslatedLines(
-    original_lines: list[SubtitleLine], translated_lines: list[SubtitleLine]
-):
+def ResyncTranslatedLines(original_lines: list[SubtitleLine], translated_lines: list[SubtitleLine]):
     """
     Copy number, start and end from original lines to matching translated lines.
     """
@@ -197,9 +182,7 @@ def FindSplitPoint(
     middle_index = line_length // 2
 
     for priority, seq in enumerate(split_sequences, start=0):
-        matches: list[regex.Match[Any]] = (
-            list(seq.finditer(line.text)) if line.text else []
-        )
+        matches: list[regex.Match[Any]] = list(seq.finditer(line.text)) if line.text else []
         if not matches:
             continue
 

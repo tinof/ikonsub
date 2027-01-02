@@ -49,9 +49,9 @@ class SubtitleFormatRegistry:
         ext = extension.lower()
         if ext not in cls._handlers:
             raise ValueError(
-                _(
-                    "Unknown subtitle format: {extension}. Available formats: {available}"
-                ).format(extension=extension, available=cls.list_available_formats())
+                _("Unknown subtitle format: {extension}. Available formats: {available}").format(
+                    extension=extension, available=cls.list_available_formats()
+                )
             )
         return cls._handlers[ext]
 
@@ -186,9 +186,7 @@ class SubtitleFormatRegistry:
 
         detected_extension = pysubs2.formats.get_file_extension(subs.format)
 
-        logging.info(
-            _("Detected subtitle format '{format}'").format(format=detected_extension)
-        )
+        logging.info(_("Detected subtitle format '{format}'").format(format=detected_extension))
 
         if detected_extension not in cls._handlers:
             raise SubtitleParseError(

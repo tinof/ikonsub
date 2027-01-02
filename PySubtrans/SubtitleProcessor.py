@@ -71,45 +71,29 @@ class SubtitleProcessor:
         self.merge_continuation_gap: timedelta = settings.get_timedelta(
             "merge_continuation_gap", timedelta(seconds=0.3)
         )
-        self.min_gap: timedelta = settings.get_timedelta(
-            "min_gap", timedelta(seconds=0.05)
-        )
+        self.min_gap: timedelta = settings.get_timedelta("min_gap", timedelta(seconds=0.05))
         self.min_split_chars: int = settings.get_int("min_split_chars") or 4
 
         self.convert_whitespace_to_linebreak: bool = settings.get_bool(
             "whitespaces_to_newline", False
         )
-        self.break_dialog_on_one_line: bool = settings.get_bool(
-            "break_dialog_on_one_line", False
-        )
-        self.normalise_dialog_tags: bool = settings.get_bool(
-            "normalise_dialog_tags", False
-        )
+        self.break_dialog_on_one_line: bool = settings.get_bool("break_dialog_on_one_line", False)
+        self.normalise_dialog_tags: bool = settings.get_bool("normalise_dialog_tags", False)
         self.remove_filler_words: bool = settings.get_bool("remove_filler_words", False)
-        self.full_width_punctuation: bool = settings.get_bool(
-            "full_width_punctuation", False
-        )
+        self.full_width_punctuation: bool = settings.get_bool("full_width_punctuation", False)
         self.convert_wide_dashes: bool = settings.get_bool("convert_wide_dashes", False)
 
         self.break_long_lines: bool = settings.get_bool("break_long_lines", False)
-        self.max_single_line_length: int = (
-            settings.get_int("max_single_line_length") or 40
-        )
-        self.min_single_line_length: int = (
-            settings.get_int("min_single_line_length") or 4
-        )
+        self.max_single_line_length: int = settings.get_int("max_single_line_length") or 40
+        self.min_single_line_length: int = settings.get_int("min_single_line_length") or 4
 
         self.split_dialog_pattern: regex.Pattern[Any] | None = (
-            CompileDialogSplitPattern(self.dialog_marker)
-            if self.break_dialog_on_one_line
-            else None
+            CompileDialogSplitPattern(self.dialog_marker) if self.break_dialog_on_one_line else None
         )
 
         filler_words = settings.get_list("filler_words", [])
         self.filler_words_pattern: regex.Pattern[Any] | None = (
-            CompileFillerWordsPattern(filler_words)
-            if self.remove_filler_words
-            else None
+            CompileFillerWordsPattern(filler_words) if self.remove_filler_words else None
         )
 
         self.split_by_duration: bool = self.max_line_duration.total_seconds() > 0.0
@@ -141,9 +125,7 @@ class SubtitleProcessor:
             if not line.text:
                 continue
 
-            needs_split: bool = (
-                self.split_by_duration and line.duration > self.max_line_duration
-            )
+            needs_split: bool = self.split_by_duration and line.duration > self.max_line_duration
 
             if needs_split:
                 split_lines = self._split_line_by_duration(line)
@@ -152,9 +134,7 @@ class SubtitleProcessor:
                 line_number += len(split_lines)
 
                 if len(split_lines) > 1:
-                    new_line_text = "".join(
-                        [str(split_line) for split_line in split_lines]
-                    )
+                    new_line_text = "".join([str(split_line) for split_line in split_lines])
                     logging.debug(
                         f"Split line {line.number} into {len(split_lines)} parts:\n{str(line)}-->\n{new_line_text}"
                     )
@@ -287,9 +267,7 @@ class SubtitleProcessor:
         if self._compiled_split_sequences is None:
             self._compile_split_sequences()
             if not self._compiled_split_sequences:
-                raise ValueError(
-                    "No split sequences defined for splitting lines by duration."
-                )
+                raise ValueError("No split sequences defined for splitting lines by duration.")
 
         while stack:
             current_line = stack.pop()
@@ -374,7 +352,9 @@ class SubtitleProcessor:
             if line.duration < short_duration:
                 # If the line ends with a sentence-ending punctuation mark, assume different speakers (questionable logic)
                 if current_line.text_normalized[-1] in sentence_end_punctuation:
-                    current_line.text = f"{dialog_marker}{current_line.text}\n{dialog_marker}{line.text}"
+                    current_line.text = (
+                        f"{dialog_marker}{current_line.text}\n{dialog_marker}{line.text}"
+                    )
                 else:
                     current_line.text = f"{current_line.text}\n{line.text}"
 
@@ -386,9 +366,7 @@ class SubtitleProcessor:
         merged_lines.append(current_line)
         return merged_lines
 
-    def _merge_continuation_lines(
-        self, lines: list[SubtitleLine]
-    ) -> list[SubtitleLine]:
+    def _merge_continuation_lines(self, lines: list[SubtitleLine]) -> list[SubtitleLine]:
         """
         Merge rapid-fire continuation cues into the preceding cue.
 
@@ -414,12 +392,8 @@ class SubtitleProcessor:
         current_line: SubtitleLine = lines[0]
 
         for line in lines[1:]:
-            if self._is_continuation(
-                current_line, line, max_merged_duration, max_merged_length
-            ):
-                current_line.text = _join_continuation(
-                    current_line.text or "", line.text or ""
-                )
+            if self._is_continuation(current_line, line, max_merged_duration, max_merged_length):
+                current_line.text = _join_continuation(current_line.text or "", line.text or "")
                 current_line.end = line.end
             else:
                 merged_lines.append(current_line)
@@ -453,9 +427,7 @@ class SubtitleProcessor:
             return False
 
         # An italic cue is usually another voice (off-screen, phone, TV)
-        if _is_italic_cue(current_line.text_normalized) != _is_italic_cue(
-            line.text_normalized
-        ):
+        if _is_italic_cue(current_line.text_normalized) != _is_italic_cue(line.text_normalized):
             return False
 
         if (
@@ -474,23 +446,17 @@ class SubtitleProcessor:
             return False
 
         # Count what the viewer sees, so markup does not use up the two-line budget
-        merged_text = _join_continuation(
-            current_line.text_normalized, line.text_normalized
-        )
+        merged_text = _join_continuation(current_line.text_normalized, line.text_normalized)
         if len(StripMarkup(merged_text)) > max_merged_length:
             return False
 
         return True
 
     def _compile_split_sequences(self):
-        self._compiled_split_sequences = [
-            regex.compile(seq) for seq in self.split_sequences
-        ]
+        self._compiled_split_sequences = [regex.compile(seq) for seq in self.split_sequences]
 
     def _compile_break_sequences(self):
-        self._compiled_break_sequences = [
-            regex.compile(seq) for seq in self.break_sequences
-        ]
+        self._compiled_break_sequences = [regex.compile(seq) for seq in self.break_sequences]
 
 
 def _ends_sentence(text: str) -> bool:
@@ -502,10 +468,7 @@ def _ends_sentence(text: str) -> bool:
     if visible.endswith("]"):
         return True
     visible = visible.rstrip(_closing_punctuation).rstrip()
-    return (
-        bool(visible)
-        and regex.search(f"{sentence_end_punctuation}$", visible) is not None
-    )
+    return bool(visible) and regex.search(f"{sentence_end_punctuation}$", visible) is not None
 
 
 def _is_italic_cue(text: str) -> bool:

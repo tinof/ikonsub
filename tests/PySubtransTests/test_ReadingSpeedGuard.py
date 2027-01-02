@@ -35,9 +35,7 @@ def _cues(cues: list[tuple[float, float, str]]) -> Subtitles:
     return builder.Build()
 
 
-def _response(
-    texts: dict[int, str], originals: dict[int, str] | None = None
-) -> Translation:
+def _response(texts: dict[int, str], originals: dict[int, str] | None = None) -> Translation:
     """A reply in the prompt's format; `originals` echoes Original> lines."""
     originals = originals or {}
     text = "".join(
@@ -67,9 +65,7 @@ class _MockedClientCase(SubtitleTestCase):
         self.prompts: list[str] = []
 
         def request(prompt: TranslationPrompt, *_args, **_kwargs) -> Translation:
-            self.prompts.append(
-                "\n".join(str(m.get("content")) for m in prompt.messages)
-            )
+            self.prompts.append("\n".join(str(m.get("content")) for m in prompt.messages))
             return responses.pop(0)
 
         client = MagicMock()
@@ -100,9 +96,7 @@ class TestReadingSpeedGuard(_MockedClientCase):
         error = batch.errors[0]
         self.assertLoggedIsInstance("error type", error, ReadingSpeedError)
         assert isinstance(error, ReadingSpeedError)
-        self.assertLoggedEqual(
-            "flagged line numbers", [1], [line.number for line in error.lines]
-        )
+        self.assertLoggedEqual("flagged line numbers", [1], [line.number for line in error.lines])
         self.assertLoggedIn("message names the line", "#1", str(error))
 
     def test_merged_cue_is_measured_over_its_extended_time(self) -> None:
@@ -174,9 +168,7 @@ class TestReadingSpeedGuard(_MockedClientCase):
 
         self.assertLoggedEqual("requests", 1, len(self.prompts))
         self.assertLoggedEqual("no errors", [], batch.errors)
-        self.assertLoggedEqual(
-            "selected line replaced", "Uusi", (batch.translated or [])[1].text
-        )
+        self.assertLoggedEqual("selected line replaced", "Uusi", (batch.translated or [])[1].text)
 
     def test_retry_that_merges_drops_the_absorbed_line(self) -> None:
         subtitles = _subtitles()
@@ -256,9 +248,7 @@ class TestPartialRetry(_MockedClientCase):
 
     def test_retry_of_the_missing_line_completes_the_batch(self) -> None:
         subtitles = _subtitles()
-        translator = self._translator(
-            [_response({1: SHORT, 3: SHORT}), _response({2: SHORT})]
-        )
+        translator = self._translator([_response({1: SHORT, 3: SHORT}), _response({2: SHORT})])
 
         translator.TranslateScene(subtitles, subtitles.scenes[0])
 
@@ -297,9 +287,7 @@ class TestPartialRetry(_MockedClientCase):
         self.assertLoggedEqual("nothing untranslated", [], self._untranslated(batch))
         self.assertLoggedEqual("no errors", [], batch.errors)
         self.assertLoggedEqual("merged cue kept", [1, 3], list(self._texts(batch)))
-        self.assertLoggedEqual(
-            "absorbed line marked", "[MERGED]", batch.originals[1].translation
-        )
+        self.assertLoggedEqual("absorbed line marked", "[MERGED]", batch.originals[1].translation)
 
     def test_line_no_reply_translated_stays_untranslated(self) -> None:
         subtitles = _subtitles()
@@ -320,9 +308,7 @@ class TestPartialRetry(_MockedClientCase):
     def test_a_pass_that_is_not_a_retry_keeps_nothing(self) -> None:
         batch = _subtitles().scenes[0].batches[0]
         translator = self._translator([])
-        translator.ProcessBatchTranslation(
-            batch, _response({1: SHORT, 2: SHORT, 3: SHORT}), None
-        )
+        translator.ProcessBatchTranslation(batch, _response({1: SHORT, 2: SHORT, 3: SHORT}), None)
 
         translator.ProcessBatchTranslation(batch, _response({1: SHORT}), None)
 
@@ -343,9 +329,7 @@ class TestPartialRetry(_MockedClientCase):
 
         batch = subtitles.scenes[0].batches[0]
         self.assertLoggedEqual("no errors", [], batch.errors)
-        self.assertLoggedEqual(
-            "earlier translation back", "Kyllä.", batch.originals[1].translation
-        )
+        self.assertLoggedEqual("earlier translation back", "Kyllä.", batch.originals[1].translation)
 
     def test_overlapping_cue_is_not_the_carrier_of_an_undone_merge(self) -> None:
         # #1 is a long sign over #2-#4; the retry undoes [MERGE 2+3] and omits #1, #3

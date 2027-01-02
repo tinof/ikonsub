@@ -104,9 +104,7 @@ class TranslationResume:
         self.settings = settings
         output_path = Path(output_path)
         self.state_path = output_path.with_name(output_path.name + RESUME_STATE_SUFFIX)
-        self.partial_path = output_path.with_name(
-            output_path.name + PARTIAL_OUTPUT_SUFFIX
-        )
+        self.partial_path = output_path.with_name(output_path.name + PARTIAL_OUTPUT_SUFFIX)
         self.restored: int = 0
         self._finished: set[tuple[int, int]] = set()
         self._lock = threading.Lock()
@@ -128,9 +126,7 @@ class TranslationResume:
 
         changed = self._changed_settings(fingerprint)
         if changed:
-            self._ignore(
-                _("these settings changed: {keys}").format(keys=", ".join(changed))
-            )
+            self._ignore(_("these settings changed: {keys}").format(keys=", ".join(changed)))
             return 0
 
         if not _layout_matches(subtitles.scenes, saved_scenes):
@@ -157,9 +153,7 @@ class TranslationResume:
             return
 
         scenes = [_scene_state(scene, finished) for scene in subtitles.scenes]
-        if not any(
-            batch["translated"] for scene in scenes for batch in scene["batches"]
-        ):
+        if not any(batch["translated"] for scene in scenes for batch in scene["batches"]):
             return
 
         payload = {
@@ -204,14 +198,10 @@ class TranslationResume:
         return fingerprint, scenes
 
     def _fingerprint(self) -> dict[str, str]:
-        values: dict[str, Any] = {
-            key: self.settings.get(key) for key in FINGERPRINT_KEYS
-        }
+        values: dict[str, Any] = {key: self.settings.get(key) for key in FINGERPRINT_KEYS}
         if not values["model"]:
             provider_settings = self.settings.current_provider_settings
-            values["model"] = (
-                provider_settings.get("model") if provider_settings else None
-            )
+            values["model"] = provider_settings.get("model") if provider_settings else None
         values["version"] = __version__
         return {key: _fingerprint_value(value) for key, value in values.items()}
 
@@ -219,9 +209,7 @@ class TranslationResume:
         current = self._fingerprint()
         return sorted(key for key in current if saved.get(key) != current[key])
 
-    def _graft(
-        self, scenes: list[SubtitleScene], saved_scenes: list[_SavedScene]
-    ) -> int:
+    def _graft(self, scenes: list[SubtitleScene], saved_scenes: list[_SavedScene]) -> int:
         grafted = 0
         for scene, saved_scene in zip(scenes, saved_scenes, strict=True):
             restored_all = True
@@ -230,9 +218,7 @@ class TranslationResume:
                     restored_all = False
                     continue
 
-                for line, saved_line in zip(
-                    batch.originals, saved.originals, strict=True
-                ):
+                for line, saved_line in zip(batch.originals, saved.originals, strict=True):
                     line.translation = saved_line.translation
                 batch.translated = saved.translated
                 batch.summary = saved.summary
@@ -257,21 +243,16 @@ class TranslationResume:
             path.unlink(missing_ok=True)
         except OSError as e:
             logging.warning(
-                _("Could not remove {file}: {error}").format(
-                    file=path.name, error=str(e)
-                )
+                _("Could not remove {file}: {error}").format(file=path.name, error=str(e))
             )
 
 
-def _scene_state(
-    scene: SubtitleScene, finished: set[tuple[int, int]]
-) -> dict[str, Any]:
+def _scene_state(scene: SubtitleScene, finished: set[tuple[int, int]]) -> dict[str, Any]:
     return {
         "number": scene.number,
         "summary": scene.summary,
         "batches": [
-            _batch_state(batch, (batch.scene, batch.number) in finished)
-            for batch in scene.batches
+            _batch_state(batch, (batch.scene, batch.number) in finished) for batch in scene.batches
         ],
     }
 
@@ -279,11 +260,7 @@ def _scene_state(
 def _batch_state(batch: SubtitleBatch, finished: bool) -> dict[str, Any]:
     """Every batch keeps its originals for the layout check; only complete ones keep text."""
     complete = finished and batch.all_translated and bool(batch.translated)
-    originals = (
-        batch.originals
-        if complete
-        else [_untranslated(line) for line in batch.originals]
-    )
+    originals = batch.originals if complete else [_untranslated(line) for line in batch.originals]
     return {
         "number": batch.number,
         "summary": batch.summary if complete else None,
@@ -298,9 +275,7 @@ def _untranslated(line: SubtitleLine) -> SubtitleLine:
     return copy
 
 
-def _layout_matches(
-    scenes: list[SubtitleScene], saved_scenes: list[_SavedScene]
-) -> bool:
+def _layout_matches(scenes: list[SubtitleScene], saved_scenes: list[_SavedScene]) -> bool:
     if len(scenes) != len(saved_scenes):
         return False
 

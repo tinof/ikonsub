@@ -108,9 +108,7 @@ Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,Hello World!
         reopened_project = SubtitleProject()
         reopened_project.ReadProjectFile(project_path)
 
-        self.assertLoggedIsNotNone(
-            "reopened project has subtitles", reopened_project.subtitles
-        )
+        self.assertLoggedIsNotNone("reopened project has subtitles", reopened_project.subtitles)
         self.assertLoggedEqual(
             "reopened project format",
             ".srt",
@@ -170,9 +168,7 @@ Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,{\\b1}Hello{\\b0} World!
         self.assertGreater(len(subtitles.originals), 0)
         line = subtitles.originals[0]
         assert line.text is not None
-        self.assertLoggedEqual(
-            "line text converted to HTML", "<b>Hello</b> World!", line.text
-        )
+        self.assertLoggedEqual("line text converted to HTML", "<b>Hello</b> World!", line.text)
         self.assertLoggedEqual("line start seconds", 1.0, line.start.total_seconds())
 
     def test_AssColorHandling(self):
@@ -425,9 +421,7 @@ Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Hello ASS!
 
         project.SaveTranslation()
 
-        self.assertLoggedTrue(
-            "output file exists", os.path.exists(out_path), input_value=out_path
-        )
+        self.assertLoggedTrue("output file exists", os.path.exists(out_path), input_value=out_path)
 
         # Verify the converted file can be loaded as SRT
         converted_project = SubtitleProject()
@@ -438,9 +432,7 @@ Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Hello ASS!
             ".srt",
             converted_project.subtitles.file_format,
         )
-        self.assertLoggedEqual(
-            "content preserved", 1, converted_project.subtitles.linecount
-        )
+        self.assertLoggedEqual("content preserved", 1, converted_project.subtitles.linecount)
 
         if converted_project.subtitles.originals:
             first_line = converted_project.subtitles.originals[0]
@@ -471,9 +463,7 @@ Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Hello ASS!
 
         project.SaveTranslation()
 
-        self.assertLoggedTrue(
-            "output file exists", os.path.exists(out_path), input_value=out_path
-        )
+        self.assertLoggedTrue("output file exists", os.path.exists(out_path), input_value=out_path)
 
         # Verify the converted file can be loaded as ASS
         converted_project = SubtitleProject()
@@ -484,9 +474,7 @@ Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Hello ASS!
             ".ass",
             converted_project.subtitles.file_format,
         )
-        self.assertLoggedEqual(
-            "content preserved", 1, converted_project.subtitles.linecount
-        )
+        self.assertLoggedEqual("content preserved", 1, converted_project.subtitles.linecount)
 
         if converted_project.subtitles.originals:
             first_line = converted_project.subtitles.originals[0]
@@ -511,9 +499,7 @@ Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Hello ASS!
             editor.DuplicateOriginalsAsTranslations()
 
         # Create and write project file
-        with tempfile.NamedTemporaryFile(
-            delete=False, suffix=".subtrans"
-        ) as tmp_project:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".subtrans") as tmp_project:
             tmp_project_path = tmp_project.name
 
         project.WriteProjectToFile(tmp_project_path, encoder_class=SubtitleEncoder)

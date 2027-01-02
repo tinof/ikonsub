@@ -61,9 +61,7 @@ LARGE_CONTEXT_MAX_BATCH_SIZE = 600
 # from ~9 minutes to ~2.
 PARALLEL_MAX_BATCH_SIZE = 150
 
-LANGUAGE_SUFFIX_PATTERN = regex.compile(
-    r"^\.[a-z]{2,3}(?:-[a-z]{2,3})?$", regex.IGNORECASE
-)
+LANGUAGE_SUFFIX_PATTERN = regex.compile(r"^\.[a-z]{2,3}(?:-[a-z]{2,3})?$", regex.IGNORECASE)
 
 # Readability limits handed to fix-finnish-subs, matching the translation prompt budget
 FINNISH_FIXER_WIDTH_LIMIT = 42
@@ -153,9 +151,7 @@ def _normalise_translated_output(
 
     if target_language:
         candidates.append(
-            subtitle_file.with_name(
-                f"{stem_with_lang}.{target_language.lower()}{suffix}"
-            )
+            subtitle_file.with_name(f"{stem_with_lang}.{target_language.lower()}{suffix}")
         )
 
     seen: set[str] = set()
@@ -206,9 +202,7 @@ def _set_aside_partial_output(translated_file: Path) -> Path | None:
     if not translated_file.exists():
         return None
 
-    partial_file = translated_file.with_name(
-        translated_file.name + PARTIAL_OUTPUT_SUFFIX
-    )
+    partial_file = translated_file.with_name(translated_file.name + PARTIAL_OUTPUT_SUFFIX)
     try:
         translated_file.replace(partial_file)
     except OSError as e:
@@ -220,20 +214,14 @@ def _set_aside_partial_output(translated_file: Path) -> Path | None:
         try:
             translated_file.unlink()
         except OSError:
-            logger.error(
-                _("Partial translation left at {file}").format(file=translated_file)
-            )
+            logger.error(_("Partial translation left at {file}").format(file=translated_file))
         return None
 
-    logger.warning(
-        _("Partial translation kept as {file}").format(file=partial_file.name)
-    )
+    logger.warning(_("Partial translation kept as {file}").format(file=partial_file.name))
     return partial_file
 
 
-def _check_translation_complete(
-    project: SubtitleProject, translator: SubtitleTranslator
-) -> None:
+def _check_translation_complete(project: SubtitleProject, translator: SubtitleTranslator) -> None:
     """Raise IncompleteTranslationError unless every line has a translation."""
     if translator.aborted:
         raise IncompleteTranslationError(_("Translation was aborted"))
@@ -244,11 +232,7 @@ def _check_translation_complete(
 
     total = subtitles.linecount if subtitles else 0
     missing = (
-        sum(
-            len(batch.untranslated)
-            for scene in subtitles.scenes
-            for batch in scene.batches
-        )
+        sum(len(batch.untranslated) for scene in subtitles.scenes for batch in scene.batches)
         if subtitles and subtitles.scenes
         else total
     )
@@ -276,9 +260,7 @@ def _fix_finnish_subtitles(
         logger.warning(f"Cannot fix subtitles; {translated_file} does not exist")
         return False
 
-    report_file = translated_file.with_stem(
-        translated_file.stem + "_unfixed"
-    ).with_suffix(".txt")
+    report_file = translated_file.with_stem(translated_file.stem + "_unfixed").with_suffix(".txt")
 
     command = [
         FINNISH_FIXER_COMMAND,
@@ -309,9 +291,9 @@ def _fix_finnish_subtitles(
         logger.info(f"Fixed subtitles with fix-finnish-subs: {translated_file.name}")
     else:
         logger.error(
-            _(
-                "fix-finnish-subs returned non-zero exit status {status} for {file}"
-            ).format(status=result.returncode, file=translated_file)
+            _("fix-finnish-subs returned non-zero exit status {status} for {file}").format(
+                status=result.returncode, file=translated_file
+            )
         )
 
     if report_file.exists():
@@ -360,12 +342,8 @@ class TranslationMetrics:
 
         avg_lines = statistics.fmean(self._line_counts) if self._line_counts else 0.0
         max_lines = max(self._line_counts) if self._line_counts else 0
-        avg_prompt = (
-            statistics.fmean(self._prompt_tokens) if self._prompt_tokens else 0.0
-        )
-        avg_output = (
-            statistics.fmean(self._output_tokens) if self._output_tokens else 0.0
-        )
+        avg_prompt = statistics.fmean(self._prompt_tokens) if self._prompt_tokens else 0.0
+        avg_output = statistics.fmean(self._output_tokens) if self._output_tokens else 0.0
         avg_total = statistics.fmean(self._total_tokens) if self._total_tokens else 0.0
         max_total = max(self._total_tokens) if self._total_tokens else 0
 
@@ -377,9 +355,7 @@ class TranslationMetrics:
         console.print(
             f"Batches translated: {self._batch_count}/{expected_batches or self._batch_count}"
         )
-        console.print(
-            f"Lines processed: {self._total_lines}/{expected_lines or self._total_lines}"
-        )
+        console.print(f"Lines processed: {self._total_lines}/{expected_lines or self._total_lines}")
         console.print(f"Lines per batch (avg/max): {avg_lines:.1f}/{max_lines}")
         if self._total_tokens:
             console.print(
@@ -401,15 +377,9 @@ class TranslationMetrics:
 
             translation = getattr(batch, "translation", None)
             if translation and isinstance(translation.content, dict):
-                self._append_token(
-                    self._prompt_tokens, translation.content.get("prompt_tokens")
-                )
-                self._append_token(
-                    self._output_tokens, translation.content.get("output_tokens")
-                )
-                self._append_token(
-                    self._total_tokens, translation.content.get("total_tokens")
-                )
+                self._append_token(self._prompt_tokens, translation.content.get("prompt_tokens"))
+                self._append_token(self._output_tokens, translation.content.get("output_tokens"))
+                self._append_token(self._total_tokens, translation.content.get("total_tokens"))
 
     def _append_token(self, bucket: list[int], value):
         if isinstance(value, (int, float)):
@@ -492,9 +462,7 @@ def _print_instruction_file(
         console.print("  Instructions: [dim]None[/dim]")
         return
     if not resolved and not instruction_file.exists():
-        console.print(
-            f"  Instructions: {instruction_file} [yellow](not found)[/yellow]"
-        )
+        console.print(f"  Instructions: {instruction_file} [yellow](not found)[/yellow]")
         return
     console.print(f"  Instructions: {instruction_file}")
     summary = " ".join((options.get_str("instructions") or "").split())[:60]
@@ -559,11 +527,7 @@ def _resolve_batch_sizes(
     min_batch_size = int(os.getenv("MIN_BATCH_SIZE") or min_batch_size)
     max_batch_size = int(os.getenv("MAX_BATCH_SIZE") or max_batch_size)
 
-    if (
-        parallel_batches
-        and mode != TranslationMode.CLAUDE
-        and not os.getenv("MAX_BATCH_SIZE")
-    ):
+    if parallel_batches and mode != TranslationMode.CLAUDE and not os.getenv("MAX_BATCH_SIZE"):
         # Smaller batches keep the parallel workers busy. Claude has its own measured
         # parallel sizes above.
         max_batch_size = PARALLEL_MAX_BATCH_SIZE
@@ -614,9 +578,7 @@ def _vertex_project() -> str | None:
 
 
 def _vertex_location() -> str | None:
-    return (
-        os.getenv("VERTEX_LOCATION") or os.getenv("GEMINI_VERTEX_LOCATION") or "global"
-    )
+    return os.getenv("VERTEX_LOCATION") or os.getenv("GEMINI_VERTEX_LOCATION") or "global"
 
 
 def _env_default_mode(
@@ -646,9 +608,7 @@ def verify_dependencies(lang_code: str | None = None):
     for cmd in ("ffmpeg", "ffprobe"):
         if not shutil.which(cmd):
             logger.error(
-                _("{command} not found. Please install ffmpeg package.").format(
-                    command=cmd
-                )
+                _("{command} not found. Please install ffmpeg package.").format(command=cmd)
             )
             sys.exit(1)
 

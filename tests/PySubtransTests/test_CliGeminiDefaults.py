@@ -25,9 +25,7 @@ HIGH_THINKING: dict[str, str] = {"GEMINI_THINKING_LEVEL": "high"}
 
 
 def _printed(console_print: MagicMock) -> list[str]:
-    return [
-        str(call.args[0]).strip() for call in console_print.call_args_list if call.args
-    ]
+    return [str(call.args[0]).strip() for call in console_print.call_args_list if call.args]
 
 
 def CaptureGeminiSubtransSettings(env: dict[str, str] | None = None) -> dict[str, Any]:
@@ -79,21 +77,15 @@ class TestGeminiDefaults(LoggedTestCase):
 
     def test_vertex_location_defaults_to_global(self):
         for name, settings in self._both().items():
-            self.assertLoggedEqual(
-                f"{name} vertex_location", "global", settings["vertex_location"]
-            )
+            self.assertLoggedEqual(f"{name} vertex_location", "global", settings["vertex_location"])
 
     def test_vertex_location_env_wins(self):
         for name, settings in self._both({"VERTEX_LOCATION": "us"}).items():
-            self.assertLoggedEqual(
-                f"{name} vertex_location", "us", settings["vertex_location"]
-            )
+            self.assertLoggedEqual(f"{name} vertex_location", "us", settings["vertex_location"])
 
     def test_thinking_level_low_on_gemini_4(self):
         for name, settings in self._both().items():
-            self.assertLoggedEqual(
-                f"{name} thinking_level", "low", settings.get("thinking_level")
-            )
+            self.assertLoggedEqual(f"{name} thinking_level", "low", settings.get("thinking_level"))
 
     def test_no_thinking_level_on_gemini_3(self):
         for name, settings in self._both(GEMINI_3).items():
@@ -101,9 +93,7 @@ class TestGeminiDefaults(LoggedTestCase):
 
     def test_thinking_level_env_wins(self):
         for name, settings in self._both(HIGH_THINKING).items():
-            self.assertLoggedEqual(
-                f"{name} thinking_level", "high", settings.get("thinking_level")
-            )
+            self.assertLoggedEqual(f"{name} thinking_level", "high", settings.get("thinking_level"))
 
     def test_no_thinking_level_outside_gemini_mode(self):
         exsubs_gpt = CaptureExsubsSettings(TranslationMode.CHATGPT, HIGH_THINKING)
@@ -189,7 +179,5 @@ class TestBatchTranslateDefaults(LoggedTestCase):
         self.assertLoggedEqual("option", "medium", option.get("thinking_level"))
 
     def test_no_thinking_level_outside_gemini(self):
-        settings = CaptureBatchTranslateSettings(
-            ["--provider", "OpenAI", "--model", "gpt-5"]
-        )
+        settings = CaptureBatchTranslateSettings(["--provider", "OpenAI", "--model", "gpt-5"])
         self.assertLoggedNotIn("thinking_level", "thinking_level", settings)

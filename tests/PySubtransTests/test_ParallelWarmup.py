@@ -83,9 +83,7 @@ class TestParallelWarmup(SubtitleTestCase):
 
         translator.TranslateSubtitles(subtitles)
 
-        self.assertLoggedEqual(
-            "only batch 1 before the signal", [1], seen_before_signal
-        )
+        self.assertLoggedEqual("only batch 1 before the signal", [1], seen_before_signal)
         self.assertLoggedEqual("all batches sent", [1, 4, 7, 10], sorted(started))
         self.assertLoggedEqual("first batch first", 1, started[0])
         self.assertLoggedEqual("all translated", 12, len(subtitles.translated or []))
@@ -130,9 +128,7 @@ class TestParallelWarmup(SubtitleTestCase):
         client = DummyProvider({}).GetTranslationClient(translator.settings)
 
         def refuse(request: TranslationRequest, *_args) -> Translation:
-            content = "\n".join(
-                str(m.get("content")) for m in request.prompt.messages or []
-            )
+            content = "\n".join(str(m.get("content")) for m in request.prompt.messages or [])
             first_line = int(LINE_NUMBER.findall(content)[0])
             requests.append(first_line)
             if first_line != 1:

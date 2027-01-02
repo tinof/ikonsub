@@ -75,10 +75,7 @@ class TestSharedSettings(LoggedTestCase):
                 ("exsubs", CaptureExsubsSettings(mode)),
                 ("transubs", CaptureTransubsSettings(provider)),
             ):
-                passed = {
-                    key: settings.get(key)
-                    for key in pipeline_helpers.READABILITY_SETTINGS
-                }
+                passed = {key: settings.get(key) for key in pipeline_helpers.READABILITY_SETTINGS}
                 self.assertLoggedEqual(
                     f"{script} {provider}",
                     pipeline_helpers.READABILITY_SETTINGS,
@@ -188,9 +185,7 @@ class TestFixerVerbose(LoggedTestCase):
     def test_transubs_passes_no_verbose_variable(self):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
         fixer = MagicMock(return_value=True)
-        p1, p2, p3, p4, p5, p6 = _pipeline_patches(
-            transubs, FakeProject(), _fake_translator()
-        )
+        p1, p2, p3, p4, p5, p6 = _pipeline_patches(transubs, FakeProject(), _fake_translator())
         with (
             p1,
             p2,
@@ -221,18 +216,14 @@ class TestFixerVerbose(LoggedTestCase):
 class TestInstructionsAreShown(LoggedTestCase):
     """The console must show what loaded: a path alone once hid a silent fallback."""
 
-    def _transubs_output(
-        self, instructions: str, instruction_name: str | None = None
-    ) -> str:
+    def _transubs_output(self, instructions: str, instruction_name: str | None = None) -> str:
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
         instruction_file = directory / "instructions_fi.txt"
         instruction_file.write_text("x")
         options = MagicMock()
         options.get.return_value = instruction_name or str(instruction_file)
         options.get_str.return_value = instructions
-        p1, _, p3, p4, p5, p6 = _pipeline_patches(
-            transubs, FakeProject(), _fake_translator()
-        )
+        p1, _, p3, p4, p5, p6 = _pipeline_patches(transubs, FakeProject(), _fake_translator())
         with (
             p1,
             p3,
@@ -256,9 +247,7 @@ class TestInstructionsAreShown(LoggedTestCase):
 
     def test_transubs_prints_an_excerpt_of_the_loaded_instructions(self):
         output = self._transubs_output("Translate the\n  subtitles to Finnish")
-        self.assertLoggedIn(
-            "excerpt", "Loaded: Translate the subtitles to Finnish...", output
-        )
+        self.assertLoggedIn("excerpt", "Loaded: Translate the subtitles to Finnish...", output)
 
     def test_transubs_warns_when_nothing_loaded(self):
         output = self._transubs_output("")

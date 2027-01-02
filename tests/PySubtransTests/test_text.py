@@ -44,9 +44,7 @@ class TestTextHelpers(LoggedTestCase):
         for input, expected in self.linearise_cases:
             with self.subTest():
                 result = Linearise(input)
-                self.assertLoggedEqual(
-                    "linearise", expected, result, input_value=str(input)
-                )
+                self.assertLoggedEqual("linearise", expected, result, input_value=str(input))
 
     remove_whitespace_and_punctuation_cases = [
         ("This is a test", "Thisisatest"),
@@ -58,9 +56,7 @@ class TestTextHelpers(LoggedTestCase):
         for text, expected in self.remove_whitespace_and_punctuation_cases:
             with self.subTest(text=text):
                 result = RemoveWhitespaceAndPunctuation(text)
-                self.assertLoggedEqual(
-                    "remove whitespace", expected, result, input_value=text
-                )
+                self.assertLoggedEqual("remove whitespace", expected, result, input_value=text)
 
     is_text_content_equal_cases = [
         ("This is a test", "This is a test", True),
@@ -97,9 +93,7 @@ class TestTextHelpers(LoggedTestCase):
         for text, expected in self.normalise_tags_cases.items():
             with self.subTest(text=text):
                 result = NormaliseDialogTags(text, self.dialog_marker)
-                self.assertLoggedEqual(
-                    "normalise dialog tags", expected, result, input_value=text
-                )
+                self.assertLoggedEqual("normalise dialog tags", expected, result, input_value=text)
 
     break_dialog_on_one_line_cases = {
         "This is a test": "This is a test",
@@ -115,9 +109,7 @@ class TestTextHelpers(LoggedTestCase):
         for text, expected in self.break_dialog_on_one_line_cases.items():
             with self.subTest(text=text):
                 result = BreakDialogOnOneLine(text, self.dialog_marker)
-                self.assertLoggedEqual(
-                    "break dialog", expected, result, input_value=text
-                )
+                self.assertLoggedEqual("break dialog", expected, result, input_value=text)
 
                 compiled_result = BreakDialogOnOneLine(text, compiled_pattern)
                 self.assertLoggedEqual(
@@ -248,9 +240,7 @@ class TestTextHelpers(LoggedTestCase):
         for text, limit, expected in self.limit_text_length_cases:
             with self.subTest(text=text):
                 result = LimitTextLength(text, limit)
-                self.assertLoggedEqual(
-                    "limit text length", expected, result, input_value=text
-                )
+                self.assertLoggedEqual("limit text length", expected, result, input_value=text)
 
     contains_tags_cases = [
         ("This is a test", False),
@@ -269,9 +259,7 @@ class TestTextHelpers(LoggedTestCase):
         for text, expected in self.contains_tags_cases:
             with self.subTest(text=text):
                 result = ContainsTags(text)
-                self.assertLoggedEqual(
-                    "contains tags", expected, result, input_value=text
-                )
+                self.assertLoggedEqual("contains tags", expected, result, input_value=text)
 
     extract_tag_cases = [
         ("This test has no tags", "tag", ("This test has no tags", None)),
@@ -307,9 +295,7 @@ class TestTextHelpers(LoggedTestCase):
         for text, tagname, expected in self.extract_tag_cases:
             with self.subTest(text=text):
                 result = ExtractTag(tagname, text)
-                self.assertLoggedEqual(
-                    "extract tag", expected, result, input_value=text
-                )
+                self.assertLoggedEqual("extract tag", expected, result, input_value=text)
 
     extract_taglist_cases = [
         ("This test has no tags", "tag", ("This test has no tags", [])),
@@ -337,9 +323,7 @@ class TestTextHelpers(LoggedTestCase):
         for text, tagname, expected in self.extract_taglist_cases:
             with self.subTest(text=text):
                 result = ExtractTagList(tagname, text)
-                self.assertLoggedEqual(
-                    "extract tag list", expected, result, input_value=text
-                )
+                self.assertLoggedEqual("extract tag list", expected, result, input_value=text)
 
     sanitise_summary_cases = [
         ("", None, None, None),
@@ -374,9 +358,7 @@ class TestTextHelpers(LoggedTestCase):
         for text, movie_name, max_length, expected in self.sanitise_summary_cases:
             with self.subTest(text=text):
                 result = SanitiseSummary(text, movie_name, max_length)
-                self.assertLoggedEqual(
-                    "sanitise summary", expected, result, input_value=text
-                )
+                self.assertLoggedEqual("sanitise summary", expected, result, input_value=text)
 
     remove_filler_cases = [
         ("This is a normal sentence", "This is a normal sentence"),
@@ -400,9 +382,7 @@ class TestTextHelpers(LoggedTestCase):
         for text, expected in self.remove_filler_cases:
             with self.subTest(text=text):
                 result = RemoveFillerWords(text, filler_patterns)
-                self.assertLoggedEqual(
-                    "remove filler words", expected, result, input_value=text
-                )
+                self.assertLoggedEqual("remove filler words", expected, result, input_value=text)
 
     fullwidth_punctuation_cases = [
         ("你好,世界!", "你好，世界!"),
@@ -427,9 +407,7 @@ class TestTextHelpers(LoggedTestCase):
         for text, expected in self.fullwidth_punctuation_cases:
             with self.subTest(text=text):
                 result = EnsureFullWidthPunctuation(text)
-                self.assertLoggedEqual(
-                    "fullwidth punctuation", expected, result, input_value=text
-                )
+                self.assertLoggedEqual("fullwidth punctuation", expected, result, input_value=text)
 
 
 class TestConvertEscapedNewlines(LoggedTestCase):
@@ -518,9 +496,7 @@ class TestRemovePromptMarkers(LoggedTestCase):
         for text, expected in self.prompt_marker_cases:
             with self.subTest(text=text):
                 result = RemovePromptMarkers(text)
-                self.assertLoggedEqual(
-                    "prompt markers removed", expected, result, input_value=text
-                )
+                self.assertLoggedEqual("prompt markers removed", expected, result, input_value=text)
 
 
 if __name__ == "__main__":

@@ -55,9 +55,7 @@ def LoadInstructionsFile(filepath: str) -> Instructions:
         file_instructions, file_retry_instructions = LoadLegacyInstructions(lines)
         if file_instructions:
             instructions.instructions = file_instructions
-            instructions.retry_instructions = (
-                file_retry_instructions or default_retry_instructions
-            )
+            instructions.retry_instructions = file_retry_instructions or default_retry_instructions
             instructions.instruction_file = os.path.basename(filepath)
         return instructions
 
@@ -73,19 +71,14 @@ def LoadInstructionsFile(filepath: str) -> Instructions:
     instructions.prompt = linesep.join(sections.get("prompt", [])).strip()
     instructions.instructions = linesep.join(sections.get("instructions", [])).strip()
     instructions.retry_instructions = (
-        linesep.join(sections.get("retry_instructions", [])).strip()
-        or default_retry_instructions
+        linesep.join(sections.get("retry_instructions", [])).strip() or default_retry_instructions
     )
     instructions.instruction_file = os.path.basename(filepath)
     instructions.target_language = (
-        "".join(sections.get("target_language", []))
-        if "target_language" in sections
-        else None
+        "".join(sections.get("target_language", [])) if "target_language" in sections else None
     )
     instructions.task_type = (
-        "".join(sections.get("task_type", []))
-        if "task_type" in sections
-        else DEFAULT_TASK_TYPE
+        "".join(sections.get("task_type", [])) if "task_type" in sections else DEFAULT_TASK_TYPE
     )
 
     if not instructions.prompt or not instructions.instructions:
@@ -133,7 +126,5 @@ def GetInstructionsUserPath(instructions_file: str | None = None) -> str:
     """
     instructions_dir = os.path.join(config_dir, "instructions")
     return (
-        os.path.join(instructions_dir, instructions_file)
-        if instructions_file
-        else instructions_dir
+        os.path.join(instructions_dir, instructions_file) if instructions_file else instructions_dir
     )

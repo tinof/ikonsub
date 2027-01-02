@@ -26,9 +26,7 @@ class GeminiApiVersionTests(LoggedTestCase):
         )
         with (
             patch.dict(os.environ, {}, clear=True),
-            patch(
-                "PySubtrans.Providers.Clients.GeminiClient.genai.Client"
-            ) as mock_client,
+            patch("PySubtrans.Providers.Clients.GeminiClient.genai.Client") as mock_client,
         ):
             client = GeminiClient(settings)
             client._create_client()
@@ -106,9 +104,7 @@ class GeminiApiVersionTests(LoggedTestCase):
         )
         with (
             patch.dict(os.environ, {}, clear=True),
-            patch(
-                "PySubtrans.Providers.Clients.GeminiClient.genai.Client"
-            ) as mock_client,
+            patch("PySubtrans.Providers.Clients.GeminiClient.genai.Client") as mock_client,
         ):
             client = GeminiClient(settings)
             client._create_client()

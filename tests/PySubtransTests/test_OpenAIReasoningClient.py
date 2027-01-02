@@ -40,9 +40,7 @@ def _make_response(
                 type="message",
                 role="assistant",
                 status=status,
-                content=[
-                    ResponseOutputText.model_construct(type="output_text", text=text)
-                ],
+                content=[ResponseOutputText.model_construct(type="output_text", text=text)],
             )
         )
     return responses_types.Response.model_construct(
@@ -55,9 +53,7 @@ def _make_response(
         if incomplete_reason
         else None,
         output=output,
-        usage=ResponseUsage.model_construct(
-            input_tokens=10, output_tokens=5, total_tokens=15
-        ),
+        usage=ResponseUsage.model_construct(input_tokens=10, output_tokens=5, total_tokens=15),
     )
 
 
@@ -99,9 +95,7 @@ class OpenAIReasoningClientTests(LoggedTestCase):
         """Reject content that is not expressed as a list."""
         with self.assertRaises(TranslationImpossibleError) as context:
             self.client._convert_to_input_params("invalid")
-        log_input_expected_error(
-            "invalid", TranslationImpossibleError, context.exception
-        )
+        log_input_expected_error("invalid", TranslationImpossibleError, context.exception)
 
     @skip_if_debugger_attached
     def test_convert_to_input_params_rejects_invalid_role(self) -> None:
@@ -109,9 +103,7 @@ class OpenAIReasoningClientTests(LoggedTestCase):
         invalid_messages = [{"role": "narrator", "content": "Hello"}]
         with self.assertRaises(TranslationImpossibleError) as context:
             self.client._convert_to_input_params(invalid_messages)
-        log_input_expected_error(
-            invalid_messages, TranslationImpossibleError, context.exception
-        )
+        log_input_expected_error(invalid_messages, TranslationImpossibleError, context.exception)
 
     def test_convert_to_input_params_with_multiple_messages(self) -> None:
         """Ensure multiple messages with different valid roles are converted correctly."""
@@ -145,9 +137,7 @@ class OpenAIReasoningClientTests(LoggedTestCase):
         invalid_messages = [{"content": "Hello"}]
         with self.assertRaises(TranslationImpossibleError) as context:
             self.client._convert_to_input_params(invalid_messages)
-        log_input_expected_error(
-            invalid_messages, TranslationImpossibleError, context.exception
-        )
+        log_input_expected_error(invalid_messages, TranslationImpossibleError, context.exception)
 
     @skip_if_debugger_attached
     def test_convert_to_input_params_rejects_string_list(self) -> None:
@@ -155,9 +145,7 @@ class OpenAIReasoningClientTests(LoggedTestCase):
         invalid_messages = ["Hello", "World"]
         with self.assertRaises(TranslationImpossibleError) as context:
             self.client._convert_to_input_params(invalid_messages)
-        log_input_expected_error(
-            invalid_messages, TranslationImpossibleError, context.exception
-        )
+        log_input_expected_error(invalid_messages, TranslationImpossibleError, context.exception)
 
     def test_extract_text_content_with_text_only(self) -> None:
         """Validate text extraction from real API response structure (reasoning item + message item)."""
@@ -181,15 +169,11 @@ class OpenAIReasoningClientTests(LoggedTestCase):
                     role="assistant",
                     status="completed",
                     content=[
-                        ResponseOutputText.model_construct(
-                            type="output_text", text="Bonjour."
-                        )
+                        ResponseOutputText.model_construct(type="output_text", text="Bonjour.")
                     ],
                 ),
             ],
-            usage=ResponseUsage.model_construct(
-                input_tokens=10, output_tokens=5, total_tokens=15
-            ),
+            usage=ResponseUsage.model_construct(input_tokens=10, output_tokens=5, total_tokens=15),
         )
 
         text, reasoning = self.client._extract_text_content(response)
@@ -226,9 +210,7 @@ class OpenAIReasoningClientTests(LoggedTestCase):
         )
 
         text, reasoning = self.client._extract_text_content(response)
-        self.assertLoggedEqual(
-            "extracted text", "First line of text.\nSecond line of text.", text
-        )
+        self.assertLoggedEqual("extracted text", "First line of text.\nSecond line of text.", text)
         self.assertLoggedIsNone("reasoning", reasoning)
 
     @skip_if_debugger_attached
@@ -264,9 +246,7 @@ class OpenAIReasoningFinishReasonTests(LoggedTestCase):
         self.client.client = MagicMock()
 
     def _send(self, response: responses_types.Response) -> dict | None:
-        with patch.object(
-            OpenAIReasoningClient, "_get_client_response", return_value=response
-        ):
+        with patch.object(OpenAIReasoningClient, "_get_client_response", return_value=response):
             return self.client._send_messages(_make_request(), temperature=None)
 
     def test_completed_response_is_not_truncated(self) -> None:
@@ -274,9 +254,7 @@ class OpenAIReasoningFinishReasonTests(LoggedTestCase):
         result = self._send(_make_response())
         assert result is not None
         self.assertLoggedEqual("text", "Bonjour.", result.get("text"))
-        self.assertLoggedEqual(
-            "finish_reason", "completed", result.get("finish_reason")
-        )
+        self.assertLoggedEqual("finish_reason", "completed", result.get("finish_reason"))
 
     def test_max_output_tokens_maps_to_length(self) -> None:
         """status=incomplete with reason max_output_tokens is reported as a token limit."""
@@ -297,12 +275,8 @@ class OpenAIReasoningFinishReasonTests(LoggedTestCase):
 
     def test_truncated_response_returns_token_limit_translation(self) -> None:
         """A truncated response is returned flagged, so the translator splits the batch."""
-        response = _make_response(
-            "incomplete", "Bonj", incomplete_reason="max_output_tokens"
-        )
-        with patch.object(
-            OpenAIReasoningClient, "_get_client_response", return_value=response
-        ):
+        response = _make_response("incomplete", "Bonj", incomplete_reason="max_output_tokens")
+        with patch.object(OpenAIReasoningClient, "_get_client_response", return_value=response):
             translation = self.client._request_translation(_make_request())
         self.assertLoggedTrue(
             "reached token limit",
@@ -313,21 +287,15 @@ class OpenAIReasoningFinishReasonTests(LoggedTestCase):
     def test_content_filter_raises(self) -> None:
         """status=incomplete with reason content_filter is an error, not a translation."""
         with self.assertRaises(TranslationResponseError):
-            self._send(
-                _make_response("incomplete", "Bon", incomplete_reason="content_filter")
-            )
+            self._send(_make_response("incomplete", "Bon", incomplete_reason="content_filter"))
 
     def test_reasoning_content_does_not_leak_into_text(self) -> None:
         """reasoning_text content stays out of the translation; the summary is the reasoning."""
         reasoning_item = ResponseReasoningItem.model_construct(
             id="rs_test",
             type="reasoning",
-            content=[
-                Content.model_construct(type="reasoning_text", text="Thinking hard")
-            ],
-            summary=[
-                Summary.model_construct(type="summary_text", text="Short summary")
-            ],
+            content=[Content.model_construct(type="reasoning_text", text="Thinking hard")],
+            summary=[Summary.model_construct(type="summary_text", text="Short summary")],
         )
         text, reasoning = self.client._extract_text_content(
             _make_response(reasoning_item=reasoning_item)
@@ -337,16 +305,12 @@ class OpenAIReasoningFinishReasonTests(LoggedTestCase):
 
     def test_streaming_incomplete_event_reports_length(self) -> None:
         """A response.incomplete stream event is not accepted as a complete translation."""
-        response = _make_response(
-            "incomplete", "Bonj", incomplete_reason="max_output_tokens"
-        )
+        response = _make_response("incomplete", "Bonj", incomplete_reason="max_output_tokens")
         event = ResponseIncompleteEvent.model_construct(
             response=response, type="response.incomplete", sequence_number=1
         )
         self.client.client.responses.create.return_value = iter([event])  # type: ignore[union-attr]
 
-        result = self.client._send_messages(
-            _make_request(streaming=True), temperature=None
-        )
+        result = self.client._send_messages(_make_request(streaming=True), temperature=None)
         assert result is not None
         self.assertLoggedEqual("finish_reason", "length", result.get("finish_reason"))

@@ -15,9 +15,7 @@ class SubtitleBatcher:
         default_scene_threshold = 300.0 if self.large_context_mode else 30.0
 
         self.min_batch_size: int = settings.get_int("min_batch_size") or 1
-        self.max_batch_size: int = (
-            settings.get_int("max_batch_size") or default_max_batch
-        )
+        self.max_batch_size: int = settings.get_int("max_batch_size") or default_max_batch
         self.fix_overlaps: bool = settings.get_bool("prevent_overlapping_times", False)
 
         scene_threshold_seconds: float = (
@@ -57,9 +55,7 @@ class SubtitleBatcher:
 
         return scenes
 
-    def CreateNewScene(
-        self, scenes: list[SubtitleScene], current_lines: list[SubtitleLine]
-    ):
+    def CreateNewScene(self, scenes: list[SubtitleScene], current_lines: list[SubtitleLine]):
         """
         Create a scene and add lines to it in batches
         """

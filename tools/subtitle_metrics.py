@@ -114,16 +114,12 @@ def _to_ms(hours: str, minutes: str, seconds: str, millis: str) -> int:
 
 def parse_subtitles(path: Path) -> list[Cue]:
     """Parse an SRT/VTT file into cues, stripping markup from the text"""
-    content = path.read_text(encoding="utf-8-sig", errors="replace").replace(
-        "\r\n", "\n"
-    )
+    content = path.read_text(encoding="utf-8-sig", errors="replace").replace("\r\n", "\n")
 
     cues: list[Cue] = []
     for block in regex.split(r"\n\s*\n", content.strip()):
         block_lines = block.split("\n")
-        timecode_index = next(
-            (i for i, line in enumerate(block_lines) if "-->" in line), None
-        )
+        timecode_index = next((i for i, line in enumerate(block_lines) if "-->" in line), None)
         if timecode_index is None:
             continue
 
@@ -182,12 +178,10 @@ def compute_metrics(cues: list[Cue]) -> Metrics:
         length_p90=_percentile(lengths, 0.9),
         length_p99=_percentile(lengths, 0.99),
         lines_over={
-            limit: sum(1 for length in lengths if length > limit)
-            for limit in LINE_LENGTH_LIMITS
+            limit: sum(1 for length in lengths if length > limit) for limit in LINE_LENGTH_LIMITS
         },
         lines_per_cue={
-            count: sum(1 for cue in cues if len(cue.lines) == count)
-            for count in LINES_PER_CUE
+            count: sum(1 for cue in cues if len(cue.lines) == count) for count in LINES_PER_CUE
         },
         more_than_two_lines=sum(1 for cue in cues if len(cue.lines) > 2),
         has_cps=bool(cps_values),
@@ -207,14 +201,11 @@ def compute_metrics(cues: list[Cue]) -> Metrics:
         min_gap_ms=min(gaps, default=0),
         short_gaps=sum(1 for g in gaps if g < MIN_GAP_MS),
         overlaps=sum(1 for g in gaps if g < 0),
-        dash_cues=sum(
-            1 for cue in cues if any(DASH_PATTERN.match(line) for line in cue.lines)
-        ),
+        dash_cues=sum(1 for cue in cues if any(DASH_PATTERN.match(line) for line in cue.lines)),
         two_speaker_cues=sum(
             1
             for cue in cues
-            if len(cue.lines) == 2
-            and all(DASH_PATTERN.match(line) for line in cue.lines)
+            if len(cue.lines) == 2 and all(DASH_PATTERN.match(line) for line in cue.lines)
         ),
     )
 
@@ -276,9 +267,7 @@ def report(cues: list[Cue], source: list[Cue] | None, path: Path) -> None:
         print("\nAgainst source")
         print(f"  source cues: {len(source)}   delta: {delta:+d} ({percentage:+.1f}%)")
         if abs(percentage) > 3.0:
-            print(
-                "  note: a large delta means cues are being split or merged downstream"
-            )
+            print("  note: a large delta means cues are being split or merged downstream")
 
 
 def compare_metrics(
@@ -348,11 +337,7 @@ def compare_metrics(
         )
         for threshold in CPS_THRESHOLDS
     ]
-    rows.append(
-        DeltaRow(
-            "min display time (ms)", baseline.min_duration_ms, new.min_duration_ms, 0
-        )
-    )
+    rows.append(DeltaRow("min display time (ms)", baseline.min_duration_ms, new.min_duration_ms, 0))
     rows += [
         rate(
             f"cues < {threshold} ms",
@@ -400,9 +385,7 @@ def compare_metrics(
     return rows
 
 
-def report_comparison(
-    new_path: Path, baseline_path: Path, source: list[Cue] | None
-) -> int:
+def report_comparison(new_path: Path, baseline_path: Path, source: list[Cue] | None) -> int:
     """Print each metric of a new translation next to its baseline and the delta"""
     new_cues = parse_subtitles(new_path)
     baseline_cues = parse_subtitles(baseline_path)
@@ -433,9 +416,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument(
-        "subtitles", type=Path, nargs="+", help="subtitle files to measure"
-    )
+    parser.add_argument("subtitles", type=Path, nargs="+", help="subtitle files to measure")
     parser.add_argument(
         "--source",
         type=Path,

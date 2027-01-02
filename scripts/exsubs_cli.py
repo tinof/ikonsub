@@ -7,9 +7,7 @@ from PySubtrans.MKV import TranslationMode
 
 def build_parser() -> argparse.ArgumentParser:
     """Build the exsubs argument parser."""
-    parser = argparse.ArgumentParser(
-        description="Extract and translate subtitles from MKV files"
-    )
+    parser = argparse.ArgumentParser(description="Extract and translate subtitles from MKV files")
     parser.add_argument("file", nargs="?", help="MKV file to process (optional)")
 
     # Create a mutually exclusive group for translation modes
@@ -42,9 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Disable subtitle filtering (preserve music cues, fonts, effects, etc.)",
     )
-    parser.add_argument(
-        "--no-progress", action="store_true", help="Disable progress bars"
-    )
+    parser.add_argument("--no-progress", action="store_true", help="Disable progress bars")
     parser.add_argument(
         "--no-metrics",
         action="store_true",

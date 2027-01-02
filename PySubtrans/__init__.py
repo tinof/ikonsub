@@ -140,9 +140,7 @@ def init_subtitles(
     subs = init_subtitles(content=srt_content)
     """
     if filepath and content:
-        raise SubtitleError(
-            "Only one of 'filepath' or 'content' should be provided, not both."
-        )
+        raise SubtitleError("Only one of 'filepath' or 'content' should be provided, not both.")
 
     if filepath:
         subtitles = Subtitles(filepath)
@@ -225,8 +223,7 @@ def init_translation_provider(
 
     if not translation_provider.ValidateSettings():
         message = (
-            translation_provider.validation_message
-            or f"Invalid settings for provider {provider}"
+            translation_provider.validation_message or f"Invalid settings for provider {provider}"
         )
         raise SubtitleError(message)
 
@@ -274,9 +271,7 @@ def init_translator(
     """
     options = Options(settings)
 
-    translation_provider = translation_provider or TranslationProvider.get_provider(
-        options
-    )
+    translation_provider = translation_provider or TranslationProvider.get_provider(options)
 
     if not translation_provider.ValidateSettings():
         message = (

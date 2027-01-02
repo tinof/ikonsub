@@ -103,13 +103,9 @@ Dialogue: 0,0:00:07.00,0:00:09.00,Default,,0,0,0,,Third subtitle line
         data = self.handler.parse_string(self.sample_ssa_content)
         lines = data.lines
 
-        self.assertLoggedEqual(
-            "Parsed line count", len(self.expected_lines), len(lines)
-        )
+        self.assertLoggedEqual("Parsed line count", len(self.expected_lines), len(lines))
 
-        for i, (expected, actual) in enumerate(
-            zip(self.expected_lines, lines, strict=True)
-        ):
+        for i, (expected, actual) in enumerate(zip(self.expected_lines, lines, strict=True)):
             with self.subTest(line_number=i + 1):
                 self.assertEqual(actual.number, expected.number)
                 self.assertEqual(actual.start, expected.start)
@@ -120,9 +116,7 @@ Dialogue: 0,0:00:07.00,0:00:09.00,Default,,0,0,0,,Third subtitle line
     def test_load_file(self):
         """Test parsing from file path."""
 
-        with tempfile.NamedTemporaryFile(
-            "w", delete=False, suffix=".ass", encoding="utf-8"
-        ) as f:
+        with tempfile.NamedTemporaryFile("w", delete=False, suffix=".ass", encoding="utf-8") as f:
             f.write(self.sample_ssa_content)
             temp_path = f.name
 
@@ -173,9 +167,7 @@ Dialogue: 0,0:00:07.00,0:00:09.00,Default,,0,0,0,,Third subtitle line
         self.assertIn("[Script Info]", result)
         self.assertIn("[V4+ Styles]", result)
         self.assertIn("[Events]", result)
-        self.assertIn(
-            "Dialogue: 0,0:00:01.50,0:00:03.00,Default,,0,0,0,,Test subtitle", result
-        )
+        self.assertIn("Dialogue: 0,0:00:01.50,0:00:03.00,Default,,0,0,0,,Test subtitle", result)
 
     def test_compose_lines_with_line_breaks(self):
         """Test composition with line breaks."""
@@ -251,9 +243,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         round_trip_data = self.handler.parse_string(composed)
         round_trip_lines = round_trip_data.lines
 
-        self.assertLoggedEqual(
-            "Original line count", len(original_lines), len(round_trip_lines)
-        )
+        self.assertLoggedEqual("Original line count", len(original_lines), len(round_trip_lines))
 
         # Validate metadata preservation
         self.assertLoggedEqual(
@@ -261,9 +251,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             original_data.metadata["pysubs2_format"],
             round_trip_data.metadata["pysubs2_format"],
         )
-        self.assertLoggedIn(
-            "Original metadata contains styles", "styles", original_data.metadata
-        )
+        self.assertLoggedIn("Original metadata contains styles", "styles", original_data.metadata)
         self.assertLoggedIn(
             "Round-trip metadata contains styles", "styles", round_trip_data.metadata
         )
@@ -418,9 +406,7 @@ Dialogue: 0,0:00:07.00,0:00:09.00,Default,,0,0,0,,Normal text with\\Nline break
         # Verify HTML conversion occurred
         self.assertEqual(len(original_lines), 3)
 
-        self.assertLoggedEqual(
-            "Italic line", "<i>This is italic text</i>", original_lines[0].text
-        )
+        self.assertLoggedEqual("Italic line", "<i>This is italic text</i>", original_lines[0].text)
 
         self.assertLoggedEqual(
             "Mixed formatting",
@@ -455,9 +441,7 @@ Dialogue: 0,0:00:07.00,0:00:09.00,Default,,0,0,0,,Normal text with\\Nline break
         self.assertLoggedIn(
             "Italic SSA tag in output", "{\\i1}This is italic text{\\i0}", composed_ass
         )
-        self.assertLoggedIn(
-            "Bold SSA tag in output", "{\\b1}This is bold{\\b0}", composed_ass
-        )
+        self.assertLoggedIn("Bold SSA tag in output", "{\\b1}This is bold{\\b0}", composed_ass)
 
     def test_comprehensive_ssa_tag_preservation(self):
         """Test that comprehensive SSA override tags are preserved in metadata."""
@@ -557,17 +541,14 @@ Dialogue: 0,0:00:13.00,0:00:15.00,Default,,0,0,0,,{\\i1}Italic with {\\b1}bold{\
             "Multi-block tags restored", "{\\pos(50,100)}{\\c&H00FF00&}" in composed_ass
         )
 
-        self.assertIn(
-            "{\\pos(100,200)\\an5\\fs20}Complex positioned text", composed_ass
-        )
+        self.assertIn("{\\pos(100,200)\\an5\\fs20}Complex positioned text", composed_ass)
         self.assertIn("{\\pos(50,100)}{\\c&H00FF00&}Multiple tag blocks", composed_ass)
 
         # Verify round-trip preservation of metadata
         rt_complex = round_trip_lines[0]
         self.assertLoggedTrue(
             "Round-trip metadata preserved",
-            rt_complex.metadata.get("override_tags_start", "")
-            == "{\\pos(100,200)\\an5\\fs20}",
+            rt_complex.metadata.get("override_tags_start", "") == "{\\pos(100,200)\\an5\\fs20}",
         )
 
         self.assertEqual(rt_complex.text, "Complex positioned text")
@@ -602,9 +583,7 @@ Dialogue: 0,0:00:13.00,0:00:15.00,Default,,0,0,0,,{\\i1}Italic with {\\b1}bold{\
         for ssa_input, expected_metadata in extraction_cases:
             with self.subTest(input=ssa_input):
                 result = self.handler._extract_whole_line_tags(ssa_input)
-                self.assertLoggedEqual(
-                    f"Extract: {ssa_input}", expected_metadata, result
-                )
+                self.assertLoggedEqual(f"Extract: {ssa_input}", expected_metadata, result)
 
         # Test restoration function
         restoration_cases = [
@@ -710,18 +689,12 @@ Dialogue: 0,0:00:04.00,0:00:06.00,Default,,0,0,0,,{\\c&H00FF00&\\b1}Green bold t
         self.assertLoggedEqual(
             "Composite italic in GUI", "<i>Italic positioned text</i>", italic_line.text
         )
-        self.assertEqual(
-            italic_line.metadata.get("override_tags_start"), "{\\pos(100,200)}"
-        )
+        self.assertEqual(italic_line.metadata.get("override_tags_start"), "{\\pos(100,200)}")
 
         # Verify bold formatting preserved in GUI
         bold_line = lines[1]
-        self.assertLoggedEqual(
-            "Composite bold in GUI", "<b>Green bold text</b>", bold_line.text
-        )
-        self.assertEqual(
-            bold_line.metadata.get("override_tags_start"), "{\\c&H00FF00&}"
-        )
+        self.assertLoggedEqual("Composite bold in GUI", "<b>Green bold text</b>", bold_line.text)
+        self.assertEqual(bold_line.metadata.get("override_tags_start"), "{\\c&H00FF00&}")
 
         # Test round-trip - verify both positioning and formatting restored
         composed = self.handler.compose(data)
