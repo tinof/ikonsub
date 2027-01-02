@@ -23,13 +23,9 @@ from PySubtrans.MKV import (
     preprocess_timecodes,
 )
 from PySubtrans.MKV.Config import (
-    CLAUDE_PARALLEL_MAX_BATCH_SIZE,
-    CLAUDE_PARALLEL_MIN_BATCH_SIZE,
-    CLAUDE_PARALLEL_SCENE_THRESHOLD,
     CLAUDE_PARALLEL_WORKERS,
     GEMINI_DEFAULT_MODEL,
     MODE_TO_DEFAULT_MODEL,
-    MODE_TO_RATE_LIMIT,
     OPENAI_DEFAULT_MODEL,
     MKVConfig,
     TranslationMode,
@@ -38,50 +34,39 @@ from PySubtrans.MKV.Config import (
     gemini_thinking_level,
     parallel_claude_settings,
 )
-from PySubtrans.Options import env_bool
+from PySubtrans.Options import Options, env_bool
+from PySubtrans.SettingsType import SettingType
 from PySubtrans.SubtitleProject import SubtitleProject
 from PySubtrans.TranslationResume import TranslationResume
 from PySubtrans.UsageLedger import USAGE_FILE
 from scripts.pipeline_helpers import (
     FINNISH_FIXER_COMMAND,
-    FLASH_MAX_BATCH_SIZE,
-    FLASH_MIN_BATCH_SIZE,
-    FLASH_SCENE_THRESHOLD,
-    GEMINI_FLASH_MODEL_SUFFIX,
-    GEMINI_MAX_BATCH_SIZE,
     GEMINI_MAX_CONTEXT_SUMMARIES,
-    GEMINI_MIN_BATCH_SIZE,
-    GEMINI_SCENE_THRESHOLD,
-    LARGE_CONTEXT_MAX_BATCH_SIZE,
-    LARGE_CONTEXT_MIN_BATCH_SIZE,
-    LARGE_CONTEXT_SCENE_THRESHOLD,
-    PARALLEL_MAX_BATCH_SIZE,
     READABILITY_SETTINGS,
     IncompleteTranslationError,
     TranslationMetrics,
     TranslationProgress,
     _build_translated_output_path,
     _check_translation_complete,
-    _determine_gemini_rate_limit,
     _env_default_mode,
     _fix_finnish_subtitles,
-    _normalise_model_name,
     _normalise_translated_output,
     _output_signature,
     _print_instruction_file,
     _set_aside_partial_output,
-    _using_vertex,
-    _vertex_location,
-    _vertex_project,
     console,
 )
 from scripts.transubs_helpers import (
+    RunSettings,
     _add_context_arguments,
     _check_context_arguments,
     _is_already_translated,
     _is_translated_file,
     _parallel_batches,
     _parse_season_episode,
+    _transubs_batch_sizes,
+    _transubs_rate_limit,
+    _vertex_settings,
 )
 
 # Configure rich console and logging
@@ -96,233 +81,133 @@ GEMINI_PARALLEL_WORKERS = 8
 
 SUBTITLE_EXTENSIONS = {".srt", ".ass", ".ssa", ".vtt"}
 
+PROVIDER_FLAG_TO_MODE = {
+    "gemini": TranslationMode.GEMINI,
+    "gpt": TranslationMode.CHATGPT,
+    "claude": TranslationMode.CLAUDE,
+}
 
-def translate_srt_file(  # noqa: PLR0915 -- E5.5
-    sub_file: Path,
-    target_language: str | None,
-    provider_flag: str | None,
-    show_progress: bool = True,
-    show_metrics: bool = True,
-    proofread: bool = False,
-    filter_subs: bool = True,
-    title: str | None = None,
-    description: str | None = None,
-) -> bool:
-    """Translate one subtitle file. Return False if fix-finnish-subs failed.
+MODE_TO_PROVIDER = {
+    TranslationMode.GEMINI: "Gemini",
+    TranslationMode.CHATGPT: "OpenAI",
+    TranslationMode.CLAUDE: "Claude",
+}
 
-    A failed or incomplete translation raises, after moving any partial output aside.
-    """
-    # Preprocess the input file in place
-    preprocess_timecodes(sub_file)
-    if filter_subs:
-        filter_subtitles(sub_file)
-    postprocess_timecodes(sub_file)
 
-    # Provider mapping
-    provider_map = {
-        TranslationMode.GEMINI: "Gemini",
-        TranslationMode.CHATGPT: "OpenAI",
-        TranslationMode.CLAUDE: "Claude",
-    }
-
-    mode = {
-        "gemini": TranslationMode.GEMINI,
-        "gpt": TranslationMode.CHATGPT,
-        "claude": TranslationMode.CLAUDE,
-    }.get(provider_flag or "gemini", TranslationMode.GEMINI)
-
-    provider = provider_map.get(mode, "Gemini")
-    model = MODE_TO_DEFAULT_MODEL[mode]
-
-    # Tuned defaults and rate limits
-    scene_threshold = float(os.getenv("SCENE_THRESHOLD") or 60.0)
-    min_batch_size = int(os.getenv("MIN_BATCH_SIZE") or 10)
-    max_batch_size = int(os.getenv("MAX_BATCH_SIZE") or 50)
-    max_context_summaries = int(os.getenv("MAX_CONTEXT_SUMMARIES") or 10)
-    rate_limit: float | None = None
+def _resolve_run_settings(provider_flag: str | None) -> RunSettings:
+    """Resolve provider, model, batching and pacing from the flag and the environment."""
+    mode = PROVIDER_FLAG_TO_MODE.get(provider_flag or "gemini", TranslationMode.GEMINI)
     thinking_level: str | None = None
-
-    # Check for large context mode
-    # Default to True for Gemini, False for others, unless explicitly set
-    large_context_mode = env_bool("LARGE_CONTEXT_MODE", mode == TranslationMode.GEMINI)
-
     if mode == TranslationMode.GEMINI:
         model = os.getenv("GEMINI_MODEL") or GEMINI_DEFAULT_MODEL
         thinking_level = gemini_thinking_level(model)
-
-        # Only apply manual tuning if large_context_mode is NOT enabled
-        if not large_context_mode:
-            normalised = _normalise_model_name(model)
-            if normalised and GEMINI_FLASH_MODEL_SUFFIX in normalised:
-                scene_threshold = float(os.getenv("SCENE_THRESHOLD") or FLASH_SCENE_THRESHOLD)
-                min_batch_size = int(os.getenv("MIN_BATCH_SIZE") or FLASH_MIN_BATCH_SIZE)
-                max_batch_size = int(os.getenv("MAX_BATCH_SIZE") or FLASH_MAX_BATCH_SIZE)
-            else:
-                scene_threshold = float(os.getenv("SCENE_THRESHOLD") or GEMINI_SCENE_THRESHOLD)
-                min_batch_size = int(os.getenv("MIN_BATCH_SIZE") or GEMINI_MIN_BATCH_SIZE)
-                max_batch_size = int(os.getenv("MAX_BATCH_SIZE") or GEMINI_MAX_BATCH_SIZE)
-        else:
-            # If large context mode is on, let SubtitleBatcher handle defaults (or use env overrides)
-            if not os.getenv("SCENE_THRESHOLD"):
-                scene_threshold = LARGE_CONTEXT_SCENE_THRESHOLD
-            if not os.getenv("MAX_BATCH_SIZE"):
-                max_batch_size = (
-                    PARALLEL_MAX_BATCH_SIZE
-                    if _parallel_batches(mode)
-                    else LARGE_CONTEXT_MAX_BATCH_SIZE
-                )
-            if not os.getenv("MIN_BATCH_SIZE"):
-                min_batch_size = LARGE_CONTEXT_MIN_BATCH_SIZE
-
-        max_context_summaries = int(
-            os.getenv("MAX_CONTEXT_SUMMARIES") or GEMINI_MAX_CONTEXT_SUMMARIES
-        )
-        if _using_vertex():
-            # Vertex uses dynamic shared quota - there is no fixed RPM to respect;
-            # transient 429s are absorbed by the client's exponential backoff
-            rate_limit = None
-        else:
-            rate_limit = _determine_gemini_rate_limit(model)
-            os.environ.setdefault("GEMINI_RATE_LIMIT", str(int(rate_limit)))
+        max_context_summaries = GEMINI_MAX_CONTEXT_SUMMARIES
     elif mode == TranslationMode.CHATGPT:
         model = os.getenv("OPENAI_MODEL") or OPENAI_DEFAULT_MODEL
-        scene_threshold = float(os.getenv("SCENE_THRESHOLD") or 120.0)
-        min_batch_size = int(os.getenv("MIN_BATCH_SIZE") or 30)
-        max_batch_size = int(os.getenv("MAX_BATCH_SIZE") or 100)
-        max_context_summaries = int(os.getenv("MAX_CONTEXT_SUMMARIES") or 6)
-        try:
-            base_rate = os.getenv("OPENAI_RATE_LIMIT") or MODE_TO_RATE_LIMIT.get(mode, "")
-            rate_limit = float(base_rate) if base_rate else None
-        except ValueError:
-            rate_limit = None
+        max_context_summaries = 6
     else:
-        if mode == TranslationMode.CLAUDE:
-            model = os.getenv("CLAUDE_MODEL") or model
-            if _parallel_batches(mode):
-                scene_threshold = float(
-                    os.getenv("SCENE_THRESHOLD") or CLAUDE_PARALLEL_SCENE_THRESHOLD
-                )
-                min_batch_size = int(os.getenv("MIN_BATCH_SIZE") or CLAUDE_PARALLEL_MIN_BATCH_SIZE)
-                max_batch_size = int(os.getenv("MAX_BATCH_SIZE") or CLAUDE_PARALLEL_MAX_BATCH_SIZE)
-        rate_value = (
-            mode == TranslationMode.CLAUDE and os.getenv("CLAUDE_RATE_LIMIT")
-        ) or MODE_TO_RATE_LIMIT.get(mode)
-        if rate_value:
-            try:
-                rate_limit = float(rate_value)
-            except ValueError:
-                rate_limit = None
+        model = os.getenv("CLAUDE_MODEL") or MODE_TO_DEFAULT_MODEL[mode]
+        max_context_summaries = 10
 
-    if min_batch_size > max_batch_size and not os.getenv("MIN_BATCH_SIZE"):
-        # SubtitleBatcher rejects min > max; MAX_BATCH_SIZE alone must stay usable
-        min_batch_size = max_batch_size
+    # On by default for Gemini only
+    large_context_mode = env_bool("LARGE_CONTEXT_MODE", mode == TranslationMode.GEMINI)
+    parallel_batches = _parallel_batches(mode)
+    scene_threshold, min_batch_size, max_batch_size = _transubs_batch_sizes(
+        mode, model, large_context_mode, parallel_batches
+    )
+    return RunSettings(
+        mode=mode,
+        provider=MODE_TO_PROVIDER[mode],
+        model=model,
+        scene_threshold=scene_threshold,
+        min_batch_size=min_batch_size,
+        max_batch_size=max_batch_size,
+        max_context_summaries=int(os.getenv("MAX_CONTEXT_SUMMARIES") or max_context_summaries),
+        large_context_mode=large_context_mode,
+        parallel_batches=parallel_batches,
+        rate_limit=_transubs_rate_limit(mode, model),
+        thinking_level=thinking_level,
+    )
 
-    # Vertex settings
-    settings_vertex: dict[str, str | bool] = {}
-    if mode == TranslationMode.GEMINI:
-        use_vertex = _using_vertex()
-        settings_vertex["use_vertex"] = use_vertex
-        if use_vertex:
-            project = _vertex_project()
-            location = _vertex_location()
-            if project:
-                settings_vertex["vertex_project"] = project
-            if location:
-                settings_vertex["vertex_location"] = location
 
-    # Resolve effective language and instruction file via MKVConfig (same as exsubs)
-    effective_language = target_language or MKVConfig().target_language
-    lang_code = MKVConfig.get_language_code(effective_language)
-    config = MKVConfig(target_language=effective_language)
-
-    # Build options
-    settings = {
-        "provider": provider,
-        "target_language": effective_language,
+def _build_translation_settings(
+    run: RunSettings, language: str, title: str | None, description: str | None
+) -> dict[str, SettingType]:
+    """Build the settings for init_options."""
+    default_workers = (
+        CLAUDE_PARALLEL_WORKERS if run.mode == TranslationMode.CLAUDE else GEMINI_PARALLEL_WORKERS
+    )
+    settings: dict[str, SettingType] = {
+        "provider": run.provider,
+        "target_language": language,
         **READABILITY_SETTINGS,
-        "model": model,
-        "scene_threshold": scene_threshold,
-        "min_batch_size": min_batch_size,
-        "max_batch_size": max_batch_size,
-        "max_context_summaries": max_context_summaries,
-        "large_context_mode": large_context_mode,
+        "model": run.model,
+        "scene_threshold": run.scene_threshold,
+        "min_batch_size": run.min_batch_size,
+        "max_batch_size": run.max_batch_size,
+        "max_context_summaries": run.max_context_summaries,
+        "large_context_mode": run.large_context_mode,
         # Batches sent concurrently, each with source-text context instead of the
         # translated summaries of earlier batches (SubtitleTranslator._translate_parallel).
-        "parallel_batches": _parallel_batches(mode),
-        "max_parallel_workers": int(
-            os.getenv("MAX_PARALLEL_WORKERS")
-            or (
-                CLAUDE_PARALLEL_WORKERS
-                if mode == TranslationMode.CLAUDE
-                else GEMINI_PARALLEL_WORKERS
-            )
-        ),
+        "parallel_batches": run.parallel_batches,
+        "max_parallel_workers": int(os.getenv("MAX_PARALLEL_WORKERS") or default_workers),
     }
-    if mode == TranslationMode.CLAUDE and settings["parallel_batches"]:
+    if run.mode == TranslationMode.CLAUDE and run.parallel_batches:
         settings.update(parallel_claude_settings())
-    if rate_limit:
-        settings["rate_limit"] = rate_limit
-    settings.update(settings_vertex)
-    if thinking_level:
-        settings["thinking_level"] = thinking_level
+    if run.rate_limit:
+        settings["rate_limit"] = run.rate_limit
+    settings.update(_vertex_settings(run.mode))
+    if run.thinking_level:
+        settings["thinking_level"] = run.thinking_level
     # The title fills the prompt's "[ for movie]"; the description becomes <description>
     settings.update({k: v for k, v in (("movie_name", title), ("description", description)) if v})
 
-    # Resolve instruction file (same logic as exsubs via MKVConfig)
+    # Resolve the instruction file via MKVConfig (same as exsubs)
+    config = MKVConfig(target_language=language)
     if config.instruction_file:
         settings["instruction_file"] = str(config.instruction_file)
+    return settings
 
-    # Display configuration information
 
+def _print_configuration(run: RunSettings, settings: dict[str, SettingType]) -> None:
     console.print("\n[bold cyan]Translation Configuration:[/bold cyan]")
-    console.print(f"  Provider: {provider}")
-    console.print(f"  Model: {model}")
-    console.print(f"  Target Language: {effective_language}")
-    if mode == TranslationMode.CLAUDE:
+    console.print(f"  Provider: {run.provider}")
+    console.print(f"  Model: {run.model}")
+    console.print(f"  Target Language: {settings['target_language']}")
+    if run.mode == TranslationMode.CLAUDE:
         console.print(f"  Effort: {claude_effort()}")
-        if claude_speed(model):
+        if claude_speed(run.model):
             console.print("  Speed: fast (twice the token price)")
-    if thinking_level:
-        console.print(f"  Thinking level: {thinking_level}")
-    if settings["parallel_batches"]:
+    if run.thinking_level:
+        console.print(f"  Thinking level: {run.thinking_level}")
+    if run.parallel_batches:
         console.print(
-            f"  Batches: up to {max_batch_size} lines, {settings['max_parallel_workers']} in parallel"
+            f"  Batches: up to {run.max_batch_size} lines, "
+            f"{settings['max_parallel_workers']} in parallel"
         )
-    if rate_limit:
-        console.print(f"  Rate Limit: {rate_limit:.0f} RPM")
-    elif settings_vertex.get("use_vertex"):
+    if run.rate_limit:
+        console.print(f"  Rate Limit: {run.rate_limit:.0f} RPM")
+    elif settings.get("use_vertex"):
         console.print("  Rate Limit: none (Vertex dynamic shared quota)")
 
     console.print()
 
-    # Create project on the input file
+
+def _use_proofread_instructions(settings: dict[str, SettingType]) -> None:
+    """Replace the instruction file with the proofreading one, if it is there."""
+    inst_file = Path(__file__).parent.parent / "instructions" / "instructions (proofread).txt"
+    if inst_file.exists():
+        settings["instruction_file"] = str(inst_file)
+        console.print(f"  [green]Proofreading mode enabled[/green] (using {inst_file.name})")
+    else:
+        logger.warning(f"Proofread instructions not found at {inst_file}")
+
+
+def _prepare_project(
+    sub_file: Path, desired_path: Path, options: Options, run: RunSettings
+) -> SubtitleProject:
+    """Load the subtitles, preprocess them and batch them into scenes."""
     project = SubtitleProject(persistent=False)
-
-    if proofread:
-        # Locate the proofread instructions file
-        root_dir = Path(__file__).parent.parent
-        inst_file = root_dir / "instructions" / "instructions (proofread).txt"
-        if inst_file.exists():
-            settings["instruction_file"] = str(inst_file)
-            console.print(f"  [green]Proofreading mode enabled[/green] (using {inst_file.name})")
-        else:
-            logger.warning(f"Proofread instructions not found at {inst_file}")
-
-        # Override output language code to 'proofread' to avoid overwriting original/translated files
-        lang_code = "proofread"
-
-    # init_options loads the instruction file; Options() alone leaves instructions unset.
-    # Must stay after the proofread block above, which overrides instruction_file.
-    options = init_options(**settings)
-
-    # Display instruction file info, and confirm the instructions were actually loaded
-    inst_file_raw = options.get("instruction_file")
-    inst_file_path = Path(str(inst_file_raw)) if inst_file_raw else None
-    _print_instruction_file(inst_file_path, options, resolved=True)
-
-    console.print()
-
-    desired_path = _build_translated_output_path(sub_file, lang_code)
     project.InitialiseProject(str(sub_file), str(desired_path))
     project.UpdateProjectSettings(options)
 
@@ -335,10 +220,27 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
     if project.subtitles:
         batch_subtitles(
             project.subtitles,
-            scene_threshold=scene_threshold,
-            min_batch_size=min_batch_size,
-            max_batch_size=max_batch_size,
+            scene_threshold=run.scene_threshold,
+            min_batch_size=run.min_batch_size,
+            max_batch_size=run.max_batch_size,
         )
+    return project
+
+
+def _translate_project(
+    project: SubtitleProject,
+    options: Options,
+    sub_file: Path,
+    desired_path: Path,
+    run: RunSettings,
+    *,
+    show_progress: bool,
+    show_metrics: bool,
+) -> None:
+    """Translate the project, reusing the batches an earlier failed run saved.
+
+    A failed or incomplete translation raises, after moving any partial output aside.
+    """
     resume = TranslationResume(options, desired_path)
     restored_batches = resume.Restore(project.subtitles)
 
@@ -356,7 +258,9 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
 
     translator = init_translator(options)
     resume.Attach(translator)
-    metrics = TranslationMetrics() if (show_metrics and mode == TranslationMode.GEMINI) else None
+    metrics = (
+        TranslationMetrics() if (show_metrics and run.mode == TranslationMode.GEMINI) else None
+    )
     progress = TranslationProgress() if show_progress else None
     start = time.perf_counter()
     planned_output = Path(
@@ -387,8 +291,65 @@ def translate_srt_file(  # noqa: PLR0915 -- E5.5
             progress.detach(translator, final=True)
         if metrics:
             metrics.detach(translator)
-            metrics.render(time.perf_counter() - start, total_lines, total_batches, rate_limit)
+            metrics.render(time.perf_counter() - start, total_lines, total_batches, run.rate_limit)
     resume.Clear()
+
+
+def translate_srt_file(
+    sub_file: Path,
+    target_language: str | None,
+    provider_flag: str | None,
+    show_progress: bool = True,
+    show_metrics: bool = True,
+    proofread: bool = False,
+    filter_subs: bool = True,
+    title: str | None = None,
+    description: str | None = None,
+) -> bool:
+    """Translate one subtitle file. Return False if fix-finnish-subs failed.
+
+    A failed or incomplete translation raises, after moving any partial output aside.
+    """
+    # Preprocess the input file in place
+    preprocess_timecodes(sub_file)
+    if filter_subs:
+        filter_subtitles(sub_file)
+    postprocess_timecodes(sub_file)
+
+    run = _resolve_run_settings(provider_flag)
+    language = target_language or MKVConfig().target_language
+    settings = _build_translation_settings(run, language, title, description)
+    _print_configuration(run, settings)
+
+    lang_code = MKVConfig.get_language_code(language)
+    if proofread:
+        _use_proofread_instructions(settings)
+        # Its own output name, so proofreading never overwrites the original or a translation
+        lang_code = "proofread"
+
+    # init_options loads the instruction file; Options() alone leaves instructions unset.
+    # Must stay after the proofread block above, which overrides instruction_file.
+    options = init_options(**settings)
+
+    # Display instruction file info, and confirm the instructions were actually loaded
+    inst_file_raw = options.get("instruction_file")
+    inst_file_path = Path(str(inst_file_raw)) if inst_file_raw else None
+    _print_instruction_file(inst_file_path, options, resolved=True)
+
+    console.print()
+
+    desired_path = _build_translated_output_path(sub_file, lang_code)
+    project = _prepare_project(sub_file, desired_path, options, run)
+    _translate_project(
+        project,
+        options,
+        sub_file,
+        desired_path,
+        run,
+        show_progress=show_progress,
+        show_metrics=show_metrics,
+    )
+
     # Normalise the file name, then run fix-finnish-subs once
     normalised = _normalise_translated_output(sub_file, desired_path, target_language, lang_code)
     if not normalised.exists():

@@ -41,16 +41,15 @@ what it learned changes the plan, and `/ship:roadmap-next` confirms it instead o
 something changed. A **Checked** bullet (date, commit, `file:line`) on each examined item lets a later
 run re-check only what changed since that commit.
 
-### Next up (checked 2027-01-01 at main@c57c70f)
-<!-- roadmap-next: rev=7 scope=all config=c505813f60e1 probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=ba8e54916d14 -->
+### Next up (checked 2027-01-02 at main@f5da8d4)
+<!-- roadmap-next: rev=7 scope=all config=897c8c15b35f probes=credentials:ok,gemini-api-key:fail,media-tools:ok ready=87e8d94d53c7 -->
 
-1. **E5.5 Split `translate_srt_file` by phase** (priority 2). Gate: `make check && make test`, behaviour
-   unchanged. Why: the longest function left (176 statements). Branch `refactor/e5-5-split-translate-srt-file`.
-2. **E5.6 Split `translate_subtitles` by phase** (priority 2). Gate: `make check && make test`, behaviour
-   unchanged. Why: the same work in `exsubs`. Branch `refactor/e5-6-split-translate-subtitles`.
-
-**Reassess:** owner-decision (steering 2027-01-02, second session): the Focus is F8.8, F9.2, E5.17 and
-E5.5; F8.8 ($8), F9.2 ($6) and F7.2 ($2, after F8.8) may run as agent runs with those caps.
+1. **E5.17 Add the four translator modules to the Tier 2 lists** (priority 2, Focus). Gate: both lists
+   name the four files; `make check`. Why: retry code from E5.4 gets the stricter review. Branch
+   `chore/e5-17-tier2-translator-modules`. Release: none.
+2. **F8.8 Measure the episode context and set its defaults** (priority 3, Focus). Gate: the measurement
+   and the decisions in the log. Why: it decides F2, F3 and F7.2; capped at $8. Branch
+   `feat/f8-8-measure-episode-context`. Release: minor if a default changes, else none.
 
 ### Waiting for the owner
 
@@ -193,17 +192,17 @@ whether F2 and F3 are built, F9.2 follows on the same baselines, and the E5 step
 ### E5: Code size
 
 - **Status:** Partial; the lint, the move gate and the splits of every non-test file over 800
-  lines and of seven long functions are in the log. Open: two marked functions (E5.5, E5.6) and the
-  Tier 2 lists for the new translator modules (E5.17).
+  lines and of eight long functions are in the log. Open: one marked function (E5.6) and the Tier 2
+  lists for the new translator modules (E5.17).
 - **Decided 2026-12-21 (owner):** `scripts/pipeline_helpers.py`, `scripts/vertex_setup.py` and
   `scripts/transubs_helpers.py` are Tier 2 paths and in `FINNISH_PIPELINE_FILES` (PR #72).
 - **Decided 2027-01-02 (owner):** the four modules split out of `SubtitleTranslator.py` join the Tier 2
   paths, because the retry code they hold is part of the Finnish readability contract. Not taken: the
   normal review.
-- [E5.5][desk] Split `translate_srt_file` (176 statements, `scripts/transubs.py:100`) by phase. Its
-  batch-size rules differ from `_resolve_batch_sizes` for parallel runs outside large-context mode
-  (Gemini 180 or 220 lines and OpenAI 100, not 150), so calling that helper changes behaviour. Gate:
-  `make check && make test`, behaviour unchanged. Needs: E5.3.
+- **Checked 2027-01-02 @f5da8d4:** tests patch `SubtitleProject`, `init_options`, `init_translator`,
+  `preprocess_subtitles` and `batch_subtitles` on the script module
+  (`tests/PySubtransTests/test_CliPipeline.py:568`), so a phase function that calls them stays in
+  `scripts/exsubs.py` (E5.6).
 - [E5.6][desk][batch] Split `translate_subtitles` (123 statements, `scripts/exsubs.py:239`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.2.
 - [E5.17][desk] Add `PySubtrans/BatchRetry.py`, `PySubtrans/ParallelTranslation.py`,
