@@ -128,7 +128,8 @@ The few existing exceptions are deliberate: the module-level `try`/`except Impor
 
 - Always run `make check` before finishing a task. It includes the tests.
 - `make check` also checks spelling (`instructions/` is left out: its wording is part of the prompt).
-- `make check` lints, format-checks and type-checks `PySubtrans/`, `scripts/`, `tools/` and `tests/`: ruff with a pinned `select` list (ruff 0.17 widened its defaults, so do not switch back to `extend-select`) at 100 columns, which also asks for annotations on every function outside `tests/`, and [ty](https://docs.astral.sh/ty/). Fix the cause of a type error; when that is not possible, name the rule (`# ty: ignore[rule-name]`), because ty fails on a bare or an unneeded ignore.
+- `make check` lints, format-checks and type-checks `PySubtrans/`, `scripts/`, `tools/` and `tests/`: ruff with a pinned `select` list (ruff 0.17 widened its defaults, so do not switch back to `extend-select`) at 100 columns, and [ty](https://docs.astral.sh/ty/). Fix the cause of a type error; when that is not possible, name the rule (`# ty: ignore[rule-name]`), because ty fails on a bare or an unneeded ignore.
+- The ruff rule sets are `E`, `F`, `I`, `UP`, `B`, `SIM`, `C4`, `PT`, `RUF`, `ANN` (annotations on every function outside `tests/`), `SLF` (no private members of another class) and `PLR0915` (at most 50 statements per function). `pyproject.toml` lists the exceptions and why they are there.
 - If needed for compatibility validation, run `uv run python tests/unit_tests.py`.
 
 ## Finnish Readability Pipeline (development notes)
