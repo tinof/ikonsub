@@ -23,7 +23,7 @@ commit trailers. A step without a gate, or with `Gate: TODO(owner)`, waits for t
 | `desk` | Code or doc work; needs nothing |
 | `owner` | Needs the owner: a decision, material or a test only they can run |
 | `reassess` | A stop point: its outcome decides what follows, so the next run re-plans |
-| `live` | A paid provider run: needs credentials (probe `credentials`) and the media tools (probe `media-tools`). Always paired with `owner`: the owner runs it or approves its scope |
+| `live` | A paid provider run: needs credentials (probe `credentials`) and the media tools (probe `media-tools`). Paired with `owner` until the owner approves its scope and budget in a Decided bullet |
 | `api-key` | Needs a Gemini API key in the environment (probe `gemini-api-key`): the Developer API path, which Vertex runs do not exercise |
 | `batch` | Routed to an unattended `/ship:roadmap-batch` run; set by `/ship:roadmap-init` or `/ship:roadmap-assess` with the owner's yes |
 
@@ -49,28 +49,27 @@ run re-check only what changed since that commit.
 2. **E5.6 Split `translate_subtitles` by phase** (priority 3). Gate: `make check && make test`, behaviour
    unchanged. Why: the same work in `exsubs`. Branch `refactor/e5-6-split-translate-subtitles`.
 
+**Reassess:** owner-decision (steering 2027-01-02): the Focus is E3.4 and F8.7, E3.4 may run as an
+agent run with a $5 cap, E5.17 is a desk step and E5.6 is routed to batch.
+
 ### Waiting for the owner
 
 Steps that need a decision, material or a test only the owner can provide. Other steps of the
 same item stay startable. `/ship:roadmap-next` reads this list; remove an entry when it is settled.
 
-- **D3.2, E3.4, F2.2, F3.1, F4.2, F7.2, F8.8, F9.2: paid live runs.** Run them, or approve a scope and
-  a budget for an agent run; `/ship:roadmap-batch` never starts them. E3.4 comes first: F7.2, F8.8
-  and F9.2 compare against its baselines.
-- **E4.2: should subtitles in other languages get timing fixes?** Options: leave timings as the source
-  has them; add minimum durations and overlap repair. Recommended: leave them, because no run has shown
-  a problem and changed timings can drift from the audio.
-- **E5.17: should the modules split out of `SubtitleTranslator.py` keep the Tier 2 review?** Options: add
-  them to the Tier 2 paths; leave them at the normal review. Recommended: add them, because the retry
-  code they hold is part of the Finnish readability contract.
-- **E2.3: tag the first release (`0.1.0`).** It pushes a tag and adds `## Release` to `.claude/workflow.md`.
+- **D3.2, F2.2, F3.1, F4.2, F7.2, F8.8, F9.2: paid live runs.** Run them, or approve a scope and
+  a budget for an agent run; `/ship:roadmap-batch` never starts them. F7.2, F8.8 and F9.2 compare
+  against the E3.4 baselines, which an agent run makes (approved 2027-01-02).
+- **E2.3: tag the first release (`0.1.0`).** It pushes a tag and adds `## Release` to
+  `.claude/workflow.md`. It waits for the E3.4 baselines (owner, 2027-01-02).
 
 ## Priorities
 
 Order (2026-11-05, owner's choice): failures that end or silently degrade a run first, then the
 measurement every quality change needs, then maintainability, then translation-quality features,
 then throughput and releases. Configuration consistency (D4) ended on 2026-11-27 (owner): one
-default per provider and one boolean parser shipped (in the log).
+default per provider and one boolean parser shipped (in the log). On 2027-01-02 (owner) F7 and F8
+moved to translation quality: F8.8 decides whether F2 and F3 are built.
 
 1. **Run reliability** (D3). A transient provider error or an API change must not end a
    run, and a failed run must not start over from zero. Outcome: A dropped connection or a provider
@@ -79,19 +78,20 @@ default per provider and one boolean parser shipped (in the log).
 2. **Quality baseline** (E3). A repeatable before/after comparison on named reference episodes.
    Outcome: Any prompt or batching change is judged in one command against the same reference
    episodes. Gate: `tools/` compares a new translation with the baseline in one command.
-3. **Maintainability** (E5, E4). One copy of the shared pipeline code, files and functions within
+3. **Maintainability** (E5). One copy of the shared pipeline code, files and functions within
    the size limits, no orphan TODOs. Outcome: The pipeline code exists once, files and functions fit
    the size limits, and no unexplained TODO remains. Gate: `make check` with PLR0915 on and no markers left.
-4. **Translation quality** (F2, F3, F9). A global glossary and smarter batching, each behind a
+4. **Translation quality** (F8, F7, F2, F3, F9). Whole-episode context, a global glossary and smarter
+   batching, each behind a
    setting until measured. Outcome: Names stay spelled the same through an episode, each change
    proven on the baseline before it becomes the default. Gate: `subtitle_metrics` on the E3 baseline
    no worse, and the targeted metric better.
-5. **Throughput and release** (F4, F8, E2). Parallel Gemini batches on an API key, and versioned
+5. **Throughput and release** (F4, E2). Parallel Gemini batches on an API key, and versioned
    releases with a changelog. Outcome: An API-key user gets the fastest safe batch mode by default,
    and installs a numbered release with a changelog. Gate: a measured default for F4, and a tagged release.
 
-**Focus (set 2027-01-01):** E3; the reading-speed guard must fire before any measurement counts, and
-the baseline tools judge every quality change in one command.
+**Focus (set 2027-01-02):** E3.4, F8.7; the new baselines unblock three measurements, and the episode
+context is the only startable code on that path.
 
 ## Defects
 
@@ -207,8 +207,10 @@ the baseline tools judge every quality change in one command.
   `v1.5.6` in `PySubtrans/Options.py` (`default_settings["version"]`, the check at `:248-251`), so a
   saved `v1.5.6` file never looks newer than a `0.x` release. Not taken: settings follow the package
   version.
+- **Decided 2027-01-02 (owner):** the `0.1.0` tag waits for the E3.4 baselines, so the first release
+  has measured quality numbers in its changelog. Not taken: tag now.
 - [E2.3][owner] Tag `0.1.0` and add a `## Release` section to `.claude/workflow.md`. Gate:
-  `uv tool list` shows the tagged version. Needs: E2.2.
+  `uv tool list` shows the tagged version. Needs: E2.2, E3.4.
 
 ### E3: Translation-quality baseline
 
@@ -217,39 +219,35 @@ the baseline tools judge every quality change in one command.
   the models in use today, with the D6.1 guard (E3.4).
 - The baselines are Sonnet 5.5 runs without the guard. Since 2026-12-20 the add-on has translated with
   Gemini Helium, Opus 5.6 and Sonnet 5.6, all at low, and Helium is the default of both scripts.
-- [E3.4][owner][live] Translate both reference episodes on `main` with Sonnet 5.6 low and with Gemini
+- **Decided 2027-01-02 (owner):** E3.4 runs as an agent run: four translations (two episodes, two
+  models) on `main`, stopped at $5 in total. Not taken: the owner runs it; not this week.
+- [E3.4][live] Translate both reference episodes on `main` with Sonnet 5.6 low and with Gemini
   Helium low (title and description from `context.json`), so a comparison measures the change and
   not the model or the guard. Record the share of batches the guard retries, also on Gemini's
   150-line batches (from F8.6). Gate: one `.fi.srt` per episode and model beside the `## Material`
   baselines, with their `subtitle_metrics`, cost and retries in the log. Needs: D6.1.
 
-### E4: Orphan TODOs
-
-- **Status:** Partial; the four TODO comments are settled (E4.1, in the log). Open: whether subtitles
-  in other languages get timing fixes (E4.2).
-- [E4.2][owner] Decide whether `SubtitleProcessor.PostprocessSubtitles` should enforce minimum cue
-  durations and repair overlapping cues. Only Finnish output gets timing fixes today, from
-  `fix-finnish-subs`; other languages keep the source timings. Gate: the decision is recorded here,
-  with a code step when the answer is yes.
-
 ### E5: Code size
 
 - **Status:** Partial; the lint, the move gate and the splits of every non-test file over 800
   lines and of seven long functions are in the log. Open: two marked functions (E5.5, E5.6) and the
-  owner's Tier 2 answer (E5.17).
+  Tier 2 lists for the new translator modules (E5.17).
 - **Decided 2026-12-21 (owner):** `scripts/pipeline_helpers.py`, `scripts/vertex_setup.py` and
   `scripts/transubs_helpers.py` are Tier 2 paths and in `FINNISH_PIPELINE_FILES` (PR #72).
+- **Decided 2027-01-02 (owner):** the four modules split out of `SubtitleTranslator.py` join the Tier 2
+  paths, because the retry code they hold is part of the Finnish readability contract. Not taken: the
+  normal review.
 - [E5.5][desk] Split `translate_srt_file` (176 statements, `scripts/transubs.py:100`) by phase. Its
   batch-size rules differ from `_resolve_batch_sizes` for parallel runs outside large-context mode
   (Gemini 180 or 220 lines and OpenAI 100, not 150), so calling that helper changes behaviour. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.3.
-- [E5.6][desk] Split `translate_subtitles` (123 statements, `scripts/exsubs.py:239`) by phase. Gate:
+- [E5.6][desk][batch] Split `translate_subtitles` (123 statements, `scripts/exsubs.py:239`) by phase. Gate:
   `make check && make test`, behaviour unchanged. Needs: E5.2.
-- [E5.17][owner] Decide whether `BatchRetry.py`, `ParallelTranslation.py`,
-  `StreamingUpdates.py` and `TranslatorBase.py` (E5.4) join the Tier 2 paths in `.claude/workflow.md`
-  and `FINNISH_PIPELINE_FILES` (`tests/PySubtransTests/test_WorkflowContract.py:14`), as the script
-  helper modules did in PR #72. Gate: the decision in the log, with both lists changed when the answer
-  is yes. Needs: E5.4.
+- [E5.17][desk] Add `PySubtrans/BatchRetry.py`, `PySubtrans/ParallelTranslation.py`,
+  `PySubtrans/StreamingUpdates.py` and `PySubtrans/TranslatorBase.py` (E5.4) to the Tier 2 paths in
+  `.claude/workflow.md` and to `FINNISH_PIPELINE_FILES`
+  (`tests/PySubtransTests/test_WorkflowContract.py:14`), as the script helper modules were in PR #72.
+  Gate: both lists name the four files; `make check`. Needs: E5.4.
 
 ## Explicit non-goals
 

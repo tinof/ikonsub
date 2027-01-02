@@ -3,6 +3,21 @@
 Closed roadmap steps go here as `## <date>: <ID> <title> (PR #<n>)`, with the step's text and its gate
 evidence. Open work is in [`ROADMAP.md`](../ROADMAP.md).
 
+## 2027-01-02: E4.2 Other languages keep the source timings (steering)
+
+- **Decided 2027-01-02 (owner):** `SubtitleProcessor.PostprocessSubtitles` gets no minimum cue
+  durations and no overlap repair. No run has shown a problem, and changed timings can drift from the
+  audio. Not taken: timing fixes for every language. E4 has no step left.
+
+### E4: Orphan TODOs (moved from the roadmap)
+
+- **Status:** Partial; the four TODO comments are settled (E4.1, in the log). Open: whether subtitles
+  in other languages get timing fixes (E4.2).
+- [E4.2][owner] Decide whether `SubtitleProcessor.PostprocessSubtitles` should enforce minimum cue
+  durations and repair overlapping cues. Only Finnish output gets timing fixes today, from
+  `fix-finnish-subs`; other languages keep the source timings. Gate: the decision is recorded here,
+  with a code step when the answer is yes.
+
 ## 2027-01-01: E5.16 Split judge_translation.py (PR #90)
 
 - [E5.16][desk][batch] Split `tools/judge_translation.py` (824 lines, limit 800) as a pure move of its
