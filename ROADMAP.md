@@ -49,17 +49,17 @@ run re-check only what changed since that commit.
 2. **E5.6 Split `translate_subtitles` by phase** (priority 2). Gate: `make check && make test`, behaviour
    unchanged. Why: the same work in `exsubs`. Branch `refactor/e5-6-split-translate-subtitles`.
 
-**Reassess:** owner-decision (steering 2027-01-02): the Focus is E3.4 and F8.7, E3.4 may run as an
-agent run with a $5 cap, E5.17 is a desk step and E5.6 is routed to batch.
+**Reassess:** owner-decision (steering 2027-01-02, second session): the Focus is F8.8, F9.2, E5.17 and
+E5.5; F8.8 ($8), F9.2 ($6) and F7.2 ($2, after F8.8) may run as agent runs with those caps.
 
 ### Waiting for the owner
 
 Steps that need a decision, material or a test only the owner can provide. Other steps of the
 same item stay startable. `/ship:roadmap-next` reads this list; remove an entry when it is settled.
 
-- **D3.2, F2.2, F3.1, F4.2, F7.2, F8.8, F9.2: paid live runs.** Run them, or approve a scope and
-  a budget for an agent run; `/ship:roadmap-batch` never starts them. F7.2, F8.8 and F9.2 compare
-  against the E3.4 baselines of 2027-01-02 (in the log).
+- **D3.2, F2.2, F3.1, F4.2: paid live runs.** Run them, or approve a scope and a budget for an
+  agent run; `/ship:roadmap-batch` never starts them. D3.2 and F4.2 also need a Gemini API key in
+  the environment.
 
 ## Priorities
 
@@ -68,7 +68,8 @@ measurement every quality change needs, then maintainability, then translation-q
 then throughput and releases. Configuration consistency (D4) ended on 2026-11-27 (owner): one
 default per provider and one boolean parser shipped (in the log). On 2027-01-02 (owner) F7 and F8
 moved to translation quality: F8.8 decides whether F2 and F3 are built. Quality baseline (E3) ended
-on 2027-01-02 (owner): its gate is met (in the log).
+on 2027-01-02 (owner): its gate is met (in the log). The first release, 0.1.0, shipped on 2027-01-02
+(E2.3, in the log), so priority 4 holds throughput only (owner, 2027-01-02).
 
 1. **Run reliability** (D3). A transient provider error or an API change must not end a
    run, and a failed run must not start over from zero. Outcome: A dropped connection or a provider
@@ -82,12 +83,11 @@ on 2027-01-02 (owner): its gate is met (in the log).
    setting until measured. Outcome: Names stay spelled the same through an episode, each change
    proven on the baseline before it becomes the default. Gate: `subtitle_metrics` on the E3.4 baselines
    no worse, and the targeted metric better.
-4. **Throughput and release** (F4). Parallel Gemini batches on an API key, and versioned
-   releases with a changelog. Outcome: An API-key user gets the fastest safe batch mode by default,
-   and installs a numbered release with a changelog. Gate: a measured default for F4, and a tagged release.
+4. **Throughput** (F4). Parallel Gemini batches on an API key. Outcome: An API-key user gets the
+   fastest safe batch mode by default. Gate: a measured default for F4.
 
-**Focus (set 2027-01-02):** E3.4, F8.7; the new baselines unblock three measurements, and the episode
-context is the only startable code on that path.
+**Focus (set 2027-01-02):** F8.8, F9.2, E5.17, E5.5; F8.8 decides the episode-context default and
+whether F2 and F3 are built, F9.2 follows on the same baselines, and the E5 steps finish Maintainability.
 
 ## Defects
 
@@ -141,11 +141,13 @@ context is the only startable code on that path.
 - Rule 4 (`instructions/instructions_fi.txt:26`) keeps names "samalla tavalla kuin
   `<previous_lines>`-lohkossa", but `context_lines` defaults to 0 and parallel batches never send
   that block, so in a default run the rule points at nothing.
-- [F7.2][owner][live] Rule 4 points at the earlier context the prompt does carry (`<history>`, the names
+- **Decided 2027-01-02 (owner):** F7.2 runs as an agent run after F8.8 has set the context default:
+  one Gemini Helium low run per reference episode, stopped at $2 in total. Not taken: the owner runs it.
+- [F7.2][live] Rule 4 points at the earlier context the prompt does carry (`<history>`, the names
   list, `<previous_lines>` when present). Gate: rule 4 names `<previous_lines>` only as optional and
   the `**KONTEKSTI**` list is unchanged, so the system prompt stays the same for every batch;
   `make check && make test`; `subtitle_metrics` on one live Gemini Helium run no worse than the E3.4
-  Helium baseline. Needs: E3.4.
+  Helium baseline. Needs: F8.8.
 
 ### F8: Claude batches run one at a time
 
@@ -163,7 +165,10 @@ context is the only startable code on that path.
   it. On 2026-12-20 the largest Gemini Helium run sent 702,203 input tokens in 39 requests, none cached.
 - Opus 5.6, Sonnet 5.6 and Helium take 1M tokens of context and charge 5% of the input price for a
   cached prefix (checked 2027-01-01). Helium caches only by itself, from a shared prefix of 4,096 tokens.
-- [F8.8][owner][live][reassess] Measure F8.7 on Sonnet 5.6 low and Gemini Helium low against the E3.4
+- **Decided 2027-01-02 (owner):** F8.8 runs as an agent run: both reference episodes on Sonnet 5.6 low
+  and Gemini Helium low with the episode context, plus the blind judge, stopped at $8 in total. Not
+  taken: the owner runs it; not this week.
+- [F8.8][live][reassess] Measure F8.7 on Sonnet 5.6 low and Gemini Helium low against the E3.4
   baselines (input and cached tokens, cost, retries, `subtitle_metrics`, blind judge, spelling of
   names and terms), set each default, and decide whether F2 and F3 are still needed. Gate: the
   measurement and the decisions in the log. Needs: F8.7, E3.4.
@@ -175,7 +180,10 @@ context is the only startable code on that path.
 - On Sonnet 5.5, 29 to 36% of raw replies exceeded the 15 cps budget (F6.3, in the log) and were left
   to `fix-finnish-subs`. On Opus 5.5, effort medium cut cues over 17 cps from 10.8% to 0.5%, at twice
   the cost and with more lost meaning (F8.1, in the log). Neither is measured on the 5.6 models.
-- [F9.2][owner][live][reassess] Measure F9.1 on Sonnet 5.6 low, and effort medium without it, against
+- **Decided 2027-01-02 (owner):** F9.2 runs as an agent run: both reference episodes on Sonnet 5.6 low
+  with `REPAIR_LINES`, and on effort medium without it, stopped at $6 in total. Not taken: the owner
+  runs it; not this week.
+- [F9.2][live][reassess] Measure F9.1 on Sonnet 5.6 low, and effort medium without it, against
   the E3.4 baseline (requests, cost, cues over 17 and 25 cps, judge). Decide the `REPAIR_LINES`
   default, the effort, and whether a condensing pass for lines between 15 and 25 cps follows. Gate:
   the measurement and the decisions in the log. Needs: F9.1, E3.4.
