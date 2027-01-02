@@ -4,6 +4,24 @@ Notable changes to ikonsub, in the [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+## [0.1.0] - 2027-01-02
+
+**v0.1.0 - First numbered release, with measured speed, cost and readability**
+
+### Highlights
+
+- **You can now install a fixed version.** Until now every install took the newest code on `main`.
+- **Translate a video or a subtitle file with one command.** `exsubs` takes an `.mkv`, and `transubs` takes an `.srt`, `.ass` or `.vtt`. Gemini, OpenAI and Claude models are supported.
+- **The cost and speed on current models are measured.** Two TV episodes were translated from English to Finnish, once each, with Claude Sonnet 5.6 and Gemini Helium at low effort. An episode took 52 to 128 seconds and cost $0.48 to $0.94 at list prices.
+- **Few subtitles are too fast to read.** In those runs, 9 to 15% of them were above 17 characters a second and 4 to 6% above 20. Both figures include the Finnish clean-up tool, which is not publicly available.
+- **Claude refusals rarely cost you a batch.** When Opus 5.6 or Sonnet 5.6 declines one, another Claude model usually takes over.
+
+### Upgrade notes
+
+- Install this version with `uv tool install "ikonsub[openai,gemini,claude] @ git+https://github.com/tinof/ikonsub.git@v0.1.0"`. Leave out `@v0.1.0` to follow `main`.
+- Remove `LLM_TEMPERATURE`, `GEMINI_TEMPERATURE` and `OPENAI_TEMPERATURE` from your settings. They no longer do anything.
+- Finish interrupted translations before you upgrade. A `.resume.json` from an older version starts over.
+
 ### Added
 
 - **A batch with a few rejected lines can retry just those lines.** Set `REPAIR_LINES=true` to try it; it is off by default until a live run measures it.

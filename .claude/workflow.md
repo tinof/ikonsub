@@ -125,7 +125,13 @@ default
 
 ## Release
 
-none
+- There is no separate release doc; these bullets are the rules. Only the owner starts a release.
+- Versions: `minor` for a new feature, a changed default or a removed option; `patch` for fixes only;
+  `none` for tests, docs and internal work.
+- The tag is `vX.Y.Z` on the merge commit of the release PR. The build ignores a tag without the `v`.
+- Changelog heading for unreleased work: `## [Unreleased]` in `CHANGELOG.md`. The release PR moves its
+  entries under `## [X.Y.Z] - <date>`.
+- The roadmap has no Release plan table.
 
 ## Unattended
 
@@ -148,8 +154,7 @@ none
 format, ty and pytest. Every needed tool is installed on the Oracle host, so `gate-fallback` is `none`.
 `gate-skip` lists only prose docs; `AGENTS.md`/`CLAUDE.md` are excluded on purpose because they carry
 rules agents follow. This host runs Gemini through Vertex with gcloud credentials, so `credentials`
-accepts that as well as API keys. The repo had no tags or release doc on 2026-11-05, so `## Release` is `none`; E2
-in the roadmap sets versioning up. `## Material` lists the E3.1 reference episodes (owner, 2026-11-24);
+accepts that as well as API keys. `## Material` lists the E3.1 reference episodes (owner, 2026-11-24);
 they are copyrighted subtitles and stay outside the repository.
 
 `self-review: allowed` (owner, 2026-11-05) lets `/ship:roadmap-batch` build and review with Claude
